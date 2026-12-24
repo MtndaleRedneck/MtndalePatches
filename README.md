@@ -9,6 +9,10 @@ MtndalePatches is an unofficial patch source for Morphe Manager. The first relea
 
 ## Install
 
-No patches have been released yet. Releases will provide patch files for Morphe Manager, not modified apps.
+<a href="https://morphe.software/add-source?github=MtndaleRedneck%2FMtndalePatches">
+  <img src="docs/images/add-to-morphe.svg" alt="Add MtndalePatches to Morphe Manager" height="48">
+</a>
+
+The button opens Morphe Manager on Android. A bundle will be available after the first release. This project distributes patches, not modified apps.
 
 [More details](docs/details.md)
