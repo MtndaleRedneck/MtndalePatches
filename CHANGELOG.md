@@ -2,6 +2,7 @@
 
 Added:
 - GitHub: Home page layout, to reorder and hide Home sections. Empty sections take no space.
+- GitHub: haptic feedback on taps, under Appearance. Off by default.
 - A blue dot marks new settings until you see them.
 
 Changed:

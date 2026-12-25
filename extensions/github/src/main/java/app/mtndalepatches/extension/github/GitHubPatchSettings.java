@@ -42,7 +42,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     private static final List<String> MAIN = Arrays.asList(AMOLED, APP_FONT, FULL_IMAGES, ANALYTICS, FORMS,
             FILE_DOWNLOADS, ASSET_DOWNLOADS, SESSION_BUTTON, COPILOT_NOTE);
 
-    private static final String[] NEW = {HOME + "/Home page layout"};
+    private static final String[] NEW = {HOME + "/Home page layout", APPEARANCE + "/Haptic feedback"};
     @Override protected String[] newSettings() { return NEW; }
 
     public static Intent entry(Context context) { return new Intent(context, GitHubPatchSettings.class); }
@@ -67,7 +67,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
         String folder = folder();
         if (folder == null) {
             if (home) folder(HOME);
-            if (repoZoom || Features.has(AMOLED) || Features.has(APP_FONT) || Features.has(FULL_IMAGES)) folder(APPEARANCE);
+            folder(APPEARANCE);
             if (Features.has(TABS)) folder(NAVIGATION);
             if (Features.has(SESSION_BUTTON) || Features.has(COPILOT_NOTE) || Features.has(TABS)
                     || Features.has(ANALYTICS)) folder(AI);
@@ -82,6 +82,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
                         preferences().edit().putBoolean(LocalOptions.HOME_LAYOUT, on).apply());
                 break;
             case APPEARANCE:
+                toggle("Haptic feedback", "Vibrate lightly on taps.", LocalOptions.HAPTICS, false);
                 if (Features.has(AMOLED)) feature(AMOLED, "AMOLED black", "Black backgrounds in dark mode.");
                 if (Features.has(APP_FONT)) {
                     choiceRow("App font", FontStyle.chosen(false), () -> FontStyle.choose(this, false, this::fontChanged));

@@ -62,6 +62,7 @@ public final class Haptics {
         boolean[] moved = new boolean[1];
         window.setCallback((Window.Callback) Proxy.newProxyInstance(Haptics.class.getClassLoader(),
                 new Class<?>[] {Window.Callback.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("equals")) return proxy == args[0];
                     if (method.getName().equals("dispatchTouchEvent")) {
                         MotionEvent event = (MotionEvent) args[0];
                         int action = event.getActionMasked();

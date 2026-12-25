@@ -33,6 +33,7 @@ Each app has one Mtndale Patches patch in Morphe Manager. Features are switched 
 - Font size
 - Font style
 - Graph accent color
+- Haptic feedback
 - Hide + and - diff signs
 - Hide Copilot button
 - Hide Copilot disclaimer
