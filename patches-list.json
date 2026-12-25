@@ -351,6 +351,37 @@
     },
     {
       "name": "Mtndale Patches",
+      "description": "The Mtndale Patches screen in GitHub settings, settings import and export, and crash reports.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mtndale Patches",
       "description": "The Mtndale Patches screen in SwiftKey settings, and crash reports.",
       "default": true,
       "category": null,
@@ -377,37 +408,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Mtndale Patches",
-      "description": "The Mtndale Patches screen in GitHub settings, settings import and export, and crash reports.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.github.android",
-          "name": "GitHub",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": [
-            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.289.1",
-              "versionCodes": {
-                "ARM64_V8A": 961
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": "ARM64 build 961."
             }
           ]
         }
