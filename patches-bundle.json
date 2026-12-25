@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-25T14:36:44",
-  "description": "MtndalePatches 1.0-dev.2\nDecember 25, 2026\n\nFixed:\n- GitHub no longer crashes when opening Settings.\n\nChanged:\n- Shorter, plainer patch descriptions.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.2/patches-1.0.0-dev.2.mpp",
+  "created_at": "2026-12-25T15:22:33",
+  "description": "MtndalePatches 1.0-dev.3\nDecember 25, 2026\n\nAdded:\n- A Mtndale Patches screen in GitHub, with the version, Morphe Manager, repository and issues links.\n\nChanged:\n- All patch settings in SwiftKey and GitHub are on the Mtndale Patches screen, at the top of Settings.\n- SwiftKey settings pick up a light or dark change made on the Mtndale Patches screen.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.3/patches-1.0.0-dev.3.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.2"
+  "version": "1.0.0-dev.3"
 }
