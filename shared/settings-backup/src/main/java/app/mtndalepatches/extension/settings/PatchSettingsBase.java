@@ -37,6 +37,8 @@ public abstract class PatchSettingsBase extends Activity {
     protected abstract SharedPreferences preferences();
     /** Adds the app's own switches between the header cards and the backup card. */
     protected abstract void featureSections();
+    /** Paths of the settings added since dev.4, as {@code "Folder/Title"}. Earlier entries are never removed. */
+    protected String[] newSettings() { return new String[0]; }
     /** Null when the import and export patch is not installed. */
     protected abstract Intent backupIntent();
     /** Null when the screen has no light and dark button. */
@@ -54,6 +56,7 @@ public abstract class PatchSettingsBase extends Activity {
         Object previous = getLastNonConfigurationInstance();
         releaseEntry = previous instanceof ReleaseCheck.Entry ? (ReleaseCheck.Entry) previous : ReleaseCheck.checkOnEntry();
         syncUpdateNotice();
+        NewDot.start(this, newSettings());
         render();
     }
 
@@ -137,19 +140,20 @@ public abstract class PatchSettingsBase extends Activity {
         LinearLayout.LayoutParams feedbackLayout = new LinearLayout.LayoutParams(-1, -2);
         feedbackLayout.bottomMargin = dp(12);
         content.addView(feedback, feedbackLayout);
+        Intent backupScreen = backupIntent();
+        if (backupScreen != null) {
+            LinearLayout backup = externalRow("Import / export settings", "", ink);
+            backup.setPadding(dp(16), dp(10), dp(16), dp(10));
+            action(backup, v -> startActivityForResult(backupScreen, RESTORE_SETTINGS), outlined(surface));
+            LinearLayout.LayoutParams backupLayout = new LinearLayout.LayoutParams(-1, -2);
+            backupLayout.bottomMargin = dp(12);
+            content.addView(backup, backupLayout);
+        }
         featureSections();
         if (CrashReporter.installed(this)) {
             divider();
             toggle("Crash reports", "Show the details after the app closes unexpectedly.",
                     CrashReporter.enabled(this), on -> CrashReporter.setEnabled(this, on));
-        }
-        Intent backupScreen = backupIntent();
-        if (backupScreen != null) {
-            divider();
-            LinearLayout backup = externalRow("Import / export settings", "", ink);
-            backup.setPadding(dp(16), dp(10), dp(16), dp(10));
-            action(backup, v -> startActivityForResult(backupScreen, RESTORE_SETTINGS), outlined(surface));
-            content.addView(backup);
         }
         showUpdateNotice();
     }
@@ -219,7 +223,7 @@ public abstract class PatchSettingsBase extends Activity {
     protected void divider() { View divider = new View(this); divider.setBackgroundColor(line); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(1)); p.setMargins(dp(8), dp(12), dp(8), dp(8)); content.addView(divider, p); }
     protected void toggle(String title, String subtitle, String key, boolean fallback) {
         LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setMinimumHeight(dp(62));
-        LinearLayout text = column(); text.addView(label(title, 16, ink, false)); text.addView(label(subtitle, 12, secondary, false));
+        LinearLayout text = column(); text.addView(settingLabel(title)); text.addView(label(subtitle, 12, secondary, false));
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setContentDescription(title); toggle.setChecked(preferences().getBoolean(key, fallback));
         int[][] checked = new int[][] {{android.R.attr.state_checked}, {}};
@@ -230,7 +234,7 @@ public abstract class PatchSettingsBase extends Activity {
     protected interface Change { void set(boolean on); }
     protected void toggle(String title, String subtitle, boolean checked, Change change) {
         LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setMinimumHeight(dp(62));
-        LinearLayout text = column(); text.addView(label(title, 16, ink, false));
+        LinearLayout text = column(); text.addView(settingLabel(title));
         if (!subtitle.isEmpty()) text.addView(label(subtitle, 12, secondary, false));
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setContentDescription(title); toggle.setChecked(checked);
@@ -252,10 +256,17 @@ public abstract class PatchSettingsBase extends Activity {
     /** A row that opens a screen of switches. */
     protected void folderRow(String title, Runnable open) {
         LinearLayout row = externalRow(title, null, ink);
-        ((TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0)).setTextSize(16);
+        TextView name = (TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0);
+        name.setTextSize(16);
+        NewDot.mark(name, title, true, newSettings());
         row.setMinimumHeight(dp(56));
         action(row, v -> open.run(), null);
         content.addView(row);
+    }
+    private TextView settingLabel(String title) {
+        TextView name = label(title, 16, ink, false);
+        NewDot.mark(name, title, false, newSettings());
+        return name;
     }
     /** A title with a note under it and nothing to switch. */
     protected void note(String title, String text) {

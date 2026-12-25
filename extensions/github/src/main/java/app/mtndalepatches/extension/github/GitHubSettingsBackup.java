@@ -10,5 +10,7 @@ public final class GitHubSettingsBackup extends SettingsBackupActivity {
     @Override protected String optionLabel(String key) { for (app.fakh.extension.shared.Features.Feature feature : app.fakh.extension.shared.Features.all()) {
             if (feature.id.equals(key)) return feature.title;
         }
+        if (LocalOptions.HOME_LAYOUT.equals(key)) return "Home page layout";
+        if (LocalOptions.REPO_ZOOM.equals(key)) return "Zoom repository images";
         return "Dim read notifications"; }
 }

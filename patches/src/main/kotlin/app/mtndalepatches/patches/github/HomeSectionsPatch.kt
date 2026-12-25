@@ -4,15 +4,16 @@ import app.morphe.patcher.Fingerprint
 import app.mtndalepatches.patches.common.GITHUB_HOME_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private object HomeRows : Fingerprint(
     definingClass = "Lulh;",
@@ -21,14 +22,24 @@ private object HomeRows : Fingerprint(
     returnType = "Ljava/lang/Object;",
 )
 
+private object HomeViewCreated : Fingerprint(
+    definingClass = "Lcom/github/android/home/HomeFragment;",
+    name = "a3",
+    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
+    returnType = "V",
+)
+
+private const val HOME_LAYOUT = "Lapp/mtndalepatches/extension/github/HomeLayout;"
+
 private val Instruction.reference get() = (this as? ReferenceInstruction)?.reference
 
 private val installedSwitch = featureMarker(GITHUB_HOME_CONFIG)
 
+// The name stays as released so Morphe Manager keeps the saved choice.
 @Suppress("unused")
 val githubHideHomeSections = patch(
     name = "Hide Home Favorites and Shortcuts",
-    description = "Adds a switch that hides Favorites and Shortcuts on Home.",
+    description = "Adds Home page layout: reorder and hide Home sections, and leave out empty ones.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -36,37 +47,32 @@ val githubHideHomeSections = patch(
     dependsOn(githubPatchSettings, installedSwitch)
     execute {
         val method = HomeRows.method
-        val code = method.implementation!!.instructions
-        fun marker(value: String) = code.withIndex().single { (_, instruction) ->
+        val code = method.implementation!!.instructions.toList()
+        val recent = code.withIndex().single { (_, instruction) ->
             instruction.opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) &&
-                (instruction.reference as? StringReference)?.string == value
+                (instruction.reference as? StringReference)?.string == "divider:recent"
         }.index
-        fun checkDivider(index: Int) {
-            check(code[index - 1].opcode == Opcode.NEW_INSTANCE)
-            check((code[index - 1].reference as? TypeReference)?.type == "Lnrl;")
-            val init = code[index + 1].reference as? MethodReference
-            check(code[index + 1].opcode == Opcode.INVOKE_DIRECT && init?.definingClass == "Lnrl;" && init.name == "<init>")
+        // The list the Recent divider is added to is the finished Home list.
+        val add = (recent until code.size).first {
+            val called = code[it].reference as? MethodReference
+            called?.definingClass == "Ljava/util/ArrayList;" && called.name == "add"
         }
-
-        val favorites = marker("divider:favorites")
-        val shortcuts = marker("divider:shortcuts")
-        val recent = marker("divider:recent")
-        check(favorites < shortcuts && shortcuts < recent)
-        listOf(favorites, shortcuts, recent).forEach(::checkDivider)
-        val next = code[recent - 4]
-        val collection = next.reference as? MethodReference
-        check(next.opcode == Opcode.INVOKE_INTERFACE && collection?.definingClass == "Ljava/util/Collection;" &&
-            collection.name == "isEmpty" && collection.returnType == "Z")
-        check(code[recent - 3].opcode == Opcode.MOVE_RESULT && code[recent - 2].opcode == Opcode.IF_NEZ)
-        // With the switch on, skip only the two UI append blocks. The saved data and unrelated Home rows remain stock.
-        // The register the first divider is about to be created in is free here.
-        val free = (code[favorites - 1] as OneRegisterInstruction).registerA
-        method.addInstructionsWithLabels(favorites - 1, """
-            invoke-static {}, $LOCAL_OPTIONS->hideHomeSections()Z
-            move-result v$free
-            if-eqz v$free, :keep_sections
-            goto/16 :continue_with_recent_items
-        """.trimIndent(), ExternalLabel("continue_with_recent_items", next),
-            ExternalLabel("keep_sections", code[favorites - 1]))
+        val list = (code[add] as FiveRegisterInstruction).registerC
+        // It is handed to the result register right before the return.
+        val handOver = (add until code.size - 1).first {
+            code[it].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16) &&
+                (code[it] as TwoRegisterInstruction).registerB == list &&
+                code[it + 1].opcode == Opcode.RETURN_OBJECT
+        }
+        val result = (code[handOver] as TwoRegisterInstruction).registerA
+        check((code[handOver + 1] as OneRegisterInstruction).registerA == result)
+        method.replaceInstruction(handOver,
+            "invoke-static/range { v$list .. v$list }, $HOME_LAYOUT->apply(Ljava/util/List;)Ljava/util/List;")
+        method.addInstructions(handOver + 1, """
+            move-result-object v$list
+            move-object/from16 v$result, v$list
+        """.trimIndent())
+        HomeViewCreated.method.addInstructions(0,
+            "invoke-static/range { p0 .. p1 }, $HOME_LAYOUT->attach(Ljava/lang/Object;Landroid/view/View;)V")
     }
 }

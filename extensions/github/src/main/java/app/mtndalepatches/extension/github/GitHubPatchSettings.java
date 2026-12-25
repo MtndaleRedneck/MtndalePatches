@@ -42,6 +42,9 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     private static final List<String> MAIN = Arrays.asList(AMOLED, APP_FONT, FULL_IMAGES, ANALYTICS, FORMS,
             FILE_DOWNLOADS, ASSET_DOWNLOADS, SESSION_BUTTON, COPILOT_NOTE);
 
+    private static final String[] NEW = {HOME + "/Home page layout"};
+    @Override protected String[] newSettings() { return NEW; }
+
     public static Intent entry(Context context) { return new Intent(context, GitHubPatchSettings.class); }
     public static Drawable icon(Context context) { return new PatchIcon(context.getResources().getDisplayMetrics().density); }
     @Override protected String appName() { return "GitHub"; }
@@ -75,7 +78,8 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
         }
         switch (folder) {
             case HOME:
-                toggle("Hide Favorites and Shortcuts", "Remove both sections from Home.", LocalOptions.HIDE_HOME, false);
+                toggle("Home page layout", "Add an edit button to the Home top bar.", LocalOptions.homeLayout(), on ->
+                        preferences().edit().putBoolean(LocalOptions.HOME_LAYOUT, on).apply());
                 break;
             case APPEARANCE:
                 if (Features.has(AMOLED)) feature(AMOLED, "AMOLED black", "Black backgrounds in dark mode.");

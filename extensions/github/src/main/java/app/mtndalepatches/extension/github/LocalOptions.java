@@ -14,6 +14,7 @@ import java.util.Map;
 public final class LocalOptions {
     private static final String STORE = "settings_preferences";
     static final String HIDE_HOME = "mtndale_hide_home_sections";
+    static final String HOME_LAYOUT = "mtndale_home_layout";
     static final String REPO_ZOOM = "mtndale_repository_zoom";
     static final String DIM_READ = "mtndale_dim_read_notifications";
     private static volatile SharedPreferences options;
@@ -43,7 +44,7 @@ public final class LocalOptions {
         SharedPreferences store = context.getSharedPreferences(STORE, Context.MODE_PRIVATE);
         Map<String, Boolean> options = new LinkedHashMap<>();
         if (PatchFeatures.installed(context, PatchFeatures.GITHUB_DIM)) options.put(DIM_READ, false);
-        if (PatchFeatures.installed(context, PatchFeatures.GITHUB_HOME)) options.put(HIDE_HOME, false);
+        if (PatchFeatures.installed(context, PatchFeatures.GITHUB_HOME)) options.put(HOME_LAYOUT, false);
         if (PatchFeatures.installed(context, PatchFeatures.GITHUB_ZOOM)) options.put(REPO_ZOOM, false);
         for (Features.Feature feature : Features.all()) {
             if (!MaterialYou.chooses(feature.id)) options.put(feature.id, false);
@@ -61,7 +62,18 @@ public final class LocalOptions {
         }
     }
 
-    public static boolean hideHomeSections() { return on(HIDE_HOME); }
+    /** Whether Home page layout is on. Someone who had the older hide switch on starts with it on. */
+    public static boolean homeLayout() {
+        SharedPreferences preferences = options;
+        if (preferences == null) return false;
+        try {
+            return preferences.getBoolean(HOME_LAYOUT, preferences.getBoolean(HIDE_HOME, false));
+        } catch (ClassCastException badStoredType) {
+            return false;
+        }
+    }
+
+    static SharedPreferences preferences() { return options; }
 
     public static boolean repositoryZoom() { return on(REPO_ZOOM); }
 

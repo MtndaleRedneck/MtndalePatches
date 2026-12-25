@@ -21,6 +21,8 @@ public final class RowDrag implements View.OnTouchListener {
     private final int background;
     private final Runnable onDrop;
     private float startY;
+    /** The first place a row can be moved to. */
+    private final int first;
     private int target;
     private Drawable rest;
     /** Removing the touched row makes the view system cancel the touch, which must not move the row again. */
@@ -33,6 +35,11 @@ public final class RowDrag implements View.OnTouchListener {
      * @param onDrop     runs after the row moved to another place; the rows are then in their new order
      */
     public RowDrag(LinearLayout rows, View row, int background, Runnable onDrop) {
+        this(rows, row, background, 1, onDrop);
+    }
+
+    public RowDrag(LinearLayout rows, View row, int background, int first, Runnable onDrop) {
+        this.first = first;
         this.rows = rows;
         this.row = row;
         this.background = background;
@@ -54,9 +61,9 @@ public final class RowDrag implements View.OnTouchListener {
             case MotionEvent.ACTION_MOVE: {
                 float dy = event.getRawY() - startY;
                 row.setTranslationY(dy);
-                target = Math.max(1, Math.min(rows.getChildCount() - 1,
+                target = Math.max(first, Math.min(rows.getChildCount() - 1,
                         index + Math.round(dy / Math.max(1, row.getHeight()))));
-                for (int i = 1; i < rows.getChildCount(); i++) {
+                for (int i = first; i < rows.getChildCount(); i++) {
                     View other = rows.getChildAt(i);
                     if (other == row) continue;
                     float shift = 0;
