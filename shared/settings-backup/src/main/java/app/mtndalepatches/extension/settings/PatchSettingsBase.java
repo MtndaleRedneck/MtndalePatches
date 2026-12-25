@@ -15,11 +15,14 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.HashMap;
+import java.util.Map;
 
 /** The Mtndale Patches screen. Each app adds its own switches. */
 public abstract class PatchSettingsBase extends Activity {
@@ -29,6 +32,9 @@ public abstract class PatchSettingsBase extends Activity {
     private ReleaseCheck.Entry releaseEntry;
     private int surface, ink, secondary, accent, line;
     protected LinearLayout content;
+    private ScrollView scroll;
+    /** Where each open screen was scrolled to, so a screen that is built again comes back to the same spot. */
+    private static final Map<String, Integer> SCROLLED = new HashMap<>();
     private TextView updateStatus;
     private boolean updateAvailable;
 
@@ -65,6 +71,21 @@ public abstract class PatchSettingsBase extends Activity {
         releaseEntry.observe(this::syncUpdateNotice);
     }
 
+    @Override protected void onPause() {
+        rememberScroll();
+        super.onPause();
+    }
+
+    /** Leaving a screen for good forgets its spot: opened again, it starts at the top. */
+    @Override protected void onDestroy() {
+        if (isFinishing()) SCROLLED.remove(title());
+        super.onDestroy();
+    }
+
+    private void rememberScroll() {
+        if (scroll != null) SCROLLED.put(title(), scroll.getScrollY());
+    }
+
     @Override protected void onStop() {
         releaseEntry.observe(null);
         super.onStop();
@@ -78,6 +99,7 @@ public abstract class PatchSettingsBase extends Activity {
     }
 
     private void render() {
+        rememberScroll();
         dark = darkMode();
         surface = Color.parseColor(dark ? (blackBackground() ? "#000000" : "#121212") : "#FFFFFF");
         ink = Color.parseColor(dark ? "#F1F1F1" : "#171717");
@@ -100,11 +122,21 @@ public abstract class PatchSettingsBase extends Activity {
             bar.addView(sun, lp(52, 54));
         }
         root.addView(bar);
-        ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
+        scroll = new ScrollView(this); scroll.setFillViewport(true);
         content = column(); content.setPadding(dp(16), dp(8), dp(16), dp(20)); scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         SystemBarInsets.apply(root);
         if (header()) showSettings(); else featureSections();
+        Integer spot = SCROLLED.get(title());
+        if (spot != null) {
+            ScrollView built = scroll;
+            built.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override public void onGlobalLayout() {
+                    built.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                    built.scrollTo(0, spot);
+                }
+            });
+        }
     }
 
     protected String title() { return TITLE; }
