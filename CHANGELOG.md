@@ -1,7 +1,18 @@
+## 1.0.0-dev.4 (2026-12-25)
+
+Added:
+- GitHub: AMOLED black, app font and code font, full-screen images, Profile tab, Hide Copilot, analytics off, issue forms in the app, file and release downloads, and an Experimental screen with more features. Settings are grouped into folders.
+- SwiftKey: switches for the toolbar in password fields and for turning off usage telemetry. Both start off.
+- Both apps: after a crash, a pop-up shows the details with Copy and Report on GitHub. It has its own switch, on by default.
+- GitHub: Hide Home Favorites and Shortcuts, and zoom for repository images, are now switches on the Mtndale Patches screen. The older fold-code and issue-form patches were removed in favor of their switchable versions.
+- Each Copilot and download feature has its own switch.
+- File downloads are read inside the app, so the account token is never handed to Android's download manager.
+- Branch deletion lists the branches to delete and waits until the default branch is known.
+
 ## 1.0.0-dev.3 (2026-12-25)
 
 Added:
-- A Mtndale Patches screen in GitHub, with the version, Morphe Manager, repository and issues links.
+- A Mtndale Patches screen in GitHub, with the version, Morphe Manager, repository, and issues links.
 
 Changed:
 - All patch settings in SwiftKey and GitHub are on the Mtndale Patches screen, at the top of Settings.

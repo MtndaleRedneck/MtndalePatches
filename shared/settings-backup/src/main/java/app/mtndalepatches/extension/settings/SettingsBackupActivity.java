@@ -247,11 +247,8 @@ public abstract class SettingsBackupActivity extends Activity {
         full.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(full);
         SystemBarInsets.apply(full);
-        TextView description = text("Save your " + targetApp() + " patch settings to a file or restore them from a backup. Account data and content are never included.", 14, secondary, false);
-        description.setPadding(0, 0, 0, dp(24));
-        body.addView(description);
-        exportRow = row(body, "Export settings", "Save a settings file", v -> picker(EXPORT));
-        importRow = row(body, "Import settings", "Choose a file to review and restore", v -> picker(IMPORT));
+        exportRow = row(body, "Export settings", v -> picker(EXPORT));
+        importRow = row(body, "Import settings", v -> picker(IMPORT));
         status = text("", 14, ink, false);
         status.setPadding(0, dp(8), 0, 0);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -396,7 +393,7 @@ public abstract class SettingsBackupActivity extends Activity {
 
     private static void complete(Work pending, String message) { MAIN.post(() -> pending.finish(message)); }
 
-    private View row(LinearLayout body, String title, String subtitle, View.OnClickListener listener) {
+    private View row(LinearLayout body, String title, View.OnClickListener listener) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(67));
@@ -408,13 +405,12 @@ public abstract class SettingsBackupActivity extends Activity {
         row.setPadding(dp(16), dp(10), dp(16), dp(10));
         LinearLayout labels = column();
         labels.addView(text(title, 16, ink, true));
-        labels.addView(text(subtitle, 13, secondary, false));
         labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams marker = new LinearLayout.LayoutParams(dp(26), dp(26));
         marker.setMarginStart(dp(8));
         row.addView(new SettingsChevron(this), marker);
-        row.setContentDescription(title + ". " + subtitle);
+        row.setContentDescription(title);
         row.setOnClickListener(listener);
         row.setFocusable(true);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);

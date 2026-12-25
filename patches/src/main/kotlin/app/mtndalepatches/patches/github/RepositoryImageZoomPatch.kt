@@ -1,5 +1,7 @@
 package app.mtndalepatches.patches.github
 
+import app.mtndalepatches.patches.common.GITHUB_ZOOM_CONFIG
+import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
@@ -19,14 +21,17 @@ private object RepositoryImage : Fingerprint(
     returnType = ORIGINAL_VIEW,
 )
 
+private val installedSwitch = featureMarker(GITHUB_ZOOM_CONFIG)
+
 @Suppress("unused")
 val githubRepositoryImageZoom = patch(
     name = "Zoom repository images",
-    description = "Pinch or double tap to zoom images in repository files.",
-    default = false,
+    description = "Adds a switch for pinch and double tap zoom on images in repository files.",
+    default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
     category("Appearance")
+    dependsOn(githubPatchSettings, installedSwitch)
     extendWith("extensions/github.mpe")
     execute {
         val method = RepositoryImage.method

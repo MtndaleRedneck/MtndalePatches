@@ -5,6 +5,10 @@ import org.w3c.dom.Element
 
 internal const val SWIFTKEY_CLIPBOARD_CONFIG = "app.mtndalepatches.enabled.swiftkey.clipboard"
 internal const val SWIFTKEY_AI_CONFIG = "app.mtndalepatches.enabled.swiftkey.ai"
+internal const val SWIFTKEY_PASSWORD_CONFIG = "app.mtndalepatches.enabled.swiftkey.password"
+internal const val SWIFTKEY_TELEMETRY_CONFIG = "app.mtndalepatches.enabled.swiftkey.telemetry"
+internal const val GITHUB_HOME_CONFIG = "app.mtndalepatches.enabled.github.home"
+internal const val GITHUB_ZOOM_CONFIG = "app.mtndalepatches.enabled.github.zoom"
 internal const val GITHUB_DIM_CONFIG = "app.mtndalepatches.enabled.github.dim"
 
 internal const val GITHUB_BACKUP_CONFIG = "app.mtndalepatches.enabled.github.backup"

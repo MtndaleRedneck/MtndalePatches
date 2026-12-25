@@ -6,8 +6,8 @@ from pathlib import Path, PurePosixPath
 NEEDED = {"META-INF/MANIFEST.MF", "META-INF/LICENSE", "META-INF/NOTICE", "META-INF/Fakh-NOTICE.txt",
           "extensions/swiftkey.mpe", "extensions/github.mpe"}
 EXTRA = {"classes.dex", "META-INF/morphe/patch-classes", "META-INF/app.mtndalepatches_patches.kotlin_module",
-         "github/long-code-fold.css", "github/long-code-fold.js"}
-CLASS = re.compile(r"(?:app/mtndalepatches/patches/|util/)[A-Za-z0-9_$/.]+\.class")
+         "github/mermaid.min.js"}
+CLASS = re.compile(r"(?:app/(?:mtndalepatches|fakh)/patches/|util/)[A-Za-z0-9_$/.]+\.class")
 
 
 def scan(data, patterns):

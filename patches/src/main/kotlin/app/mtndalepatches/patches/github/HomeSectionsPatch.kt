@@ -1,6 +1,9 @@
 package app.mtndalepatches.patches.github
 
 import app.morphe.patcher.Fingerprint
+import app.mtndalepatches.patches.common.GITHUB_HOME_CONFIG
+import app.mtndalepatches.patches.common.featureMarker
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -20,14 +23,17 @@ private object HomeRows : Fingerprint(
 
 private val Instruction.reference get() = (this as? ReferenceInstruction)?.reference
 
+private val installedSwitch = featureMarker(GITHUB_HOME_CONFIG)
+
 @Suppress("unused")
 val githubHideHomeSections = patch(
     name = "Hide Home Favorites and Shortcuts",
-    description = "Hides Favorites and Shortcuts on Home.",
-    default = false,
+    description = "Adds a switch that hides Favorites and Shortcuts on Home.",
+    default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
     category("Navigation")
+    dependsOn(githubPatchSettings, installedSwitch)
     execute {
         val method = HomeRows.method
         val code = method.implementation!!.instructions
@@ -52,7 +58,15 @@ val githubHideHomeSections = patch(
         check(next.opcode == Opcode.INVOKE_INTERFACE && collection?.definingClass == "Ljava/util/Collection;" &&
             collection.name == "isEmpty" && collection.returnType == "Z")
         check(code[recent - 3].opcode == Opcode.MOVE_RESULT && code[recent - 2].opcode == Opcode.IF_NEZ)
-        // Skip only the two UI append blocks. The saved data and unrelated Home rows remain stock.
-        method.addInstructionsWithLabels(favorites - 1, "goto/16 :continue_with_recent_items", ExternalLabel("continue_with_recent_items", next))
+        // With the switch on, skip only the two UI append blocks. The saved data and unrelated Home rows remain stock.
+        // The register the first divider is about to be created in is free here.
+        val free = (code[favorites - 1] as OneRegisterInstruction).registerA
+        method.addInstructionsWithLabels(favorites - 1, """
+            invoke-static {}, $LOCAL_OPTIONS->hideHomeSections()Z
+            move-result v$free
+            if-eqz v$free, :keep_sections
+            goto/16 :continue_with_recent_items
+        """.trimIndent(), ExternalLabel("continue_with_recent_items", next),
+            ExternalLabel("keep_sections", code[favorites - 1]))
     }
 }

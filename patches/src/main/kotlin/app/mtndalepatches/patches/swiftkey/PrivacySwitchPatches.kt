@@ -1,0 +1,98 @@
+/*
+ * The hook points follow the SwiftKey toolbar and telemetry patches of MadKarma and arandomhooman; the code here is
+ * our own.
+ */
+package app.mtndalepatches.patches.swiftkey
+
+import app.mtndalepatches.patches.common.SWIFTKEY_PASSWORD_CONFIG
+import app.mtndalepatches.patches.common.SWIFTKEY_TELEMETRY_CONFIG
+import app.mtndalepatches.patches.common.featureMarker
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+
+private const val SWITCHES = "$SWIFTKEY_RUNTIME/Switches;"
+
+/** The toolbar model's method that shows or hides the toolbar. Field i is set where predictions are off. */
+private object ToolbarVisibility : Fingerprint(definingClass = "Ltd0/b0;", name = "o", parameters = emptyList(), returnType = "V")
+
+/** Every usage event goes through here into the upload queue. */
+private object TelemetryQueue : Fingerprint(
+    definingClass = "Lao0/i;",
+    name = "u",
+    parameters = listOf("Lorg/apache/avro/generic/GenericRecord;"),
+    returnType = "V",
+    strings = listOf("writing", "staging"),
+)
+
+private object AdjustStart : Fingerprint(definingClass = "Lp70/g;", name = "a", parameters = listOf("Z"), returnType = "V")
+
+private val passwordMarker = featureMarker(SWIFTKEY_PASSWORD_CONFIG)
+private val telemetryMarker = featureMarker(SWIFTKEY_TELEMETRY_CONFIG)
+
+@Suppress("unused")
+val swiftKeyPasswordToolbar = patch(
+    name = "Toolbar in password fields",
+    description = "Adds a switch that shows the toolbar and clipboard in password fields.",
+    default = true,
+) {
+    compatibleWith(SWIFTKEY)
+    category("Clipboard shortcuts")
+    dependsOn(swiftKeyPatchSettings, passwordMarker)
+    extendWith("extensions/swiftkey.mpe")
+
+    execute {
+        val method = ToolbarVisibility.method
+        check(method.implementation!!.registerCount in 2..16)
+        method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $SWITCHES->toolbarInPasswordFields()Z
+                move-result v0
+                if-eqz v0, :stock
+                const/4 v0, 0x0
+                iput-boolean v0, p0, Ltd0/b0;->i:Z
+            """,
+            ExternalLabel("stock", method.getInstruction(0)),
+        )
+    }
+}
+
+@Suppress("unused")
+val swiftKeyTelemetrySwitch = patch(
+    name = "Turn off usage telemetry",
+    description = "Adds a switch that stops SwiftKey's usage records and Adjust tracking.",
+    default = true,
+) {
+    compatibleWith(SWIFTKEY)
+    category("AI and privacy")
+    dependsOn(swiftKeyPatchSettings, telemetryMarker)
+    extendWith("extensions/swiftkey.mpe")
+
+    execute {
+        val queue = TelemetryQueue.method
+        check(queue.implementation!!.registerCount > 2)
+        queue.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $SWITCHES->telemetryOff()Z
+                move-result v0
+                if-eqz v0, :stock
+                return-void
+            """,
+            ExternalLabel("stock", queue.getInstruction(0)),
+        )
+        val start = AdjustStart.method
+        val (index, call) = start.implementation!!.instructions.withIndex().single { (_, instruction) ->
+            (instruction as? ReferenceInstruction)?.reference.toString() ==
+                "Lcom/adjust/sdk/Adjust;->initSdk(Lcom/adjust/sdk/AdjustConfig;)V"
+        }
+        val register = (call as Instruction35c).registerC
+        start.replaceInstruction(index, "invoke-static {v$register}, $SWITCHES->startAdjust(Ljava/lang/Object;)V")
+    }
+}

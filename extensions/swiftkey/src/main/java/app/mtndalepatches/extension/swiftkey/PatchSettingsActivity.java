@@ -17,18 +17,35 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         return () -> preferences().edit().putBoolean(PatchPreferences.SETTINGS_DARK, !dark).apply();
     }
     @Override protected Intent backupIntent() { return new Intent(this, SwiftKeySettingsBackup.class); }
+    private static final String FOLDER = "folder";
+    private static final String CLIPBOARD = "Clipboard shortcuts";
+    private static final String AI = "AI and privacy";
+
+    private String folder() { return getIntent().getStringExtra(FOLDER); }
+    @Override protected String title() { return folder() == null ? TITLE : folder(); }
+    @Override protected boolean header() { return folder() == null; }
+    private void folder(String name) {
+        folderRow(name, () -> startActivity(new Intent(this, PatchSettingsActivity.class).putExtra(FOLDER, name)));
+    }
+
     @Override protected void featureSections() {
-        if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_CLIPBOARD)) {
-            section("Clipboard shortcuts");
-            toggle("Suggestion bar", "Tap the icon beside the suggestions.", PatchPreferences.SUGGESTION_CLIPBOARD, true);
-            toggle("Emoji key", "Hold the emoji key to open the clipboard.", PatchPreferences.EMOJI_HOLD, true);
-            divider();
+        boolean clipboard = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_CLIPBOARD);
+        boolean password = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PASSWORD);
+        boolean ai = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_AI);
+        boolean telemetry = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_TELEMETRY);
+        String folder = folder();
+        if (folder == null) {
+            if (clipboard || password) folder(CLIPBOARD);
+            if (ai || telemetry) folder(AI);
+        } else if (folder.equals(CLIPBOARD)) {
+            if (clipboard) {
+                toggle("Suggestion bar", "Tap the icon beside the suggestions.", PatchPreferences.SUGGESTION_CLIPBOARD, true);
+                toggle("Emoji key", "Hold the emoji key to open the clipboard.", PatchPreferences.EMOJI_HOLD, true);
+            }
+            if (password) toggle("Password fields", "Show the toolbar and clipboard in password fields.", PatchPreferences.PASSWORD_TOOLBAR, false);
+        } else {
+            if (ai) toggle("Hide AI extras", "Keep predictions and autocorrect.", PatchPreferences.HIDE_AI_EXTRAS, true);
+            if (telemetry) toggle("Turn off usage telemetry", "Stop SwiftKey sending usage data.", PatchPreferences.TELEMETRY_OFF, false);
         }
-        section("AI and privacy");
-        if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_AI)) {
-            toggle("Hide AI extras", "Keep predictions and autocorrect.", PatchPreferences.HIDE_AI_EXTRAS, true);
-        }
-        note("Usage telemetry", "Telemetry changes are not active in this preview.");
-        divider();
     }
 }

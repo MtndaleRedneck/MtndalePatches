@@ -1,0 +1,148 @@
+/*
+ * MtndalePatches. SPDX-License-Identifier: GPL-3.0-only
+ */
+package app.fakh.extension.github;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.List;
+import java.util.WeakHashMap;
+
+/**
+ * Draws the signed-in user's picture over the icon of the Profile tab. The bar takes only icon resources, so the
+ * picture is laid over it. Until the picture has loaded, the person icon shows. Portrait bar only.
+ */
+public final class ProfileAvatar {
+    private static final WeakHashMap<View, Picture> BARS = new WeakHashMap<>();
+    private static Bitmap bitmap;
+    private static String loadedFor;
+    private static boolean watching;
+
+    private ProfileAvatar() {
+    }
+
+    public static void watch(Application application) {
+        if (watching) return;
+        watching = true;
+        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(Activity activity) {
+                View root = activity.getWindow().getDecorView();
+                root.post(() -> attach(activity));
+                root.postDelayed(() -> attach(activity), 1500);
+            }
+            @Override public void onActivityCreated(Activity a, Bundle b) { }
+            @Override public void onActivityStarted(Activity a) { }
+            @Override public void onActivityPaused(Activity a) { }
+            @Override public void onActivityStopped(Activity a) { }
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
+            @Override public void onActivityDestroyed(Activity a) { }
+        });
+    }
+
+    private static void attach(Activity activity) {
+        try {
+            View bar = activity.findViewById(activity.getResources().getIdentifier(
+                    "navigation_bar", "id", activity.getPackageName()));
+            if (bar == null) return;
+            Picture picture = BARS.get(bar);
+            if (picture == null) {
+                picture = new Picture(bar);
+                BARS.put(bar, picture);
+                bar.getOverlay().add(picture);
+                Picture added = picture;
+                bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> added.setBounds(0, 0, r - l, b - t));
+            }
+            picture.setBounds(0, 0, bar.getWidth(), bar.getHeight());
+            load(activity, bar);
+            bar.invalidate();
+        } catch (RuntimeException error) {
+            Log.w("MtndalePatches", "Profile picture", error);
+        }
+    }
+
+    private static void load(Activity activity, View bar) {
+        String login = ExtraTab.login();
+        if (login == null || !login.matches("[A-Za-z0-9-]+") || login.equals(loadedFor)) return;
+        loadedFor = login;
+        bitmap = null;
+        new Thread(() -> {
+            try {
+                HttpURLConnection connection = (HttpURLConnection) new URL(
+                        "https://github.com/" + login + ".png?size=96").openConnection();
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                try (InputStream in = connection.getInputStream()) {
+                    Bitmap loaded = BitmapFactory.decodeStream(in);
+                    activity.runOnUiThread(() -> {
+                        bitmap = loaded;
+                        bar.invalidate();
+                    });
+                } finally {
+                    connection.disconnect();
+                }
+            } catch (Exception failure) {
+                loadedFor = null;
+                Log.w("MtndalePatches", "Profile picture", failure);
+            }
+        }).start();
+    }
+
+    private static final class Picture extends Drawable {
+        private final View bar;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+        Picture(View bar) {
+            this.bar = bar;
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Bitmap picture = bitmap;
+            List<Object> tabs = NavigationBar.shownTabs;
+            if (picture == null || tabs == null
+                    || bar.getResources().getConfiguration().orientation != Configuration.ORIENTATION_PORTRAIT) return;
+            int index = -1;
+            for (int i = 0; i < tabs.size(); i++) {
+                if ("Profile".equals(String.valueOf(tabs.get(i)))) index = i;
+            }
+            if (index < 0) return;
+            float density = bar.getResources().getDisplayMetrics().density;
+            float gap = 8 * density;
+            float width = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight();
+            float item = (width - gap * (tabs.size() - 1)) / tabs.size();
+            float x = bar.getPaddingLeft() + index * (item + gap) + item / 2;
+            if (bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) x = bar.getWidth() - x;
+            float y = bar.getPaddingTop() + 28 * density;
+            float radius = 12 * density;
+            BitmapShader shader = new BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            Matrix matrix = new Matrix();
+            float scale = 2 * radius / Math.min(picture.getWidth(), picture.getHeight());
+            matrix.setScale(scale, scale);
+            matrix.postTranslate(x - radius, y - radius);
+            shader.setLocalMatrix(matrix);
+            paint.setShader(shader);
+            canvas.drawCircle(x, y, radius, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+}

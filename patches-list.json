@@ -1,7 +1,193 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0-dev.3",
+  "version": "1.0.0-dev.4",
   "patches": [
+    {
+      "name": "AMOLED black",
+      "description": "Turns the dark mode backgrounds black (Android 12+).",
+      "default": true,
+      "category": "Theme",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Add Find on page menu",
+      "description": "Adds Find on page to the menu of a repository, issue, pull request, and file, and gives a release one. It searches the README, description, comments, and the text of a file, with the match count and buttons for the previous and next match.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Add Preview menu to HTML files",
+      "description": "Adds Preview to the menu of an HTML file, which shows the page with the repository's styles and images.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Add collapsible section",
+      "description": "Adds a button to the markdown toolbars that puts a collapsible <details> section around the selected text.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Add download menu to every file",
+      "description": "Adds Download to the menu of an open file, which saves it to your Download folder.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Add table",
+      "description": "Adds a button to the markdown toolbars that inserts a markdown table template around the selected text.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Clipboard shortcuts",
       "description": "Opens the clipboard from the suggestion bar or by holding the emoji key.",
@@ -30,6 +216,226 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Collapse bot and agent comments",
+      "description": "Comments by bots and agents such as Copilot start collapsed. Descriptions stay open.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Conventional commits",
+      "description": "Titles of commits, issues, pull requests, and notifications such as feat(auth): add login show their type as a colored pill.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Crash reports",
+      "description": "Shows the crash details after the app closes unexpectedly.",
+      "default": true,
+      "category": "Feedback and updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Crash reports",
+      "description": "Shows the crash details after the app closes unexpectedly.",
+      "default": true,
+      "category": "Feedback and updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": {
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Default search category",
+      "description": "Lets Enter in search open Repositories, Issues, Pull requests, People, or Organizations instead of Code.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Delete branches",
+      "description": "Adds an edit button to the branch picker that checks branches and deletes them from GitHub.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dim bots and agents",
+      "description": "Commits, issues, and pull requests by bots and agents such as Copilot are faded in their lists, and so are the events they add to timelines.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
             }
           ]
         }
@@ -68,10 +474,258 @@
       "options": []
     },
     {
+      "name": "Disable analytics",
+      "description": "Turns off analytics, telemetry, and crash reporting.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable line wrapping in the editor",
+      "description": "Keeps each line on one row while editing a file, and long lines scroll sideways.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Download assets natively",
+      "description": "Downloads release assets directly with the system download manager instead of opening the browser.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Draw Mermaid diagrams",
+      "description": "Draws Mermaid diagrams in place of their code. Tap a diagram to open it full screen and pinch to zoom.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fold long code blocks",
-      "description": "Folds long code blocks, with a button to show all.",
-      "default": false,
-      "category": "Code and files",
+      "description": "Folds code blocks longer than 25 lines to their first 20, with a button that shows all of them.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Font size",
+      "description": "Makes the text of the app smaller or larger than your system font size.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Font style",
+      "description": "Lets you use your system font or a font file you pick instead of the font the app comes with. Code keeps its monospace font.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Graph accent color",
+      "description": "Draws the contribution graph in the accent color of the app instead of green.",
+      "default": true,
+      "category": "Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide + and - diff signs",
+      "description": "Hides the + and - signs on diff lines since additions and deletions are already color coded.",
+      "default": true,
+      "category": "Feature",
       "compatiblePackages": [
         {
           "packageName": "com.github.android",
@@ -133,9 +787,71 @@
       "options": []
     },
     {
+      "name": "Hide Copilot button",
+      "description": "Removes the Create new agent session button floating over Home.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Copilot disclaimer",
+      "description": "Removes the line under Copilot's comments that says it is powered by AI and can make mistakes.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Home Favorites and Shortcuts",
-      "description": "Hides Favorites and Shortcuts on Home.",
-      "default": false,
+      "description": "Adds a switch that hides Favorites and Shortcuts on Home.",
+      "default": true,
       "category": "Navigation",
       "compatiblePackages": [
         {
@@ -164,10 +880,10 @@
       "options": []
     },
     {
-      "name": "Open GitHub issue forms in app",
-      "description": "Opens issue forms in a browser tab inside GitHub.",
-      "default": false,
-      "category": "Issues and pull requests",
+      "name": "Hide low-quality comments",
+      "description": "Hides issue and pull request comments that only say +1, me too, or ask for news.",
+      "default": true,
+      "category": "Feature",
       "compatiblePackages": [
         {
           "packageName": "com.github.android",
@@ -193,6 +909,485 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Hide navigation bar labels",
+      "description": "Hides the text under the icons of the navigation bar.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide zero stars and forks",
+      "description": "Hides the star count and the fork count of a pinned repository when it is 0.",
+      "default": true,
+      "category": "Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Home header text",
+      "description": "Shows your username or display name in the Home header instead of Home.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Icon-only floating buttons",
+      "description": "Shows floating buttons, such as Comment, Re-run, and Commit changes, without their text.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Icon-only repository buttons",
+      "description": "Shows the Star and Add to list buttons of a repository without their text, as small as the icon buttons beside them.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Landscape navigation bar position",
+      "description": "Lets you put the navigation bar on the left or right edge in landscape.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Linkify code",
+      "description": "Opens addresses and references such as owner/repo#123 in files, diffs, and code blocks when tapped.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Linkify user location",
+      "description": "Makes the location on a user profile open in Maps when tapped.",
+      "default": true,
+      "category": "Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid Glass navigation bar",
+      "description": "Draws the navigation bar as a floating, translucent capsule with a sliding selection pill. Slide a finger along it to switch tabs. Can blur what's behind it.",
+      "default": true,
+      "category": "Theme",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material You",
+      "description": "Uses your wallpaper's colors (Android 12+) in light and dark mode.",
+      "default": true,
+      "category": "Theme",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Navigation bar tabs",
+      "description": "Lets you choose and sort the navigation bar tabs, and adds Repositories and Stars tabs.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open images full screen",
+      "description": "Opens images in issues, pull requests, comments, and READMEs full screen in the app instead of the browser. Pinch to zoom.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open issue forms in the app",
+      "description": "Opens an issue form (a YAML issue template) as a form in the app, instead of in the browser. Dropdowns, inputs, text areas, and checkboxes are drawn the way the web form has them, and the issue is created when you submit.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open pull request from review links",
+      "description": "Opens the pull request instead of a screen with only the review when a review notification or link is opened.",
+      "default": true,
+      "category": "Links and notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Override tab width",
+      "description": "Shows tabs in files, diffs, and code blocks as 2, 4, or 8 spaces wide. The app uses 8.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "width",
+          "title": "Width",
+          "description": "How many spaces a tab takes in code.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 4,
+          "values": {
+            "2 spaces": 2,
+            "4 spaces": 4,
+            "8 spaces": 8
+          }
+        }
+      ]
     },
     {
       "name": "Patch settings",
@@ -222,6 +1417,161 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pin important branches",
+      "description": "Lists develop, main, master, and staging right after the default branch in the branch picker.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pin recent branches",
+      "description": "Lists the most recently pushed branches near the top of the branch picker, with how long ago.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Preview hidden comments",
+      "description": "Shows the start of a hidden comment under the reason it is hidden.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Repository menu",
+      "description": "Chooses which items the repository screen shows, such as Issues, Actions, or Releases.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Return to repository from links",
+      "description": "Opens the repository instead of Home when pressing Back from a deep-linked release, issue, pull request, or other repository tab.",
+      "default": true,
+      "category": "Links and notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
             }
           ]
         }
@@ -260,9 +1610,604 @@
       "options": []
     },
     {
+      "name": "Shorten GitHub links",
+      "description": "Shows pasted links in comments and READMEs as short references, such as owner/repo#123.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show avatar before each @mention",
+      "description": "Shows a small avatar before each @mention in comments, descriptions, and READMEs.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show base branch in pull requests",
+      "description": "Shows the base branch in pull request lists when it is not the default branch.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show contribution graph",
+      "description": "Shows the contribution graph of a user on the profile, as the website does.",
+      "default": true,
+      "category": "Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show download count for assets",
+      "description": "Shows how many times each file of a release was downloaded, next to its size.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show exact time",
+      "description": "Shows dates and times instead of ages such as 20d, in lists, issues, pull requests, and comments.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show fork count",
+      "description": "Shows the number of forks next to the stars on the pinned repositories of a profile.",
+      "default": true,
+      "category": "Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show if a profile follows you",
+      "description": "Shows on user profiles when that user follows you.",
+      "default": true,
+      "category": "Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show join date",
+      "description": "Shows the date a user joined GitHub under their followers on the profile.",
+      "default": true,
+      "category": "Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show labels in the header",
+      "description": "Shows the labels of an issue or pull request under its title, in a row you can swipe sideways.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show repository age",
+      "description": "Shows when a repository was created, under its stars and forks.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show tags on commits",
+      "description": "Displays git tags next to matching commits in commit lists.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show whitespace marks",
+      "description": "Shows spaces as dim dots and tabs as dim » marks in files and diffs. Copied lines stay as they are.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Smaller navigation bar",
+      "description": "Shrinks the navigation bar height, icon-to-label spacing, and label text size.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sort by Recently updated first",
+      "description": "Sorts issue and pull request lists by Recently updated instead of Newest. Another sort you pick lasts until you leave the list.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Start page",
+      "description": "Lets you open the app on Issues or Pull requests instead of Home.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Swipe between releases",
+      "description": "Lets a swipe on a release open the next or previous release of the list it was opened from.",
+      "default": true,
+      "category": "Feature",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Toolbar in password fields",
+      "description": "Adds a switch that shows the toolbar and clipboard in password fields.",
+      "default": true,
+      "category": "Clipboard shortcuts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": {
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Turn off usage telemetry",
+      "description": "Adds a switch that stops SwiftKey's usage records and Adjust tracking.",
+      "default": true,
+      "category": "AI and privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": {
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Zoom repository images",
-      "description": "Pinch or double tap to zoom images in repository files.",
-      "default": false,
+      "description": "Adds a switch for pinch and double tap zoom on images in repository files.",
+      "default": true,
       "category": "Appearance",
       "compatiblePackages": [
         {

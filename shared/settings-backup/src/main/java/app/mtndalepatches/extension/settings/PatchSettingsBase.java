@@ -76,7 +76,7 @@ public abstract class PatchSettingsBase extends Activity {
 
     private void render() {
         dark = darkMode();
-        surface = Color.parseColor(dark ? "#121212" : "#FFFFFF");
+        surface = Color.parseColor(dark ? (blackBackground() ? "#000000" : "#121212") : "#FFFFFF");
         ink = Color.parseColor(dark ? "#F1F1F1" : "#171717");
         secondary = Color.parseColor(dark ? "#B9B9B9" : "#5B5B5B");
         accent = Color.parseColor(dark ? "#9CC9FF" : "#1265AA");
@@ -89,7 +89,7 @@ public abstract class PatchSettingsBase extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = glyph("‹", "Back", v -> onBackPressed()); bar.addView(back, lp(52, 54));
-        TextView title = label(TITLE, 20, ink, true);
+        TextView title = label(title(), 20, ink, true);
         bar.addView(title, new LinearLayout.LayoutParams(0, dp(54), 1));
         Runnable appearance = appearanceToggle();
         if (appearance != null) {
@@ -101,8 +101,14 @@ public abstract class PatchSettingsBase extends Activity {
         content = column(); content.setPadding(dp(16), dp(8), dp(16), dp(20)); scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         SystemBarInsets.apply(root);
-        showSettings();
+        if (header()) showSettings(); else featureSections();
     }
+
+    protected String title() { return TITLE; }
+    /** False for a screen that lists switches only. */
+    protected boolean header() { return true; }
+    protected boolean blackBackground() { return false; }
+    protected void redraw() { render(); }
 
     private void showSettings() {
         LinearLayout updates = settingsCard(true, 8);
@@ -125,17 +131,22 @@ public abstract class PatchSettingsBase extends Activity {
         LinearLayout repo = externalRow("GitHub repository", null, dark ? accent : 0xFF2F506E);
         action(repo, v -> openLink(ReleaseCheck.REPOSITORY_URL, "GitHub"), null);
         updates.addView(repo);
-        LinearLayout feedback = externalRow("Feature requests & bugs", "Open GitHub Issues", ink);
+        LinearLayout feedback = externalRow("Feature requests & bugs", "", ink);
         feedback.setPadding(dp(16), dp(10), dp(16), dp(10));
         action(feedback, v -> openFeedback(), outlined(surface));
         LinearLayout.LayoutParams feedbackLayout = new LinearLayout.LayoutParams(-1, -2);
         feedbackLayout.bottomMargin = dp(12);
         content.addView(feedback, feedbackLayout);
         featureSections();
+        if (CrashReporter.installed(this)) {
+            divider();
+            toggle("Crash reports", "Show the details after the app closes unexpectedly.",
+                    CrashReporter.enabled(this), on -> CrashReporter.setEnabled(this, on));
+        }
         Intent backupScreen = backupIntent();
         if (backupScreen != null) {
-            section("Settings backup");
-            LinearLayout backup = externalRow("Import / export settings", "Save or restore patch settings", ink);
+            divider();
+            LinearLayout backup = externalRow("Import / export settings", "", ink);
             backup.setPadding(dp(16), dp(10), dp(16), dp(10));
             action(backup, v -> startActivityForResult(backupScreen, RESTORE_SETTINGS), outlined(surface));
             content.addView(backup);
@@ -162,7 +173,7 @@ public abstract class PatchSettingsBase extends Activity {
         row.setMinimumHeight(dp(subtitle == null ? 48 : 66));
         LinearLayout text = column();
         text.addView(label(title, subtitle == null ? 14 : 16, color, subtitle != null));
-        if (subtitle != null) text.addView(label(subtitle, 13, secondary, false));
+        if (subtitle != null && !subtitle.isEmpty()) text.addView(label(subtitle, 13, secondary, false));
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams marker = lp(26, 26);
         marker.setMarginStart(dp(8));
@@ -215,6 +226,36 @@ public abstract class PatchSettingsBase extends Activity {
         toggle.setTrackTintList(new ColorStateList(checked, new int[]{Color.parseColor("#0078D4"), secondary}));
         toggle.setOnCheckedChangeListener((view, on) -> preferences().edit().putBoolean(key, on).apply());
         row.addView(toggle, lp(52, 48)); row.setOnClickListener(v -> toggle.toggle()); content.addView(row);
+    }
+    protected interface Change { void set(boolean on); }
+    protected void toggle(String title, String subtitle, boolean checked, Change change) {
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setMinimumHeight(dp(62));
+        LinearLayout text = column(); text.addView(label(title, 16, ink, false));
+        if (!subtitle.isEmpty()) text.addView(label(subtitle, 12, secondary, false));
+        row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
+        Switch toggle = new Switch(this); toggle.setContentDescription(title); toggle.setChecked(checked);
+        int[][] states = new int[][] {{android.R.attr.state_checked}, {}};
+        toggle.setTrackTintList(new ColorStateList(states, new int[]{Color.parseColor("#0078D4"), secondary}));
+        toggle.setOnCheckedChangeListener((view, on) -> change.set(on));
+        row.addView(toggle, lp(52, 48)); row.setOnClickListener(v -> toggle.toggle()); content.addView(row);
+    }
+    protected void choiceRow(String title, String subtitle, Runnable open) {
+        if (subtitle.isEmpty()) {
+            folderRow(title, open);
+            return;
+        }
+        LinearLayout row = externalRow(title, subtitle.isEmpty() ? null : subtitle, ink);
+        row.setMinimumHeight(dp(62));
+        action(row, v -> open.run(), null);
+        content.addView(row);
+    }
+    /** A row that opens a screen of switches. */
+    protected void folderRow(String title, Runnable open) {
+        LinearLayout row = externalRow(title, null, ink);
+        ((TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0)).setTextSize(16);
+        row.setMinimumHeight(dp(56));
+        action(row, v -> open.run(), null);
+        content.addView(row);
     }
     /** A title with a note under it and nothing to switch. */
     protected void note(String title, String text) {

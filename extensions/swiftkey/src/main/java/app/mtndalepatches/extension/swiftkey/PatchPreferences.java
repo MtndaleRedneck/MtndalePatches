@@ -7,6 +7,8 @@ final class PatchPreferences {
     static final String SUGGESTION_CLIPBOARD = "suggestion_clipboard";
     static final String EMOJI_HOLD = "emoji_hold";
     static final String HIDE_AI_EXTRAS = "hide_ai_extras";
+    static final String PASSWORD_TOOLBAR = "password_toolbar";
+    static final String TELEMETRY_OFF = "telemetry_off";
     static final String SETTINGS_DARK = "settings_dark";
 
     private PatchPreferences() {}

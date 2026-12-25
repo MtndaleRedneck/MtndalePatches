@@ -59,7 +59,7 @@ public final class RepositoryZoomView extends ImageView {
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
-        if (getDrawable() == null) return super.onTouchEvent(event);
+        if (getDrawable() == null || !LocalOptions.repositoryZoom()) return super.onTouchEvent(event);
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_POINTER_DOWN || (action == MotionEvent.ACTION_DOWN && zoom > 1f)) blockParent(true);
         pinch.onTouchEvent(event);
@@ -105,7 +105,7 @@ public final class RepositoryZoomView extends ImageView {
 
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
-        if (getDrawable() == null) return;
+        if (getDrawable() == null || !LocalOptions.repositoryZoom()) return;
         if (zoom < MAX_ZOOM) info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ZOOM_IN, "Zoom in"));
         if (zoom > 1f) info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ZOOM_OUT, "Zoom out"));
     }

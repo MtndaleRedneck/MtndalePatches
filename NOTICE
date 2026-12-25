@@ -20,6 +20,35 @@ provided that such references:
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
 
-Fakh issue forms component
---------------------------
-This project adapts code from fakh-patches v2.35.1. See docs/third-party/Fakh-NOTICE.txt for the upstream NOTICE and https://github.com/amfakh/fakh-patches for the original source. MtndalePatches is an independent modified version.
+fakh-patches
+------------
+The GitHub patches and their extension code include fakh-patches v2.35.1, changed for this project: the switches are
+on the Mtndale Patches screen and start off, and Profile tab, code font and analytics switches were added. See
+docs/third-party/Fakh-NOTICE.txt for the upstream NOTICE and https://github.com/amfakh/fakh-patches for the original
+source. MtndalePatches is an independent modified version and is not made or endorsed by fakh-patches.
+
+Mermaid
+-------
+patches/src/main/resources/github/mermaid.min.js is Mermaid (https://github.com/mermaid-js/mermaid), copyright Knut
+Sveidqvist and contributors, under the MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice
+and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS
+PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+AndroidSVG
+----------
+The GitHub extension includes AndroidSVG 1.4 (https://github.com/BigBadaboom/androidsvg), under the Apache License
+2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+SwiftKey switches
+-----------------
+The places where the password-field toolbar and telemetry switches hook into SwiftKey were found with the help of the
+public patches of MadKarma (https://git.reseam.app/reseam-community/madkarma-patches) and arandomhooman
+(https://github.com/arandomhooman/hoomans-morphe-patches). The code is this project's own.

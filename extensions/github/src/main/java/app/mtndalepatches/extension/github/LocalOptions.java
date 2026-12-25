@@ -5,11 +5,16 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import app.mtndalepatches.extension.settings.BackupOptions;
 import app.mtndalepatches.extension.settings.PatchFeatures;
-import java.util.Collections;
+import app.fakh.extension.github.MaterialYou;
+import app.fakh.extension.shared.Features;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** Reads the option shown on the Mtndale Patches screen. Does not touch account preferences. */
 public final class LocalOptions {
     private static final String STORE = "settings_preferences";
+    static final String HIDE_HOME = "mtndale_hide_home_sections";
+    static final String REPO_ZOOM = "mtndale_repository_zoom";
     static final String DIM_READ = "mtndale_dim_read_notifications";
     private static volatile SharedPreferences options;
 
@@ -17,6 +22,9 @@ public final class LocalOptions {
 
     public static void initialize(Context context) {
         options = context.getSharedPreferences(STORE, Context.MODE_PRIVATE);
+        if (context instanceof android.app.Application) {
+            app.fakh.extension.github.ProfileAvatar.watch((android.app.Application) context);
+        }
     }
 
     static SharedPreferences store(Context context) {
@@ -33,8 +41,14 @@ public final class LocalOptions {
 
     static BackupOptions backup(Context context) {
         SharedPreferences store = context.getSharedPreferences(STORE, Context.MODE_PRIVATE);
-        return new BackupOptions(store, PatchFeatures.installed(context, PatchFeatures.GITHUB_DIM)
-            ? Collections.singletonMap(DIM_READ, false) : Collections.emptyMap());
+        Map<String, Boolean> options = new LinkedHashMap<>();
+        if (PatchFeatures.installed(context, PatchFeatures.GITHUB_DIM)) options.put(DIM_READ, false);
+        if (PatchFeatures.installed(context, PatchFeatures.GITHUB_HOME)) options.put(HIDE_HOME, false);
+        if (PatchFeatures.installed(context, PatchFeatures.GITHUB_ZOOM)) options.put(REPO_ZOOM, false);
+        for (Features.Feature feature : Features.all()) {
+            if (!MaterialYou.chooses(feature.id)) options.put(feature.id, false);
+        }
+        return new BackupOptions(store, options);
     }
 
     public static boolean dimReadNotifications() {
@@ -42,6 +56,20 @@ public final class LocalOptions {
         if (preferences == null) return false;
         try {
             return preferences.getBoolean(DIM_READ, false);
+        } catch (ClassCastException badStoredType) {
+            return false;
+        }
+    }
+
+    public static boolean hideHomeSections() { return on(HIDE_HOME); }
+
+    public static boolean repositoryZoom() { return on(REPO_ZOOM); }
+
+    private static boolean on(String key) {
+        SharedPreferences preferences = options;
+        if (preferences == null) return false;
+        try {
+            return preferences.getBoolean(key, false);
         } catch (ClassCastException badStoredType) {
             return false;
         }
