@@ -17,6 +17,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -359,7 +360,7 @@ public abstract class PatchSettingsBase extends Activity {
         }
     }
 
-    protected void section(String text) { TextView heading = label(text, 12, accent, true); heading.setPadding(dp(8), dp(12), 0, dp(5)); content.addView(heading); }
+    protected void section(String text) { list(text, ""); TextView heading = label(text, 12, accent, true); heading.setPadding(dp(8), dp(12), 0, dp(5)); content.addView(heading); }
     protected void divider() { View divider = new View(this); divider.setBackgroundColor(line); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(1)); p.setMargins(dp(8), dp(12), dp(8), dp(8)); content.addView(divider, p); }
     protected void toggle(String title, String subtitle, String key, boolean fallback) {
         list(title, subtitle);
@@ -414,6 +415,33 @@ public abstract class PatchSettingsBase extends Activity {
             return;
         }
         row(title, open);
+    }
+
+    /** A folder with a note under its name. */
+    protected void folderRow(String title, String note, Runnable open) {
+        if (found != null) {
+            folderRow(title, open);
+            return;
+        }
+        LinearLayout row = externalRow(title, note, ink);
+        NewDot.mark((TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0), title, true, newSettings());
+        action(row, v -> open.run(), null);
+        content.addView(row);
+    }
+    /** One choice of a group, with a radio button. */
+    protected void radio(String title, boolean checked, Runnable pick) {
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setMinimumHeight(dp(56));
+        row.setPadding(dp(8), 0, 0, 0);
+        row.addView(label(title, 16, ink, false), new LinearLayout.LayoutParams(0, -2, 1));
+        RadioButton button = new RadioButton(this);
+        button.setChecked(checked);
+        button.setClickable(false);
+        button.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{0xFF1F6FEB, 0xFF8B8F98}));
+        row.addView(button);
+        row.setContentDescription(title + (checked ? ", selected" : ""));
+        action(row, v -> pick.run(), null);
+        content.addView(row);
     }
 
     private void row(String title, Runnable open) {

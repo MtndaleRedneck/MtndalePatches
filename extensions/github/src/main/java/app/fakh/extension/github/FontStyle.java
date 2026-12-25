@@ -47,42 +47,23 @@ public final class FontStyle {
     private static final String CODE_FILE = "mtndale_code_font_file";
     private static final String CODE_URL_PATH = "mtndale-code-font";
 
-    /** The label of the app font or the code font choice, as the Mtndale Patches screen shows it. */
-    public static String chosen(boolean code) {
+    /** Which of default, system monospace and font file is chosen for the app font or the code font. */
+    public static int index(boolean code) {
         String value = Features.text(code ? CODE_KEY : KEY, DEFAULT);
-        if (CUSTOM.equals(value)) return "Font file";
-        return MONO.equals(value) ? "System monospace" : "App default";
+        if (CUSTOM.equals(value)) return 2;
+        return MONO.equals(value) || SYSTEM.equals(value) ? 1 : 0;
     }
 
-    /** Offers the three font choices; {@code done} runs after one was saved. */
-    public static void choose(Activity activity, boolean code, Runnable done) {
-        String key = code ? CODE_KEY : KEY;
-        String value = Features.text(key, DEFAULT);
-        int now = MONO.equals(value) ? 1 : CUSTOM.equals(value) ? 2 : 0;
-        int[] colors = ChoiceSheets.colors(activity);
-        boolean[] changed = {false};
-        app.fakh.extension.shared.TabSheet[] sheet = new app.fakh.extension.shared.TabSheet[1];
-        android.view.View rows = app.fakh.extension.shared.TabSheet.radioRows(activity,
-                new String[]{"App default", "System monospace", "Choose a font file..."}, now,
-                colors[1], colors[3], colors[2], which -> {
-                    if (which == 2) {
-                        if (sheet[0] != null) sheet[0].close();
-                        pickingCode = code;
-                        pick(activity, done);
-                        return;
-                    }
-                    if (which != now) {
-                        Features.setText(key, which == 1 ? MONO : DEFAULT);
-                        changed[0] = true;
-                    }
-                    if (sheet[0] != null) sheet[0].close();
-                });
-        sheet[0] = app.fakh.extension.shared.TabSheet.show(activity, activity.findViewById(android.R.id.content),
-                code ? "Code font (monospace)" : "App font", null, colors[0], colors[1], colors[2], rows,
-                // The screen redraws, so only once the sheet is gone.
-                () -> {
-                    if (changed[0]) done.run();
-                });
+    /** Takes a tapped choice; {@code done} runs after one was saved. A tap on the font file always asks for one. */
+    public static void select(Activity activity, boolean code, int which, Runnable done) {
+        if (which == 2) {
+            pickingCode = code;
+            pick(activity, done);
+            return;
+        }
+        if (which == index(code)) return;
+        Features.setText(code ? CODE_KEY : KEY, which == 1 ? MONO : DEFAULT);
+        done.run();
     }
 
     private static boolean pickingCode;

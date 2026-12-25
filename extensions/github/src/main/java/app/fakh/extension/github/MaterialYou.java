@@ -579,7 +579,7 @@ public final class MaterialYou {
      */
     static void showRestartBar(Activity activity) {
         if (activity instanceof app.mtndalepatches.extension.settings.PatchSettingsBase) {
-            app.mtndalepatches.extension.github.RestartPrompt.show(activity);
+            app.mtndalepatches.extension.github.RestartPrompt.changed(activity);
             return;
         }
         restartPending = true;

@@ -26,6 +26,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     private static final String ISSUES = "Issues and downloads";
     private static final String INBOX = "Inbox and notifications";
     private static final String EXPERIMENTAL = "Experimental";
+    private static final String FONTS = "Fonts";
     static final String AMOLED = "fakh_amoled";
     static final String APP_FONT = "fakh_font_style";
     static final String FULL_IMAGES = "fakh_open_images";
@@ -91,17 +92,18 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
             case APPEARANCE:
                 toggle("Haptic feedback", "Vibrate lightly on taps.", LocalOptions.HAPTICS, false);
                 if (Features.has(AMOLED)) feature(AMOLED, "AMOLED black", "Black backgrounds in dark mode.");
-                if (Features.has(APP_FONT)) {
-                    choiceRow("App font", FontStyle.chosen(false), () -> FontStyle.choose(this, false, this::fontChanged));
-                    choiceRow("Code font (monospace)", FontStyle.chosen(true), () -> FontStyle.choose(this, true, this::fontChanged));
-                }
+                if (Features.has(APP_FONT)) folderRow(FONTS, "App font and code font", () -> open(FONTS));
                 if (Features.has(FULL_IMAGES)) feature(FULL_IMAGES, "Full-screen images", "Open images in READMEs, issues, and PRs in the app.");
                 if (repoZoom) toggle("Zoom repository images", "Pinch or double tap image files.", LocalOptions.REPO_ZOOM, false);
+                break;
+            case FONTS:
+                fontChoices("App font", false);
+                fontChoices("Code font (monospace)", true);
                 break;
             case NAVIGATION:
                 toggle("Profile tab", "Add your profile to the bottom bar.", !Features.value(HIDE_PROFILE_TAB, true), on -> {
                     Features.set(HIDE_PROFILE_TAB, !on);
-                    restartNote();
+                    RestartPrompt.changed(this, HIDE_PROFILE_TAB, !on, on);
                 });
                 break;
             case AI:
@@ -110,7 +112,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
                 if (Features.has(TABS)) {
                     toggle("Hide Copilot tab", "Remove Copilot from the bottom bar menu.", Features.value(HIDE_COPILOT_TAB, false), on -> {
                         Features.set(HIDE_COPILOT_TAB, on);
-                        restartNote();
+                        RestartPrompt.changed(this, HIDE_COPILOT_TAB, !on, on);
                     });
                 }
                 if (Features.has(ANALYTICS)) feature(ANALYTICS, "Turn off analytics", "Stop usage analytics and telemetry.");
@@ -163,7 +165,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     }
 
     private void tab(String title, String key) {
-        toggle(title, "", !Features.value(key, true), on -> { Features.set(key, !on); restartNote(); });
+        toggle(title, "", !Features.value(key, true), on -> { Features.set(key, !on); RestartPrompt.changed(this, key, !on, on); });
     }
 
     private void feature(String id, String title, String description) {
@@ -174,13 +176,20 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
         });
     }
 
-    private void fontChanged() {
-        redraw();
-        restartNote();
-    }
-
-    private void restartNote() {
-        RestartPrompt.show(this);
+    private void fontChoices(String heading, boolean code) {
+        section(heading);
+        // The search lists each heading, not its three choices.
+        if (reading() != null) return;
+        int now = FontStyle.index(code);
+        String[] labels = {"Default", "System monospace", "Choose a font file"};
+        for (int i = 0; i < labels.length; i++) {
+            int which = i;
+            radio(labels[i], i == now, () -> FontStyle.select(this, code, which, () -> {
+                redraw();
+                // A new file under the same choice still needs the restart.
+                RestartPrompt.changed(this, code ? "code_font" : "app_font", now, which == 2 ? new Object() : which);
+            }));
+        }
     }
 
     @Override protected void onResume() {

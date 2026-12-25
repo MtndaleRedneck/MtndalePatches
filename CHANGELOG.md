@@ -15,7 +15,8 @@ Changed:
 Added:
 - GitHub: Edit Home layout, under Home Tab.
 - GitHub: search in the Mtndale Patches settings.
-- GitHub: font choices open in a sheet, and a Restart GitHub prompt replaces the restart message.
+- GitHub: a Fonts page for the app font and code font.
+- GitHub: after a change that needs a restart, a note appears at the bottom, and Restart GitHub is asked once when you leave settings.
 
 ## 1.0.0-dev.6 (2026-12-25)
 
