@@ -73,6 +73,7 @@ import app.mtndalepatches.patches.github.githubSettingsBackup
 import app.mtndalepatches.patches.swiftkey.SWIFTKEY
 import app.mtndalepatches.patches.swiftkey.swiftKeyClipboardShortcuts
 import app.mtndalepatches.patches.swiftkey.swiftKeyHideAiExtras
+import app.mtndalepatches.patches.swiftkey.swiftKeyEmojiPanel
 import app.mtndalepatches.patches.swiftkey.swiftKeyPasswordToolbar
 import app.mtndalepatches.patches.swiftkey.swiftKeyPatchSettings
 import app.mtndalepatches.patches.swiftkey.swiftKeyTelemetrySwitch
@@ -354,13 +355,14 @@ val swiftKeyClipboard = patch(
 @Suppress("unused")
 val swiftKeyToolbarComponents = patch(
     name = "Toolbar components",
-    description = "The toolbar in password fields.",
+    description = "The toolbar in password fields, and switches for stickers and the camera.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
     dependsOn(
         swiftKeyPatchSettings,
         swiftKeyPasswordToolbar,
+        swiftKeyEmojiPanel,
     )
 }
 

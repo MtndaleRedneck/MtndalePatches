@@ -20,6 +20,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     private static final String FOLDER = "folder";
     private static final String CLIPBOARD = "Clipboard shortcuts";
     private static final String AI = "AI and privacy";
+    private static final String PANEL = "Emoji panel";
 
     private String folder() { return getIntent().getStringExtra(FOLDER); }
     @Override protected String title() { return folder() == null ? TITLE : folder(); }
@@ -33,17 +34,23 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         boolean password = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PASSWORD);
         boolean ai = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_AI);
         boolean telemetry = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_TELEMETRY);
+        boolean panel = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PANEL);
         String folder = folder();
         if (folder == null) {
             if (clipboard || password) folder(CLIPBOARD);
+            if (panel) folder(PANEL);
             if (ai || telemetry) folder(AI);
         } else if (folder.equals(CLIPBOARD)) {
             if (clipboard) {
                 toggle("Suggestion bar", "Tap the icon beside the suggestions.", PatchPreferences.SUGGESTION_CLIPBOARD, true);
                 toggle("Emoji key", "Hold the emoji key to open the clipboard.", PatchPreferences.EMOJI_HOLD, true);
                 toggle("Hide Syncing ON", "Remove the sync row at the top of the clipboard.", PatchPreferences.HIDE_SYNC_ROW, true);
+                toggle("Back to keyboard", "Back leaves the clipboard and keeps the keyboard open.", PatchPreferences.BACK_CLOSES_CLIPBOARD, true);
             }
             if (password) toggle("Password fields", "Show the toolbar and clipboard in password fields.", PatchPreferences.PASSWORD_TOOLBAR, false);
+        } else if (folder.equals(PANEL)) {
+            toggle("Hide stickers", "Remove stickers from the emoji panel.", PatchPreferences.HIDE_STICKERS, false);
+            toggle("Hide camera", "Remove the camera from the emoji panel.", PatchPreferences.HIDE_CAMERA, false);
         } else {
             if (ai) toggle("Hide AI extras", "Keep predictions and autocorrect.", PatchPreferences.HIDE_AI_EXTRAS, true);
             if (telemetry) toggle("Turn off usage telemetry", "Stop SwiftKey sending usage data.", PatchPreferences.TELEMETRY_OFF, false);

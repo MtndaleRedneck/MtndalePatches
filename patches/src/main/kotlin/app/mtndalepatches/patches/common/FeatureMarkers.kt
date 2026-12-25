@@ -7,6 +7,7 @@ internal const val SWIFTKEY_CLIPBOARD_CONFIG = "app.mtndalepatches.enabled.swift
 internal const val SWIFTKEY_AI_CONFIG = "app.mtndalepatches.enabled.swiftkey.ai"
 internal const val SWIFTKEY_PASSWORD_CONFIG = "app.mtndalepatches.enabled.swiftkey.password"
 internal const val SWIFTKEY_TELEMETRY_CONFIG = "app.mtndalepatches.enabled.swiftkey.telemetry"
+internal const val SWIFTKEY_PANEL_CONFIG = "app.mtndalepatches.enabled.swiftkey.panel"
 internal const val GITHUB_HOME_CONFIG = "app.mtndalepatches.enabled.github.home"
 internal const val GITHUB_ZOOM_CONFIG = "app.mtndalepatches.enabled.github.zoom"
 internal const val GITHUB_DIM_CONFIG = "app.mtndalepatches.enabled.github.dim"

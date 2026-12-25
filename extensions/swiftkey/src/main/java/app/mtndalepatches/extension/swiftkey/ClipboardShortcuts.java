@@ -4,6 +4,8 @@ import android.inputmethodservice.InputMethodService;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import java.lang.reflect.Field;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -36,6 +38,7 @@ public final class ClipboardShortcuts {
     private static final WeakHashMap<View, Boolean> CANDIDATE_CONTAINERS = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> HIDDEN_SYNC_ROWS = new WeakHashMap<>();
     private static volatile Object keyFeedback;
+    private static boolean swallowBackUp;
 
     private ClipboardShortcuts() {}
 
@@ -95,6 +98,44 @@ public final class ClipboardShortcuts {
     private static final int LAYOUT_SWITCH = 0x7f0a0282;
     private static final int SYNC_STATUS = 0x7f0a04ec;
     private static final int SYNC_ON_TEXT = 0x7f1400e6;
+
+    /** Back, while the clipboard panel is open, returns to the keyboard instead of closing it. */
+    public static boolean backKeyDown(int code, KeyEvent event) {
+        if (code != KeyEvent.KEYCODE_BACK) return false;
+        if (event.getRepeatCount() == 0) swallowBackUp = closeClipboardPanel();
+        return swallowBackUp;
+    }
+
+    public static boolean backKeyUp(int code) {
+        if (code != KeyEvent.KEYCODE_BACK || !swallowBackUp) return false;
+        swallowBackUp = false;
+        return true;
+    }
+
+    private static boolean closeClipboardPanel() {
+        InputMethodService keyboard = service.get();
+        Object controller = overlay.get();
+        if (controller == null || !active(keyboard)
+            || !PatchPreferences.enabled(keyboard, PatchPreferences.BACK_CLOSES_CLIPBOARD)) return false;
+        try {
+            Object panels = field(controller, "a");
+            Field current = panels.getClass().getDeclaredField("d");
+            current.setAccessible(true);
+            Object panel = current.get(panels);
+            // ob0.z2 is the clipboard panel's state.
+            if (panel == null || !panel.getClass().getName().equals("ob0.z2")) return false;
+            Class<?> trigger = Class.forName("qz.l6", false, controller.getClass().getClassLoader());
+            for (Object value : trigger.getEnumConstants()) {
+                if (((Enum<?>) value).name().equals("TOOLBAR_PANEL_BACK_BUTTON")) {
+                    controller.getClass().getMethod("c", trigger).invoke(controller, value);
+                    return true;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            // Leave back to SwiftKey.
+        }
+        return false;
+    }
 
     /** SwiftKey's own key feedback object. Settings screens build one too, which is not kept. */
     public static void keyFeedbackCreated(Object feedback, Context context) {

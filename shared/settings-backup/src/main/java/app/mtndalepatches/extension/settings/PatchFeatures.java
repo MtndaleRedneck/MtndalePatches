@@ -8,6 +8,7 @@ public final class PatchFeatures {
     public static final String SWIFTKEY_CLIPBOARD = "app.mtndalepatches.enabled.swiftkey.clipboard";
     public static final String SWIFTKEY_AI = "app.mtndalepatches.enabled.swiftkey.ai";
     public static final String SWIFTKEY_PASSWORD = "app.mtndalepatches.enabled.swiftkey.password";
+    public static final String SWIFTKEY_PANEL = "app.mtndalepatches.enabled.swiftkey.panel";
     public static final String SWIFTKEY_TELEMETRY = "app.mtndalepatches.enabled.swiftkey.telemetry";
     public static final String GITHUB_HOME = "app.mtndalepatches.enabled.github.home";
     public static final String GITHUB_ZOOM = "app.mtndalepatches.enabled.github.zoom";

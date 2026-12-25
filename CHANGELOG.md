@@ -1,3 +1,9 @@
+## 1.0.0-dev.9 (2026-12-25)
+
+Added:
+- SwiftKey: Hide stickers and Hide camera, under Emoji panel. Both off by default.
+- SwiftKey: Back leaves the clipboard and keeps the keyboard open, with a switch under Clipboard shortcuts.
+
 ## 1.0.0-dev.8 (2026-12-25)
 
 Fixed:

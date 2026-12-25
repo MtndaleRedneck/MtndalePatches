@@ -18,10 +18,15 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
             defaults.put(PatchPreferences.SUGGESTION_CLIPBOARD, true);
             defaults.put(PatchPreferences.EMOJI_HOLD, true);
             defaults.put(PatchPreferences.HIDE_SYNC_ROW, true);
+            defaults.put(PatchPreferences.BACK_CLOSES_CLIPBOARD, true);
         }
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_AI)) defaults.put(PatchPreferences.HIDE_AI_EXTRAS, true);
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PASSWORD)) defaults.put(PatchPreferences.PASSWORD_TOOLBAR, false);
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_TELEMETRY)) defaults.put(PatchPreferences.TELEMETRY_OFF, false);
+        if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PANEL)) {
+            defaults.put(PatchPreferences.HIDE_STICKERS, false);
+            defaults.put(PatchPreferences.HIDE_CAMERA, false);
+        }
         defaults.put(PatchPreferences.SETTINGS_DARK, super.darkMode());
         return new BackupOptions(PatchPreferences.get(this), defaults, Collections.singleton(PatchPreferences.SETTINGS_DARK));
     }
@@ -31,6 +36,9 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
             case PatchPreferences.EMOJI_HOLD: return "Emoji key clipboard";
             case PatchPreferences.HIDE_SYNC_ROW: return "Hide Syncing ON";
             case PatchPreferences.HIDE_AI_EXTRAS: return "Hide AI extras";
+            case PatchPreferences.BACK_CLOSES_CLIPBOARD: return "Back to keyboard from clipboard";
+            case PatchPreferences.HIDE_STICKERS: return "Hide stickers";
+            case PatchPreferences.HIDE_CAMERA: return "Hide camera";
             case PatchPreferences.PASSWORD_TOOLBAR: return "Toolbar in password fields";
             case PatchPreferences.TELEMETRY_OFF: return "Turn off usage telemetry";
             case PatchPreferences.SETTINGS_DARK: return "Dark settings appearance";

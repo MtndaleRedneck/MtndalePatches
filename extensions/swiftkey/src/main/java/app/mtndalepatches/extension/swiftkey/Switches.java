@@ -3,7 +3,7 @@ package app.mtndalepatches.extension.swiftkey;
 import android.app.Application;
 import android.content.Context;
 
-/** Switches read by code added to SwiftKey. Both start off, and off means SwiftKey behaves as it always has. */
+/** Switches read by code added to SwiftKey. All start off, and off means SwiftKey behaves as it always has. */
 public final class Switches {
     private Switches() {}
 
@@ -20,6 +20,22 @@ public final class Switches {
     public static boolean toolbarInPasswordFields() { return on(PatchPreferences.PASSWORD_TOOLBAR); }
 
     public static boolean telemetryOff() { return on(PatchPreferences.TELEMETRY_OFF); }
+
+    /** Whether a tab of the emoji panel is switched off. */
+    public static boolean tabHidden(Object panelTab) {
+        Enum<?> tab = (Enum<?>) panelTab;
+        return "STICKER".equals(tab.name()) && on(PatchPreferences.HIDE_STICKERS)
+                || "CAMERA".equals(tab.name()) && on(PatchPreferences.HIDE_CAMERA);
+    }
+
+    /** The tab to open: the asked one, or emoji when the asked one is switched off. */
+    public static Enum<?> visibleTab(Enum<?> tab) {
+        if (!tabHidden(tab)) return tab;
+        for (Enum<?> other : tab.getDeclaringClass().getEnumConstants()) {
+            if ("EMOJI".equals(other.name())) return other;
+        }
+        return tab;
+    }
 
     /** Takes the place of the app's one call that starts the Adjust tracking kit. */
     public static void startAdjust(Object config) {

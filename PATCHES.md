@@ -37,6 +37,6 @@
 | **AI and privacy** | Hide AI extras and turn off usage telemetry. |
 | **Clipboard shortcuts** | Clipboard shortcuts on the keyboard. |
 | **Mtndale Patches** | The Mtndale Patches screen in SwiftKey settings, and crash reports. |
-| **Toolbar components** | The toolbar in password fields. |
+| **Toolbar components** | The toolbar in password fields, and switches for stickers and the camera. |
 
 ---

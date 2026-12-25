@@ -4,6 +4,9 @@ import app.mtndalepatches.patches.common.SWIFTKEY_CLIPBOARD_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -72,6 +75,20 @@ private object StockCandidateContainer : Fingerprint(
     name = "n",
     parameters = emptyList(),
     returnType = "V",
+)
+
+private object StockKeyDown : Fingerprint(
+    definingClass = "Lcom/touchtype/KeyboardService;",
+    name = "onKeyDown",
+    parameters = listOf("I", "Landroid/view/KeyEvent;"),
+    returnType = "Z",
+)
+
+private object StockKeyUp : Fingerprint(
+    definingClass = "Lcom/touchtype/KeyboardService;",
+    name = "onKeyUp",
+    parameters = listOf("I", "Landroid/view/KeyEvent;"),
+    returnType = "Z",
 )
 
 private object StockInputStart : Fingerprint(
@@ -209,6 +226,24 @@ val swiftKeyClipboardShortcuts = patch(
             move-result-object v$type
             check-cast v$type, Ltd0/b;
         """.trimIndent())
+
+        // Back leaves the clipboard panel for the keyboard. Both halves of the press are taken.
+        for ((method, call) in listOf(
+            StockKeyDown.method to "invoke-static {p1, p2}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->backKeyDown(ILandroid/view/KeyEvent;)Z",
+            StockKeyUp.method to "invoke-static {p1}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->backKeyUp(I)Z",
+        )) {
+            check(method.implementation!!.registerCount > 3)
+            method.addInstructionsWithLabels(
+                0,
+                """
+                    $call
+                    move-result v0
+                    if-eqz v0, :stock
+                    return v0
+                """.trimIndent(),
+                ExternalLabel("stock", method.getInstruction(0)),
+            )
+        }
 
         val onStart = StockInputStart.method
         val end = onStart.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
