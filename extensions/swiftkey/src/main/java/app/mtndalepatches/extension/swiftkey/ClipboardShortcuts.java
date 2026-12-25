@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Button;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
@@ -39,6 +40,10 @@ public final class ClipboardShortcuts {
     private static final WeakHashMap<View, Boolean> HIDDEN_SYNC_ROWS = new WeakHashMap<>();
     private static volatile Object keyFeedback;
     private static boolean swallowBackUp;
+    private static final String PANEL_SLOT = "mtndale_panel_clipboard_slot";
+    private static final WeakHashMap<View, Boolean> PANEL_WATCHED = new WeakHashMap<>();
+    private static int panelSlotId;
+    private static WeakReference<View> panelSlot = new WeakReference<>(null);
 
     private ClipboardShortcuts() {}
 
@@ -118,11 +123,8 @@ public final class ClipboardShortcuts {
         if (controller == null || !active(keyboard)
             || !PatchPreferences.enabled(keyboard, PatchPreferences.BACK_CLOSES_CLIPBOARD)) return false;
         try {
-            Object panels = field(controller, "a");
-            Field current = panels.getClass().getDeclaredField("d");
-            current.setAccessible(true);
-            Object panel = current.get(panels);
             // ob0.z2 is the clipboard panel's state.
+            Object panel = currentPanel(controller);
             if (panel == null || !panel.getClass().getName().equals("ob0.z2")) return false;
             Class<?> trigger = Class.forName("qz.l6", false, controller.getClass().getClassLoader());
             for (Object value : trigger.getEnumConstants()) {
@@ -206,11 +208,115 @@ public final class ClipboardShortcuts {
     public static void inputViewStarted(InputMethodService keyboard) {
         activeInput = new WeakReference<>(keyboard);
         refreshCandidateContainers();
+        watchEmojiPanel(keyboard);
     }
 
     public static void inputViewFinished(InputMethodService keyboard) {
         if (activeInput.get() == keyboard) activeInput = new WeakReference<>(null);
         hideCandidateContainers();
+    }
+
+    /** The emoji panel is swapped in without a new input view, so the keyboard window is watched as it draws. */
+    private static void watchEmojiPanel(InputMethodService keyboard) {
+        Dialog dialog = keyboard.getWindow();
+        if (dialog == null || dialog.getWindow() == null) return;
+        View window = dialog.getWindow().getDecorView();
+        if (PANEL_WATCHED.put(window, Boolean.TRUE) != null) return;
+        panelSlotId = keyboard.getResources().getIdentifier(PANEL_SLOT, "id", keyboard.getPackageName());
+        if (panelSlotId == 0) return;
+        window.getViewTreeObserver().addOnPreDrawListener(() -> {
+            syncPanelSlot(window);
+            return true;
+        });
+    }
+
+    private static void syncPanelSlot(View window) {
+        InputMethodService keyboard = service.get();
+        boolean show = emojiPanelOpen() && active(keyboard) && clipboardAllowed(keyboard, overlay.get())
+            && PatchPreferences.enabled(keyboard, PatchPreferences.PANEL_CLIPBOARD);
+        View slot = panelSlot.get();
+        if (show && (slot == null || !slot.isAttachedToWindow())) {
+            slot = window.findViewById(panelSlotId);
+            panelSlot = new WeakReference<>(slot);
+        }
+        if (!(slot instanceof FrameLayout)) return;
+        FrameLayout frame = (FrameLayout) slot;
+        if (!show) {
+            if (frame.getVisibility() != View.GONE) frame.setVisibility(View.GONE);
+            return;
+        }
+        Integer color = themeColor();
+        if (color == null) return;
+        ImageButton button = frame.findViewById(BUTTON_ID);
+        if (button == null) {
+            button = clipboardButton(frame, PatchPreferences.PANEL_CLIPBOARD);
+            frame.addView(button, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        }
+        tint(button, color);
+        if (frame.getVisibility() != View.VISIBLE) frame.setVisibility(View.VISIBLE);
+    }
+
+    private static boolean emojiPanelOpen() {
+        Object controller = overlay.get();
+        if (controller == null) return false;
+        // ob0.o3 is the emoji panel's state.
+        Object panel = currentPanel(controller);
+        return panel != null && panel.getClass().getName().equals("ob0.o3");
+    }
+
+    private static Object currentPanel(Object controller) {
+        try {
+            Object panels = field(controller, "a");
+            Field current = panels.getClass().getDeclaredField("d");
+            current.setAccessible(true);
+            return current.get(panels);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return null;
+        }
+    }
+
+    /** The colour SwiftKey's theme gives the suggestion bar, read from the last bar it built. */
+    private static Integer themeColor() {
+        for (View root : CANDIDATE_CONTAINERS.keySet().toArray(new View[0])) {
+            try {
+                return themeColor(root);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                // Try another bar.
+            }
+        }
+        return null;
+    }
+
+    private static int themeColor(View root) throws ReflectiveOperationException {
+        Object provider = field(root, "e");
+        Object theme = provider.getClass().getMethod("b").invoke(provider);
+        Object selector = field(field(field(theme, "a"), "k"), "f");
+        return ((Number) selector.getClass().getMethod("a").invoke(selector)).intValue();
+    }
+
+    private static ImageButton clipboardButton(FrameLayout frame, String key) {
+        ImageButton button = new ImageButton(frame.getContext());
+        button.setId(BUTTON_ID);
+        button.setContentDescription(frame.getResources().getString(CLIPBOARD_LABEL));
+        button.setImageResource(CLIPBOARD_ICON);
+        button.setMinimumWidth(0);
+        button.setMinimumHeight(0);
+        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int pad = Math.round(4 * frame.getResources().getDisplayMetrics().density);
+        button.setPadding(pad, pad, pad, pad);
+        button.setOnClickListener(clicked -> {
+            vibrateLikeAKey(clicked);
+            open(key);
+        });
+        return button;
+    }
+
+    private static void tint(ImageButton button, int color) {
+        ColorStateList tint = ColorStateList.valueOf(color);
+        if (tint.equals(button.getImageTintList())) return;
+        button.setImageTintList(tint);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x29000000 | (color & 0xffffff)), null,
+            new android.graphics.drawable.ColorDrawable(0xffffffff)));
     }
 
     private static boolean active(InputMethodService keyboard) {
@@ -245,33 +351,13 @@ public final class ClipboardShortcuts {
         // The dedicated frame is separate from SwiftKey's stock end view.
         if (button == null && frame.getChildCount() != 0) return;
         try {
-            Object provider = field(root, "e");
-            Object theme = provider.getClass().getMethod("b").invoke(provider);
-            Object selector = field(field(field(theme, "a"), "k"), "f");
-            int color = ((Number) selector.getClass().getMethod("a").invoke(selector)).intValue();
+            int color = themeColor(root);
             if (button == null) {
-                button = new ImageButton(frame.getContext());
-                button.setId(BUTTON_ID);
-                button.setContentDescription(frame.getResources().getString(CLIPBOARD_LABEL));
-                button.setImageResource(CLIPBOARD_ICON);
-                button.setMinimumWidth(0);
-                button.setMinimumHeight(0);
-                button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                int pad = Math.round(4 * frame.getResources().getDisplayMetrics().density);
-                button.setPadding(pad, pad, pad, pad);
-                button.setOnClickListener(clicked -> {
-                    vibrateLikeAKey(clicked);
-                    open(PatchPreferences.SUGGESTION_CLIPBOARD);
-                });
+                button = clipboardButton(frame, PatchPreferences.SUGGESTION_CLIPBOARD);
                 frame.addView(button, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
                 frame.setVisibility(View.VISIBLE);
             }
-            ColorStateList tint = ColorStateList.valueOf(color);
-            if (!tint.equals(button.getImageTintList())) {
-                button.setImageTintList(tint);
-                button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x29000000 | (color & 0xffffff)), null,
-                    new android.graphics.drawable.ColorDrawable(0xffffffff)));
-            }
+            tint(button, color);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             if (button != null && button.getParent() == frame) frame.removeView(button);
             frame.setVisibility(View.GONE);

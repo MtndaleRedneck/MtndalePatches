@@ -11,6 +11,7 @@ final class PatchPreferences {
     static final String TELEMETRY_OFF = "telemetry_off";
     static final String HIDE_SYNC_ROW = "hide_sync_row";
     static final String SETTINGS_DARK = "settings_dark";
+    static final String PANEL_CLIPBOARD = "panel_clipboard";
     static final String BACK_CLOSES_CLIPBOARD = "back_closes_clipboard";
     static final String HIDE_STICKERS = "hide_stickers";
     static final String HIDE_CAMERA = "hide_camera";

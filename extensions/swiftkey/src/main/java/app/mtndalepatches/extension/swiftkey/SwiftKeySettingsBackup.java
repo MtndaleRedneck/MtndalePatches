@@ -17,6 +17,7 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_CLIPBOARD)) {
             defaults.put(PatchPreferences.SUGGESTION_CLIPBOARD, true);
             defaults.put(PatchPreferences.EMOJI_HOLD, true);
+            defaults.put(PatchPreferences.PANEL_CLIPBOARD, true);
             defaults.put(PatchPreferences.HIDE_SYNC_ROW, true);
             defaults.put(PatchPreferences.BACK_CLOSES_CLIPBOARD, true);
         }
@@ -34,6 +35,7 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
         switch (key) {
             case PatchPreferences.SUGGESTION_CLIPBOARD: return "Suggestion bar clipboard";
             case PatchPreferences.EMOJI_HOLD: return "Emoji key clipboard";
+            case PatchPreferences.PANEL_CLIPBOARD: return "Emoji panel clipboard";
             case PatchPreferences.HIDE_SYNC_ROW: return "Hide Syncing ON";
             case PatchPreferences.HIDE_AI_EXTRAS: return "Hide AI extras";
             case PatchPreferences.BACK_CLOSES_CLIPBOARD: return "Back to keyboard from clipboard";
