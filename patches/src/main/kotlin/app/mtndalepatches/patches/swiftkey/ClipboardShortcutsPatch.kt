@@ -104,6 +104,21 @@ private object StockClipboardPrompt : Fingerprint(
     returnType = "Ltd0/b;",
 )
 
+/** SwiftKey's key press feedback: its constructor, and the vibrate-only call the extension makes. */
+private object StockKeyFeedback : Fingerprint(
+    definingClass = "Lob0/c;",
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Lob0/n1;"),
+)
+
+private object StockKeyVibration : Fingerprint(
+    definingClass = "Lob0/c;",
+    name = "c",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;"),
+)
+
 private val installedConfig = featureMarker(SWIFTKEY_CLIPBOARD_CONFIG)
 
 @Suppress("unused")
@@ -165,6 +180,21 @@ val swiftKeyClipboardShortcuts = patch(
             iget-object v0, p0, Lde0/e;->c:Ljava/lang/Object;
             check-cast v0, Landroid/view/View;
             invoke-static {v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->syncRowDrawn(Landroid/view/View;)V
+        """.trimIndent())
+
+        syncRow.addInstructions(0, """
+            iget-object v0, p0, Lde0/e;->c:Ljava/lang/Object;
+            check-cast v0, Landroid/view/View;
+            invoke-static {v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->syncRowDrawing(Landroid/view/View;)V
+        """.trimIndent())
+
+        // The clipboard button vibrates through SwiftKey's own object, so its vibration settings apply.
+        StockKeyVibration.method
+        val feedback = StockKeyFeedback.method
+        val built = feedback.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
+        feedback.addInstructions(built.index, """
+            iget-object v0, p0, Lob0/c;->a:Landroid/content/Context;
+            invoke-static {p0, v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->keyFeedbackCreated(Ljava/lang/Object;Landroid/content/Context;)V
         """.trimIndent())
 
         // Prompt 1 asks to add screenshots to the clipboard. It comes back after "Later", so it becomes

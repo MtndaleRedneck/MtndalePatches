@@ -4,6 +4,8 @@ Fixed:
 - SwiftKey: the Mtndale Patches row now shows in SwiftKey settings.
 - SwiftKey: the sun button is full size, and dark settings stay dark.
 - SwiftKey: the clipboard icon sits in the empty space beside the suggestions, so they no longer move, and it is larger.
+- SwiftKey: the clipboard icon no longer covers SwiftKey's own buttons at the right end of the suggestion bar.
+- SwiftKey: the clipboard icon vibrates like a key, following SwiftKey's vibration setting.
 - SwiftKey: the prompt to add screenshots to the clipboard no longer shows.
 
 Added:

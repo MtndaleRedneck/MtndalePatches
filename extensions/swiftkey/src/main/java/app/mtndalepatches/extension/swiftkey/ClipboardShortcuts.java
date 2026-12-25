@@ -7,6 +7,10 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Button;
+import android.app.Activity;
+import android.content.Context;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -30,6 +34,8 @@ public final class ClipboardShortcuts {
     private static final String PATCH_SLOT = "mtndale_clipboard_slot";
     private static final int BUTTON_ID = View.generateViewId();
     private static final WeakHashMap<View, Boolean> CANDIDATE_CONTAINERS = new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> HIDDEN_SYNC_ROWS = new WeakHashMap<>();
+    private static volatile Object keyFeedback;
 
     private ClipboardShortcuts() {}
 
@@ -90,6 +96,27 @@ public final class ClipboardShortcuts {
     private static final int SYNC_STATUS = 0x7f0a04ec;
     private static final int SYNC_ON_TEXT = 0x7f1400e6;
 
+    /** SwiftKey's own key feedback object. Settings screens build one too, which is not kept. */
+    public static void keyFeedbackCreated(Object feedback, Context context) {
+        if (!(context instanceof Activity)) keyFeedback = feedback;
+    }
+
+    /** The vibration a key press gives, under SwiftKey's own vibration settings. */
+    private static void vibrateLikeAKey(View pressed) {
+        Object feedback = keyFeedback;
+        if (feedback == null) return;
+        try {
+            feedback.getClass().getMethod("c", View.class).invoke(feedback, pressed);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            // The tap still opens the clipboard.
+        }
+    }
+
+    /** Shows a row this patch hid before SwiftKey draws it again, so paused and error states appear. */
+    public static void syncRowDrawing(View row) {
+        if (HIDDEN_SYNC_ROWS.remove(row) != null) row.setVisibility(View.VISIBLE);
+    }
+
     /** Hides the sync row while it only says that syncing is on. Paused and error rows stay. */
     public static void syncRowDrawn(View row) {
         try {
@@ -97,6 +124,7 @@ public final class ClipboardShortcuts {
             if (status != null && PatchPreferences.enabled(row.getContext(), PatchPreferences.HIDE_SYNC_ROW)
                 && row.getResources().getString(SYNC_ON_TEXT).contentEquals(status.getText())) {
                 row.setVisibility(View.GONE);
+                HIDDEN_SYNC_ROWS.put(row, Boolean.TRUE);
             }
         } catch (RuntimeException ignored) {
             // Leave the row as SwiftKey drew it.
@@ -112,13 +140,26 @@ public final class ClipboardShortcuts {
     public static void mountCandidateShortcut(View root) {
         if (!(root.findViewWithTag(PATCH_SLOT) instanceof FrameLayout)) return;
         if (CANDIDATE_CONTAINERS.put(root, Boolean.TRUE) == null) {
-            View.OnLayoutChangeListener relaid = (view,l,t,r,b,ol,ot,or,ob) -> root.post(() -> syncEndSlot(root, true));
-            root.addOnLayoutChangeListener(relaid);
-            // Stock content coming or going at the right end resizes the predictions, not the row.
-            View predictions = root.findViewById(PREDICTIONS);
-            if (predictions != null) predictions.addOnLayoutChangeListener(relaid);
+            watchLayout(root);
         }
         syncEndSlot(root, true);
+    }
+
+    /**
+     * Rechecks the right end after any layout or visibility change in the window. A button shown inside a
+     * fixed-width stock holder changes no bounds that a layout listener on the row would report.
+     */
+    private static void watchLayout(View root) {
+        ViewTreeObserver.OnGlobalLayoutListener relaid = () -> root.post(() -> syncEndSlot(root, true));
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {
+                view.getViewTreeObserver().addOnGlobalLayoutListener(relaid);
+            }
+            @Override public void onViewDetachedFromWindow(View view) {
+                view.getViewTreeObserver().removeOnGlobalLayoutListener(relaid);
+            }
+        });
+        if (root.isAttachedToWindow()) root.getViewTreeObserver().addOnGlobalLayoutListener(relaid);
     }
 
     public static void inputViewStarted(InputMethodService keyboard) {
@@ -177,7 +218,10 @@ public final class ClipboardShortcuts {
                 button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 int pad = Math.round(4 * frame.getResources().getDisplayMetrics().density);
                 button.setPadding(pad, pad, pad, pad);
-                button.setOnClickListener(clicked -> open(PatchPreferences.SUGGESTION_CLIPBOARD));
+                button.setOnClickListener(clicked -> {
+                    vibrateLikeAKey(clicked);
+                    open(PatchPreferences.SUGGESTION_CLIPBOARD);
+                });
                 frame.addView(button, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
                 frame.setVisibility(View.VISIBLE);
             }
@@ -211,6 +255,8 @@ public final class ClipboardShortcuts {
 
     private static boolean draws(View view) {
         if (view.getVisibility() != View.VISIBLE || view.getAlpha() == 0f) return false;
+        // Anything that takes taps is in use, with or without a label or an ImageView drawable.
+        if (view instanceof Button || view instanceof ImageButton || view.hasOnClickListeners()) return true;
         if (view instanceof ImageView) return ((ImageView) view).getDrawable() != null;
         if (view instanceof TextView) return ((TextView) view).length() > 0;
         if (view instanceof ViewGroup) {
