@@ -1,7 +1,7 @@
 ## 1.0.0-dev.10 (2026-12-25)
 
 Added:
-- SwiftKey: a clipboard icon at the top of the emoji panel, with a switch under Clipboard shortcuts. On by default.
+- SwiftKey: a clipboard icon at the right end of the tab row on the Emoji and GIF tabs, with a switch under Clipboard shortcuts. On by default.
 - GitHub: Swipe between tabs, under Navigation bar. Off by default.
 
 Fixed:

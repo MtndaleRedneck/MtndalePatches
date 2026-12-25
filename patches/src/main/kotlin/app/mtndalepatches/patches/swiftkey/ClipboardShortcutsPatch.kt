@@ -59,35 +59,35 @@ private val dedicatedCandidateClipboardSlot = resourcePatch {
 
 private val emojiPanelClipboardSlot = resourcePatch {
     execute {
-        // The emoji panel's tabs sit at the left of its top bar. Clipboard gets its own square at the right end.
-        document("res/layout/toolbar_panel_layout.xml").use { doc ->
+        // The row with the emoji panel's tabs is hub_top_row. The toolbar panel's own top bar is hidden there.
+        // Clipboard gets its own square at the right end; the stock button and the tabs end where it begins.
+        document("res/layout/hub_view.xml").use { doc ->
             val android = "http://schemas.android.com/apk/res/android"
-            val root = doc.documentElement
-            fun Element.readId() = getAttributeNS(android, "id").substringAfter('/')
-            val children = root.childNodes.let { nodes ->
-                (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
+            val elements = doc.getElementsByTagName("*").let { nodes ->
+                (0 until nodes.length).map { nodes.item(it) as Element }
             }
-            val topBar = children.single { it.readId() == "toolbar_panel_topbar_container" }
-            val overlays = children.single { it.readId() == "toolbar_panel_overlay_container" }
-            check(children.any { it.readId() == "keyboard_end_padding" })
-            val endAttribute = topBar.attributes.let { attributes ->
+            fun Element.readId() = getAttributeNS(android, "id").substringAfter('/')
+            val row = elements.single { it.readId() == "hub_top_row" }
+            val button = elements.single { it.readId() == "action_button" }
+            val endAttribute = button.attributes.let { attributes ->
                 (0 until attributes.length).map { attributes.item(it) }.single { it.localName == "layout_constraintEnd_toEndOf" }
             }
             val app = requireNotNull(endAttribute.namespaceURI)
             val prefix = requireNotNull(endAttribute.prefix)
-            val slot = doc.createElement("FrameLayout")
             val id = "mtndale_panel_clipboard_slot"
-            check(children.none { it.readId() == id })
+            check(button.parentNode === row && elements.none { it.readId() == id })
+            val slot = doc.createElement("FrameLayout")
             slot.setAttributeNS(android, "android:id", "@+id/$id")
             slot.setAttributeNS(android, "android:visibility", "gone")
             slot.setAttributeNS(android, "android:layout_width", "0dp")
             slot.setAttributeNS(android, "android:layout_height", "0dp")
             slot.setAttributeNS(app, "$prefix:layout_constraintDimensionRatio", "1:1")
-            slot.setAttributeNS(app, "$prefix:layout_constraintTop_toTopOf", "@id/toolbar_panel_topbar_container")
-            slot.setAttributeNS(app, "$prefix:layout_constraintBottom_toBottomOf", "@id/toolbar_panel_topbar_container")
-            slot.setAttributeNS(app, "$prefix:layout_constraintEnd_toEndOf", "@id/keyboard_end_padding")
-            // Below the overlays, which cover the whole panel when they show.
-            root.insertBefore(slot, overlays)
+            slot.setAttributeNS(app, "$prefix:layout_constraintTop_toTopOf", "parent")
+            slot.setAttributeNS(app, "$prefix:layout_constraintBottom_toBottomOf", "parent")
+            slot.setAttributeNS(app, "$prefix:layout_constraintEnd_toEndOf", "parent")
+            button.removeAttributeNS(app, "layout_constraintEnd_toEndOf")
+            button.setAttributeNS(app, "$prefix:layout_constraintEnd_toStartOf", "@+id/$id")
+            row.appendChild(slot)
         }
     }
 }

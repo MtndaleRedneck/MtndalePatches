@@ -240,13 +240,15 @@ public final class ClipboardShortcuts {
             panelSlot = new WeakReference<>(slot);
         }
         if (!(slot instanceof FrameLayout)) return;
+        show = show && panelHasRoom(slot);
         FrameLayout frame = (FrameLayout) slot;
         if (!show) {
             if (frame.getVisibility() != View.GONE) frame.setVisibility(View.GONE);
             return;
         }
-        Integer color = themeColor();
-        if (color == null) return;
+        // The suggestion bar supplies the theme's colour; a mid grey reads on light and dark if none was built.
+        Integer themed = themeColor();
+        int color = themed != null ? themed : 0xff8a8a8a;
         ImageButton button = frame.findViewById(BUTTON_ID);
         if (button == null) {
             button = clipboardButton(frame, PatchPreferences.PANEL_CLIPBOARD);
@@ -254,6 +256,29 @@ public final class ClipboardShortcuts {
         }
         tint(button, color);
         if (frame.getVisibility() != View.VISIBLE) frame.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * The icon shows on the Emoji and GIF tabs, and only while SwiftKey has no button of its own at that end of the
+     * tab row.
+     */
+    private static boolean panelHasRoom(View slot) {
+        if (!(slot.getParent() instanceof View)) return false;
+        View row = (View) slot.getParent();
+        int stock = slot.getResources().getIdentifier("action_button", "id", slot.getContext().getPackageName());
+        View button = stock == 0 ? null : row.findViewById(stock);
+        if (button != null && button.getVisibility() == View.VISIBLE) return false;
+        // vd0.g is the panel with the tab row; v is its selected tab and b that tab's id (3 emoji, 4 GIF).
+        for (Object parent = row.getParent(); parent instanceof View; parent = ((View) parent).getParent()) {
+            if (!parent.getClass().getName().equals("vd0.g")) continue;
+            try {
+                Object tab = field(field(parent, "v"), "b");
+                return Integer.valueOf(3).equals(tab) || Integer.valueOf(4).equals(tab);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                return false;
+            }
+        }
+        return false;
     }
 
     private static boolean emojiPanelOpen() {
