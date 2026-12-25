@@ -239,6 +239,11 @@ public final class HomeLayout {
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
+    /** The editor opened from the Mtndale Patches screen, where there is no Home to open GitHub's pickers from. */
+    static void editFromSettings(Context context) {
+        edit(null, context);
+    }
+
     private static void edit(Object fragment, Context context) {
         SharedPreferences store = LocalOptions.preferences();
         Activity activity = activity(context);
@@ -248,7 +253,8 @@ public final class HomeLayout {
                 : android.R.style.Theme_Material_Light_NoActionBar);
         new Editor(activity, dialog, store, fragment, dark).draw();
         dialog.setOnDismissListener(ignored -> {
-            if (applied != null && !applied.equals(signature(store))) {
+            // From the settings screen Home rebuilds itself when it is back in front.
+            if (fragment != null && applied != null && !applied.equals(signature(store))) {
                 applied = null;
                 activity.recreate();
             }
@@ -352,7 +358,7 @@ public final class HomeLayout {
             if (isEmpty) names.addView(text("Empty", 12, secondary));
             row.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
             // Recent is filled by GitHub from your activity, so it has no picker.
-            if (isEmpty && !isHidden && !name.equals("RECENT")) row.setOnClickListener(v -> {
+            if (fragment != null && isEmpty && !isHidden && !name.equals("RECENT")) row.setOnClickListener(v -> {
                 dialog.dismiss();
                 pick(name);
             });

@@ -78,8 +78,11 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
         }
         switch (folder) {
             case HOME:
-                toggle("Home page layout", "Add an edit button to the Home top bar.", LocalOptions.homeLayout(), on ->
-                        preferences().edit().putBoolean(LocalOptions.HOME_LAYOUT, on).apply());
+                toggle("Home page layout", "Add an edit button to the Home top bar.", LocalOptions.homeLayout(), on -> {
+                    preferences().edit().putBoolean(LocalOptions.HOME_LAYOUT, on).apply();
+                    redraw();
+                });
+                if (LocalOptions.homeLayout()) choiceRow("Edit Home layout", "", () -> HomeLayout.editFromSettings(this));
                 break;
             case APPEARANCE:
                 toggle("Haptic feedback", "Vibrate lightly on taps.", LocalOptions.HAPTICS, false);
