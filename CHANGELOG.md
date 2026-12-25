@@ -1,3 +1,20 @@
+## 1.0.0-dev.7 (2026-12-25)
+
+Fixed:
+- GitHub: picker sheets are readable in dark mode.
+- GitHub: the Profile picture sits on the Profile icon on both the small and the glass navigation bar.
+- GitHub: with five tabs, the Repositories tab reads Repos so it fits.
+- GitHub: the Home header reads Home unless you pick your username or name, and the edit button no longer covers it.
+- Both apps: backing out of a settings page returns to the same spot.
+
+Changed:
+- One patch per area in Morphe Manager, as RVX lists them. Every feature keeps its own switch inside the app.
+- GitHub: the glass navigation bar is a flat, see-through capsule with a soft pill.
+- GitHub: with Dim read notifications on, unread titles are bold and read notifications are grayer.
+
+Added:
+- GitHub: Edit Home layout, under Home Tab.
+
 ## 1.0.0-dev.6 (2026-12-25)
 
 Fixed:
