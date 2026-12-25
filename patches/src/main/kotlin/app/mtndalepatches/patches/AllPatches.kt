@@ -101,6 +101,7 @@ val githubTheme = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         pitchBlackPatch,
         materialYouPatch,
         fontSizePatch,
@@ -117,6 +118,7 @@ val githubHomeComponents = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         githubHideHomeSections,
         homeHeaderTextPatch,
         startPagePatch,
@@ -132,6 +134,7 @@ val githubNavigationComponents = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         navigationBarTabsPatch,
         hideNavigationBarLabelsPatch,
         liquidGlassNavigationBarPatch,
@@ -148,6 +151,7 @@ val githubCopilotAnalytics = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         hideAgentSessionButtonPatch,
         hideCopilotDisclaimerPatch,
         disableAnalyticsPatch,
@@ -162,6 +166,7 @@ val githubIssueComponents = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         conventionalCommitsPatch,
         showLabelsInHeaderPatch,
         sortByRecentlyUpdatedPatch,
@@ -179,6 +184,7 @@ val githubCommentComponents = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         collapseBotAndAgentCommentsPatch,
         dimBotsAndAgentsPatch,
         hideLowQualityCommentsPatch,
@@ -198,6 +204,7 @@ val githubCodeComponents = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         overrideTabWidthPatch,
         showWhitespaceMarksPatch,
         hideDiffSignsPatch,
@@ -215,6 +222,7 @@ val githubRepositoryComponents = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         showRepositoryAgePatch,
         repositoryMenuPatch,
         iconOnlyRepositoryButtonsPatch,
@@ -237,6 +245,7 @@ val githubProfileComponents = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         showFollowsYouPatch,
         showJoinDatePatch,
         linkifyLocationPatch,
@@ -253,6 +262,7 @@ val githubNotificationComponents = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         githubDimReadNotifications,
     )
 }
@@ -265,6 +275,7 @@ val githubLinkHandling = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         openPullRequestFromReviewPatch,
         returnToRepositoryPatch,
     )
@@ -278,6 +289,7 @@ val githubDownloads = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         addFileDownloadMenuPatch,
         downloadAssetsNativelyPatch,
         showAssetDownloadCountPatch,
@@ -292,6 +304,7 @@ val githubFileViewerComponents = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         addHtmlPreviewMenuPatch,
         githubRepositoryImageZoom,
         openImagesPatch,
@@ -307,6 +320,7 @@ val githubHapticFeedback = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubPatchSettings,
         githubHaptics,
     )
 }
@@ -332,6 +346,7 @@ val swiftKeyClipboard = patch(
 ) {
     compatibleWith(SWIFTKEY)
     dependsOn(
+        swiftKeyPatchSettings,
         swiftKeyClipboardShortcuts,
     )
 }
@@ -344,6 +359,7 @@ val swiftKeyToolbarComponents = patch(
 ) {
     compatibleWith(SWIFTKEY)
     dependsOn(
+        swiftKeyPatchSettings,
         swiftKeyPasswordToolbar,
     )
 }
@@ -356,6 +372,7 @@ val swiftKeyAiPrivacy = patch(
 ) {
     compatibleWith(SWIFTKEY)
     dependsOn(
+        swiftKeyPatchSettings,
         swiftKeyHideAiExtras,
         swiftKeyTelemetrySwitch,
     )

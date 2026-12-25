@@ -145,8 +145,7 @@ public final class ProfileAvatar {
             if (index == NavigationBar.selected()) {
                 ring.setStyle(Paint.Style.STROKE);
                 ring.setStrokeWidth(2 * density);
-                boolean night = (bar.getResources().getConfiguration().uiMode
-                        & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+                boolean night = app.mtndalepatches.extension.github.LocalOptions.darkMode(bar.getContext());
                 ring.setColor(night ? Color.WHITE : Color.BLACK);
                 canvas.drawCircle(x, y, radius + density, ring);
             }

@@ -98,9 +98,12 @@ public final class NavigationBar {
 
     /** Injected before the call that draws a tab: its label composable, or null while labels are hidden. */
     public static Object label(Object label) {
-        if (Features.on(HIDE_NAV_BAR_LABELS)) return null;
-        // Five tabs leave no room for the whole word, which the bar would cut to "Repositori...".
-        return shownTabs.size() >= 5 && "Repositories".equals(label) ? "Repos" : label;
+        return Features.on(HIDE_NAV_BAR_LABELS) ? null : label;
+    }
+
+    /** Injected where a tab reads its title: five tabs leave no room for "Repositories", which the bar would cut. */
+    public static String title(String title) {
+        return shownTabs.size() >= 5 && "Repositories".equals(title) ? "Repos" : title;
     }
 
     /**

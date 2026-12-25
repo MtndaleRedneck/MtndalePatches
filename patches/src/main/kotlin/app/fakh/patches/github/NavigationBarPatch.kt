@@ -80,6 +80,29 @@ private fun MutableMethod.tabCall(): RangeCall = rangeCall {
 } ?: throw PatchException("Tab composable call not found")
 
 /**
+ * Passes a tab's title through NavigationBar's `title` as soon as the tab composable has read it from its string
+ * resource, before the label composable captures it: the call that draws the tab only gets that composable.
+ */
+private fun shortenTabTitle() {
+    val item = NavigationItemFingerprint.method
+    val instructions = item.implementation!!.instructions.toList()
+    val read = instructions.indices.firstOrNull { index ->
+        val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+        instructions[index].opcode == Opcode.INVOKE_STATIC && reference?.returnType == "Ljava/lang/String;" &&
+            reference.parameterTypes.size == 2 && reference.parameterTypes[0].toString() == "I" &&
+            instructions.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+    } ?: throw PatchException("Tab title read not found")
+    val register = (instructions[read + 1] as OneRegisterInstruction).registerA
+    item.addInstructions(
+        read + 2,
+        """
+            invoke-static/range { v$register .. v$register }, $NAVIGATION_BAR->title(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v$register
+        """,
+    )
+}
+
+/**
  * The landscape bar, a NavigationRail whose composable has the very same parameter types as the portrait
  * NavigationBar (modifier, containerColor, contentColor, windowInsets, content, composer, changed) but lives in
  * another class: the one static method that calls it. Null when the app has no such call.
@@ -420,6 +443,7 @@ val navigationBarTabsPatch = patch(
             )
         }
         addExtraTabs(tabType)
+        shortenTabTitle()
 
         register(NAV_TABS)
     }
