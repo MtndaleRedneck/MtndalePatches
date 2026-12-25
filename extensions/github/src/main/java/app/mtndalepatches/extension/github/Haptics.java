@@ -25,8 +25,12 @@ public final class Haptics {
 
     /** Called where Compose runs the click of anything clickable. */
     public static void composeTap() {
-        Activity activity = front.get();
-        if (activity != null && LocalOptions.haptics()) buzz(activity.getWindow().getDecorView());
+        try {
+            Activity activity = front.get();
+            if (activity != null && LocalOptions.haptics()) buzz(activity.getWindow().getDecorView());
+        } catch (RuntimeException unavailable) {
+            // A missed vibration is better than a lost tap.
+        }
     }
 
     private static void buzz(View view) {
@@ -74,9 +78,12 @@ public final class Haptics {
                             moved[0] = true;
                         }
                         if (action == MotionEvent.ACTION_UP && !moved[0] && LocalOptions.haptics()
-                                && event.getEventTime() - event.getDownTime() < ViewConfiguration.getLongPressTimeout()
-                                && clickableView(decor, event.getRawX(), event.getRawY())) {
-                            buzz(decor);
+                                && event.getEventTime() - event.getDownTime() < ViewConfiguration.getLongPressTimeout()) {
+                            try {
+                                if (clickableView(decor, event.getRawX(), event.getRawY())) buzz(decor);
+                            } catch (RuntimeException unavailable) {
+                                // The touch still goes through below.
+                            }
                         }
                     }
                     try {
