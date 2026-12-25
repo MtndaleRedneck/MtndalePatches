@@ -2,6 +2,7 @@
 
 Added:
 - SwiftKey: Hide stickers and Hide camera, under Emoji panel. Both off by default. Hide stickers also removes the Stickers toolbar button.
+- SwiftKey: Hide camera applies to the emoji panel. A toolbar Camera button, if your phone has one, stays and opens Emoji.
 - SwiftKey: Back leaves the clipboard and keeps the keyboard open, with a switch under Clipboard shortcuts.
 
 ## 1.0.0-dev.8 (2026-12-25)

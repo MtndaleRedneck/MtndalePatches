@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-25T20:58:03",
-  "description": "MtndalePatches 1.0-dev.8\nDecember 25, 2026\n\nFixed:\n- SwiftKey: the Mtndale Patches row now shows in SwiftKey settings.\n- SwiftKey: the sun button is full size, and dark settings stay dark.\n- SwiftKey: the clipboard icon sits in the empty space beside the suggestions, so they no longer move, and it is larger.\n- SwiftKey: the clipboard icon no longer covers SwiftKey's own buttons at the right end of the suggestion bar.\n- SwiftKey: the clipboard icon vibrates like a key, following SwiftKey's vibration setting.\n- SwiftKey: the prompt to add screenshots to the clipboard no longer shows.\n\nAdded:\n- SwiftKey: Hide Syncing ON, under Clipboard shortcuts. On by default.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.8/patches-1.0.0-dev.8.mpp",
+  "created_at": "2026-12-25T22:05:15",
+  "description": "MtndalePatches 1.0-dev.9\nDecember 25, 2026\n\nAdded:\n- SwiftKey: Hide stickers and Hide camera, under Emoji panel. Both off by default. Hide stickers also removes the Stickers toolbar button.\n- SwiftKey: Back leaves the clipboard and keeps the keyboard open, with a switch under Clipboard shortcuts.\n- SwiftKey: Hide camera applies to the emoji panel. A toolbar Camera button, if your phone has one, stays and opens Emoji.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.9/patches-1.0.0-dev.9.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.8"
+  "version": "1.0.0-dev.9"
 }
