@@ -1,3 +1,11 @@
+## 1.0.0-dev.2 (2026-12-25)
+
+Fixed:
+- GitHub no longer crashes when opening Settings.
+
+Changed:
+- Shorter, plainer patch descriptions.
+
 ## 1.0.0-dev.1 (2026-12-25)
 
 The first release: one Morphe source with patches for SwiftKey and GitHub.
