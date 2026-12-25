@@ -25,11 +25,16 @@ public final class HomeHeaderText {
     private HomeHeaderText() {
     }
 
-    /** The chosen mode: {@code "username"} (default), {@code "name"}, or {@code "home"}. */
+    /** The chosen mode: {@code "home"} (default), {@code "username"}, or {@code "name"}. */
     static String mode() {
-        String saved = Features.text(KEY, MODE_USERNAME);
-        if (MODE_NAME.equals(saved) || MODE_HOME.equals(saved)) return saved;
-        return MODE_USERNAME;
+        String saved = Features.text(KEY, MODE_HOME);
+        if (MODE_NAME.equals(saved) || MODE_USERNAME.equals(saved)) return saved;
+        return MODE_HOME;
+    }
+
+    /** Whether the header keeps GitHub's short "Home", which leaves room beside it. */
+    public static boolean readsHome() {
+        return !Features.has(KEY) || MODE_HOME.equals(mode());
     }
 
     /**

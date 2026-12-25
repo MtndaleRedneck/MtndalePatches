@@ -161,10 +161,10 @@ public final class HomeLayout {
             holder.addView(edit, corner);
             edit.setElevation(8 * density);
             edit.setOutlineProvider(null);
-            edit.setVisibility(LocalOptions.homeLayout() ? View.VISIBLE : View.GONE);
+            edit.setVisibility(editButton());
             holder.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
                 if (!focused) return;
-                edit.setVisibility(LocalOptions.homeLayout() ? View.VISIBLE : View.GONE);
+                edit.setVisibility(editButton());
                 SharedPreferences store = LocalOptions.preferences();
                 Activity activity = activity(holder.getContext());
                 if (holder.isAttachedToWindow() && store != null && activity != null && applied != null
@@ -176,6 +176,11 @@ public final class HomeLayout {
         } catch (RuntimeException unexpected) {
             android.util.Log.w("MtndalePatches", "Home layout button", unexpected);
         }
+    }
+
+    /** A username or name header fills the bar up to the app's buttons, so the edit button would sit on top of it. */
+    private static int editButton() {
+        return LocalOptions.homeLayout() && app.fakh.extension.github.HomeHeaderText.readsHome() ? View.VISIBLE : View.GONE;
     }
 
     private static View find(View view) {
