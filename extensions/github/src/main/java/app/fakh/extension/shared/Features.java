@@ -149,7 +149,12 @@ public final class Features {
      */
     public static boolean value(String key, boolean fallback) {
         SharedPreferences store = prefs();
-        return store == null ? fallback : store.getBoolean(key, fallback);
+        if (store == null) return fallback;
+        try {
+            return store.getBoolean(key, fallback);
+        } catch (ClassCastException otherType) {
+            return fallback;
+        }
     }
 
     /**
@@ -160,7 +165,13 @@ public final class Features {
      */
     public static String text(String key, String fallback) {
         SharedPreferences store = prefs();
-        return store == null ? fallback : store.getString(key, fallback);
+        if (store == null) return fallback;
+        try {
+            return store.getString(key, fallback);
+        } catch (ClassCastException otherType) {
+            // An imported backup file can put a switch under this key.
+            return fallback;
+        }
     }
 
     /** Saves a text under a key that is not a feature; committed at once, since a restart may follow right after. */

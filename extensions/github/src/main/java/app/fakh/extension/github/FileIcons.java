@@ -173,20 +173,6 @@ public final class FileIcons {
         return id;
     }
 
-    /**
-     * The icon a row of the repository's file list gets in place of the app's own.
-     *
-     * @param name     The name of the file or folder.
-     * @param type     The kind of entry, named FILE, DIRECTORY or SUBMODULE.
-     * @param original The drawable resource id the app picked.
-     * @return An id {@link #bitmap} turns into the icon, or the original id.
-     */
-    public static int entryIcon(String name, Enum<?> type, int original) {
-        if (original >= FIRST_ID && original < FIRST_ID + MAX_IDS) return original;
-        String kind = type.name();
-        int id = kind.equals("FILE") ? iconId(name, false) : kind.equals("DIRECTORY") ? iconId(name, true) : 0;
-        return id != 0 ? id : original;
-    }
 
     /**
      * The icon an id from {@link #iconId} stands for.

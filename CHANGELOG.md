@@ -1,3 +1,9 @@
+## 1.0.0-dev.11 (2026-12-25)
+
+Fixed:
+- GitHub: HTML preview only loads files inside the repository you are previewing.
+- GitHub: importing a damaged or edited settings backup no longer crashes the app.
+
 ## 1.0.0-dev.10 (2026-12-25)
 
 Added:

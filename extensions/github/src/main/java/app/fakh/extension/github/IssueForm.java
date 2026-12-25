@@ -291,10 +291,7 @@ public final class IssueForm {
                     || !(file.endsWith(".yml") || file.endsWith(".yaml"))) {
                 return null;
             }
-            String host = page.getHost();
-            String root = host.equals("github.com") || host.equals("www.github.com")
-                    ? "https://api.github.com" : "https://" + host + "/api/v3";
-            return new Target(root, segments.get(0), segments.get(1), file);
+            return new Target(RepoFile.apiRoot(page.getHost()), segments.get(0), segments.get(1), file);
         }
     }
 

@@ -12,7 +12,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.util.Log;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -139,6 +138,10 @@ final class HtmlPreview {
             Uri url = request.getUrl();
             if (!host.equals(url.getHost()) || url.getPath() == null) return null;
             String path = url.getPath().substring(1);
+            // An encoded "../" in a page's link would otherwise climb out of the repository's contents address.
+            for (String segment : path.split("/")) {
+                if (segment.equals("..") || segment.equals(".")) return failed(404, path);
+            }
             String extension = path.substring(path.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
             // The map of the system lacks scripts and some web files.
             String mime = extension.equals("js") || extension.equals("mjs") ? "text/javascript"

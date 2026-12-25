@@ -47,12 +47,15 @@ final class RepoFile {
         return path.substring(path.lastIndexOf('/') + 1);
     }
 
+    /** Where the API of a web host answers; GitHub Enterprise serves it under its own host. */
+    static String apiRoot(String host) {
+        return host.equals("github.com") || host.equals("www.github.com")
+                ? "https://api.github.com" : "https://" + host + "/api/v3";
+    }
+
     /** The API address of a file of the same repository and ref, which GitHub Enterprise serves under its own host. */
     Uri api(String filePath) {
-        String host = page.getHost();
-        String root = host.equals("github.com") || host.equals("www.github.com")
-                ? "https://api.github.com" : "https://" + host + "/api/v3";
-        return Uri.parse(root + "/repos/" + Uri.encode(owner) + "/" + Uri.encode(repository) + "/contents/"
+        return Uri.parse(apiRoot(page.getHost()) + "/repos/" + Uri.encode(owner) + "/" + Uri.encode(repository) + "/contents/"
                 + Uri.encode(filePath, "/") + "?ref=" + Uri.encode(ref));
     }
 }

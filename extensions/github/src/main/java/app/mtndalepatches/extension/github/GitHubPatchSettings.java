@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Drawable;
-import android.os.Bundle;
 import app.fakh.extension.github.FontStyle;
 import app.fakh.extension.github.MaterialYou;
 import app.fakh.extension.shared.Features;

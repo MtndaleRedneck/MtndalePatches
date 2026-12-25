@@ -19,6 +19,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -190,7 +191,11 @@ public final class SettingsBackup {
             try (InputStream in = activity.getContentResolver().openInputStream(uri)) {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 byte[] buffer = new byte[8192];
-                for (int n; (n = in.read(buffer)) > 0; ) bytes.write(buffer, 0, n);
+                for (int n; (n = in.read(buffer)) > 0; ) {
+                    // A backup of these settings is a few kilobytes.
+                    if (bytes.size() + n > 1 << 20) throw new IOException("Not a settings backup");
+                    bytes.write(buffer, 0, n);
+                }
                 int count = importJson(prefs(activity, store), prefix, bytes.toString("UTF-8"));
                 toast(activity, I18n.f("%1$s settings imported", count));
                 // Without the screen's callback, as after the process was restarted, the screen is built again.

@@ -53,27 +53,4 @@ public final class MaterialYou {
         return night ? dark : light;
     }
 
-    /**
-     * The surface of a bottom sheet in the Material 3 look.
-     *
-     * @param context any context
-     * @return an ARGB color, tinted by the wallpaper on Android 12 and up
-     */
-    public static int sheetSurface(Context context) {
-        boolean night = night(context);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return context.getColor(night ? android.R.color.system_neutral1_900 : android.R.color.system_neutral2_50);
-        }
-        return night ? 0xFF2B2930 : 0xFFF7F2FA;
-    }
-
-    /**
-     * The text color on {@link #sheetSurface}.
-     *
-     * @param context any context
-     * @return an ARGB color
-     */
-    public static int sheetText(Context context) {
-        return night(context) ? 0xFFE6E0E9 : 0xFF1D1B20;
-    }
 }

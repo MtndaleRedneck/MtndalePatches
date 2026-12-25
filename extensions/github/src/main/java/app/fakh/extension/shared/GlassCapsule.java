@@ -68,10 +68,6 @@ public final class GlassCapsule extends Drawable {
     /** A light bar has no dark backdrop to stand out from, so it gets a dark edge and a soft shadow instead. */
     private boolean light;
 
-    /** Whether the fill is light, so icons and labels on it must be dark. */
-    public boolean isLight() {
-        return light;
-    }
     /** The accent set by {@link #setAccent}, or 0; its wash follows the fill from light to dark. */
     private int accent;
     private final SlidingPill slider = new SlidingPill(this::invalidateSelf);
@@ -161,17 +157,6 @@ public final class GlassCapsule extends Drawable {
         ((TextView) label).setTextColor(accent);
     }
 
-    /**
-     * For a bar made of Views: gives a tab that is no longer selected the colors of a tab that was never
-     * selected, {@code likeIcon} and {@code likeLabel}. Its own colors from before were those of a selected tab.
-     */
-    public static void untint(View icon, View label, View likeIcon, View likeLabel) {
-        if (!(icon instanceof ImageView) || !(label instanceof TextView)
-                || !(likeIcon instanceof ImageView) || !(likeLabel instanceof TextView)) return;
-        ((ImageView) icon).setColorFilter(((ImageView) likeIcon).getColorFilter());
-        ((ImageView) icon).setImageTintList(((ImageView) likeIcon).getImageTintList());
-        ((TextView) label).setTextColor(((TextView) likeLabel).getTextColors());
-    }
 
 
     /** Lets the capsule show through the system navigation bar instead of a solid strip under it. */
