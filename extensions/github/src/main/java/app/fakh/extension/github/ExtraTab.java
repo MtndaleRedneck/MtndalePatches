@@ -173,6 +173,45 @@ public final class ExtraTab {
         return shown < 0 ? -1 : 0;
     }
 
+    /**
+     * Called where a tap asks whether the tab is already open, so that a second tap on Profile does not navigate again.
+     *
+     * @param tab  the tapped tab
+     * @param open what the app answered
+     * @return true when the app said so, or the Profile tab was tapped while the profile screen shows
+     */
+    public static boolean opened(Object tab, boolean open) {
+        return open || tab instanceof ExtraTab && ((ExtraTab) tab).kind == PROFILE && profileShows();
+    }
+
+    /** Whether the screen in front is the profile, by the fragments of GitHub 1.289.1. */
+    private static boolean profileShows() {
+        Activity activity = front.get();
+        if (activity == null) return false;
+        try {
+            Object host = primary(activity.getClass().getMethod("u").invoke(activity));
+            if (host == null) return false;
+            Object screen = primary(host.getClass().getMethod("v2").invoke(host));
+            return screen != null && screen.getClass().getName().endsWith(".ProfileComposeFragment");
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            Log.w(TAG, "Screen", error);
+            return false;
+        }
+    }
+
+    /** A fragment manager's primary navigation fragment, or null. */
+    private static Object primary(Object manager) throws ReflectiveOperationException {
+        for (Class<?> type = manager.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField("A");
+                field.setAccessible(true);
+                return field.get(manager);
+            } catch (NoSuchFieldException ignored) {
+            }
+        }
+        throw new NoSuchFieldException("A");
+    }
+
     @Override
     public String toString() {
         return kind == PROFILE ? "Profile" : kind == STARS ? "Stars" : "Repositories";

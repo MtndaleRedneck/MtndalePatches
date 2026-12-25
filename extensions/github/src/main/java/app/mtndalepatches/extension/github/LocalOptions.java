@@ -46,13 +46,20 @@ public final class LocalOptions {
         SharedPreferences store = context.getSharedPreferences(STORE, Context.MODE_PRIVATE);
         Map<String, Boolean> options = new LinkedHashMap<>();
         if (PatchFeatures.installed(context, PatchFeatures.GITHUB_DIM)) options.put(DIM_READ, false);
-        if (PatchFeatures.installed(context, PatchFeatures.GITHUB_HOME)) options.put(HOME_LAYOUT, false);
+        boolean home = PatchFeatures.installed(context, PatchFeatures.GITHUB_HOME);
+        if (home) {
+            // Until the new switch is touched, the old hide switch decides it, and exports say so.
+            options.put(HOME_LAYOUT, Boolean.TRUE.equals(store.getAll().get(HIDE_HOME)));
+            options.put(HIDE_HOME, false);
+        }
         if (PatchFeatures.installed(context, PatchFeatures.GITHUB_ZOOM)) options.put(REPO_ZOOM, false);
         options.put(HAPTICS, false);
         for (Features.Feature feature : Features.all()) {
             if (!MaterialYou.chooses(feature.id)) options.put(feature.id, false);
         }
-        return new BackupOptions(store, options);
+        if (!home) return new BackupOptions(store, options);
+        return new BackupOptions(store, options, java.util.Collections.singleton(HIDE_HOME))
+                .retired(HIDE_HOME, HOME_LAYOUT, HomeLayout.HIDDEN);
     }
 
     public static boolean dimReadNotifications() {

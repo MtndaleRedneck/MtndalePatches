@@ -12,6 +12,17 @@ public final class BackupOptions {
     private final Map<String, Boolean> defaults;
     private final Set<String> explicitOnly;
 
+    // A retired key that older exports still carry: the key that replaced it, and a value it overrides when on.
+    private String retired, replacement, overridden;
+
+    /** Accepts {@code oldKey} from older files. It sets {@code newKey} too, and when on, clears {@code clearedKey}. */
+    public BackupOptions retired(String oldKey, String newKey, String clearedKey) {
+        retired = oldKey;
+        replacement = newKey;
+        overridden = clearedKey;
+        return this;
+    }
+
     public BackupOptions(SharedPreferences preferences, Map<String, Boolean> defaults) {
         this(preferences, defaults, Collections.emptySet());
     }
@@ -45,7 +56,12 @@ public final class BackupOptions {
         if (!valid(decoded)) return Collections.emptyMap();
         Map<String, Boolean> current = snapshot();
         Map<String, Boolean> changes = new LinkedHashMap<>();
-        for (Map.Entry<String, Boolean> entry : decoded.entrySet()) {
+        Map<String, Boolean> incoming = new LinkedHashMap<>(decoded);
+        if (retired != null && incoming.containsKey(retired)) {
+            if (!incoming.containsKey(replacement)) incoming.put(replacement, incoming.get(retired));
+            if (!current.containsKey(retired)) current.put(retired, false);
+        }
+        for (Map.Entry<String, Boolean> entry : incoming.entrySet()) {
             if (!entry.getValue().equals(current.get(entry.getKey()))) changes.put(entry.getKey(), entry.getValue());
         }
         return changes;
@@ -64,6 +80,7 @@ public final class BackupOptions {
         if (!valid(previewed)) return false;
         SharedPreferences.Editor editor = preferences.edit();
         for (Map.Entry<String, Boolean> entry : previewed.entrySet()) editor.putBoolean(entry.getKey(), entry.getValue());
+        if (retired != null && Boolean.TRUE.equals(previewed.get(retired))) editor.remove(overridden);
         return editor.commit();
     }
 }

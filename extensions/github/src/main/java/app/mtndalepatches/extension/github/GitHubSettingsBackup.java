@@ -11,6 +11,7 @@ public final class GitHubSettingsBackup extends SettingsBackupActivity {
             if (feature.id.equals(key)) return feature.title;
         }
         if (LocalOptions.HOME_LAYOUT.equals(key)) return "Home page layout";
+        if (LocalOptions.HIDE_HOME.equals(key)) return "Hide Favorites and Shortcuts";
         if (LocalOptions.REPO_ZOOM.equals(key)) return "Zoom repository images";
         if (LocalOptions.HAPTICS.equals(key)) return "Haptic feedback";
         return "Dim read notifications"; }

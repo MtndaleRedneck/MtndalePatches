@@ -35,7 +35,7 @@ import java.util.Map;
  */
 public final class HomeLayout {
     private static final String ORDER = "mtndale_home_order";
-    private static final String HIDDEN = "mtndale_home_hidden";
+    static final String HIDDEN = "mtndale_home_hidden";
     private static final String EMPTY = "mtndale_home_empty";
     private static final List<String> SECTIONS = Arrays.asList("MY_WORK", "FAVORITES", "SHORTCUTS", "RECENT");
     private static final String TAG = "mtndale_home_layout";
@@ -336,7 +336,9 @@ public final class HomeLayout {
                 List<String> hidden = hidden(store);
                 if (isHidden) hidden.remove(name);
                 else hidden.add(name);
-                store.edit().putString(HIDDEN, String.join(",", hidden)).apply();
+                // The saved list now says what is hidden, so the old hide switch is retired.
+                store.edit().putString(HIDDEN, String.join(",", hidden))
+                        .putBoolean(LocalOptions.HOME_LAYOUT, true).remove(LocalOptions.HIDE_HOME).apply();
                 draw();
             });
             row.addView(button, new LinearLayout.LayoutParams(dp(48), dp(62)));

@@ -218,6 +218,41 @@ private fun addExtraTabs(tabType: String) {
         ExternalLabel("app", selection.getInstruction(0)),
     )
 
+    // A tap asks the selection method whether the tab is already open. It can be asked with the screen that showed
+    // when the bar was last built, and the Profile screen then flips back to Home on a second tap, so for that tab the
+    // answer is checked against the screen showing now.
+    val taps = mutableListOf<Pair<String, String>>()
+    classDefForEach { classDef ->
+        for (method in classDef.methods) {
+            val calls = method.implementation?.instructions?.mapNotNull {
+                (it as? ReferenceInstruction)?.reference as? MethodReference
+            } ?: continue
+            if (calls.any { it.definingClass == tabType && it.name == routeMethod.name } &&
+                calls.any { it.definingClass == screens.single().first && it.name == selection.name &&
+                    it.parameterTypes.firstOrNull()?.toString() == tabType }
+            ) taps += classDef.type to method.name
+        }
+    }
+    if (taps.size != 1) throw PatchException("Tab tap method not found: $taps")
+    mutableClassDefBy(taps.single().first).methods.first { it.name == taps.single().second && it.implementation != null }
+        .apply {
+            val instructions = implementation!!.instructions.toList()
+            val call = instructions.indexOfFirst {
+                val reference = (it as? ReferenceInstruction)?.reference as? MethodReference
+                reference?.definingClass == screens.single().first && reference.name == selection.name &&
+                    reference.parameterTypes.firstOrNull()?.toString() == tabType
+            }
+            val tab = (instructions[call] as FiveRegisterInstruction).registerC
+            val open = (instructions[call + 1] as OneRegisterInstruction).registerA
+            addInstructions(
+                call + 2,
+                """
+                    invoke-static { v$tab, v$open }, $EXTRA_TAB->opened(Ljava/lang/Object;Z)Z
+                    move-result v$open
+                """,
+            )
+        }
+
     // Elsewhere a `when` over the tabs ends in a call that throws when the tab is none of the app's own: where the tab
     // is saved as the one to start on, and where a tap is logged. That call becomes a nop, so the code after it, a
     // return, runs instead: the tab is not saved, so the app starts on the last of its own tabs, and is not logged.

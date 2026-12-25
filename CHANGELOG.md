@@ -1,5 +1,9 @@
 ## 1.0.0-dev.6 (2026-12-25)
 
+Fixed:
+- GitHub: tapping Profile again while it is open no longer jumps back to Home.
+- GitHub: settings files exported by dev.5 import again, and the old Favorites and Shortcuts choice carries over.
+
 Added:
 - GitHub: Home page layout, to reorder and hide Home sections. Empty sections take no space.
 - GitHub: haptic feedback on taps, under Appearance. Off by default.
