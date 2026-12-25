@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-25T15:22:33",
-  "description": "MtndalePatches 1.0-dev.3\nDecember 25, 2026\n\nAdded:\n- A Mtndale Patches screen in GitHub, with the version, Morphe Manager, repository and issues links.\n\nChanged:\n- All patch settings in SwiftKey and GitHub are on the Mtndale Patches screen, at the top of Settings.\n- SwiftKey settings pick up a light or dark change made on the Mtndale Patches screen.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.3/patches-1.0.0-dev.3.mpp",
+  "created_at": "2026-12-25T17:32:27",
+  "description": "MtndalePatches 1.0-dev.4\nDecember 25, 2026\n\nAdded:\n- GitHub: AMOLED black, app font and code font, full-screen images, Profile tab, Hide Copilot, analytics off, issue forms in the app, file and release downloads, and an Experimental screen with more features. Settings are grouped into folders.\n- SwiftKey: switches for the toolbar in password fields and for turning off usage telemetry. Both start off.\n- Both apps: after a crash, a pop-up shows the details with Copy and Report on GitHub. It has its own switch, on by default.\n- GitHub: Hide Home Favorites and Shortcuts, and zoom for repository images, are now switches on the Mtndale Patches screen. The older fold-code and issue-form patches were removed in favor of their switchable versions.\n- Each Copilot and download feature has its own switch.\n- File downloads are read inside the app, so the account token is never handed to Android's download manager.\n- Branch deletion lists the branches to delete and waits until the default branch is known.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.4/patches-1.0.0-dev.4.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.3"
+  "version": "1.0.0-dev.4"
 }
