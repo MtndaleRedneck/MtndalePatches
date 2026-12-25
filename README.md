@@ -5,7 +5,7 @@
 
 ## How it works
 
-MtndalePatches is an unofficial patch source for Morphe Manager. The first release is planned for SwiftKey. GitHub for Android is planned separately.
+MtndalePatches is an unofficial patch source for Morphe Manager. The SwiftKey and GitHub for Android patches will be released independently, when each is ready.
 
 ## Install
 
@@ -13,6 +13,6 @@ MtndalePatches is an unofficial patch source for Morphe Manager. The first relea
   <img src="docs/images/add-to-morphe.svg" alt="Add MtndalePatches to Morphe Manager" height="48">
 </a>
 
-The button opens Morphe Manager on Android. A bundle will be available after the first release. This project distributes patches, not modified apps.
+The button opens Morphe Manager on Android. Bundles will be available as they are released. This project distributes patches, not modified apps.
 
 [More details](docs/details.md)
