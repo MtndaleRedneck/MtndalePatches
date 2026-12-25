@@ -114,7 +114,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
                 if (Features.has(ASSET_DOWNLOADS)) feature(ASSET_DOWNLOADS, "Download release files", "Save them with Android downloads.");
                 break;
             case INBOX:
-                toggle("Dim read notifications", "Fade read notifications.", LocalOptions.DIM_READ, false);
+                toggle("Dim read notifications", "Bold unread, gray read.", LocalOptions.DIM_READ, false);
                 break;
             case EXPERIMENTAL:
                 for (String name : experimentalFolders()) folder(name);

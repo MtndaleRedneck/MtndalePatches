@@ -62,6 +62,17 @@ public final class LocalOptions {
                 .retired(HIDE_HOME, HOME_LAYOUT, HomeLayout.HIDDEN);
     }
 
+    private static final String BOLD = "\u2063";
+
+    /** Marks an unread notification's title, which the title text then draws in bold. */
+    public static String inboxTitle(String title, boolean unread) {
+        return unread && dimReadNotifications() ? BOLD + title : title;
+    }
+
+    public static boolean boldTitle(String title) {
+        return title.startsWith(BOLD);
+    }
+
     public static boolean dimReadNotifications() {
         SharedPreferences preferences = options;
         if (preferences == null) return false;
