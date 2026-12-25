@@ -15,6 +15,9 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -115,9 +118,10 @@ public final class CrashReporter extends ContentProvider {
         if (!enabled(activity)) return;
         try {
             String report = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-            AlertDialog dialog = new AlertDialog.Builder(activity)
+            AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+            AlertDialog dialog = builder
                     .setTitle(appName(activity) + " closed unexpectedly")
-                    .setMessage(report)
+                    .setView(details(builder.getContext(), report))
                     .setNeutralButton("Close", (d, which) -> file.delete())
                     .setNegativeButton("Copy", (d, which) -> {
                         copy(activity, report);
@@ -134,6 +138,26 @@ public final class CrashReporter extends ContentProvider {
         } catch (Exception failure) {
             showing = false;
         }
+    }
+
+    /** The details scroll on their own, in a box short enough that the three buttons stay on screen under it. */
+    private static View details(Context context, String report) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int limit = Math.round(context.getResources().getDisplayMetrics().heightPixels * 0.35f);
+        TextView text = new TextView(context);
+        text.setText(report);
+        text.setTextIsSelectable(true);
+        int side = Math.round(24 * density);
+        text.setPadding(side, Math.round(8 * density), side, Math.round(8 * density));
+        ScrollView scroll = new ScrollView(context) {
+            @Override protected void onMeasure(int width, int height) {
+                int room = MeasureSpec.getMode(height) == MeasureSpec.UNSPECIFIED ? limit
+                        : Math.min(limit, MeasureSpec.getSize(height));
+                super.onMeasure(width, MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.addView(text);
+        return scroll;
     }
 
     private static void copy(Activity activity, String report) {

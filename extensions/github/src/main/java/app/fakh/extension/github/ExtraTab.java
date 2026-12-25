@@ -126,7 +126,8 @@ public final class ExtraTab {
         if (login == null) login = "";
         try {
             if (kind == PROFILE) {
-                return Class.forName("com.github.android.profile.navigation.ProfileEntryPointRoute").getField("INSTANCE").get(null);
+                // The route the top bar avatar opens. The profile entry route has no screen registered and crashes.
+                return Class.forName("com.github.android.profile.navigation.ProfileScreenRoute").getField("INSTANCE").get(null);
             }
             if (kind == STARS) return Class.forName(STARS_ROUTE).getConstructor(String.class).newInstance(login);
             Class<?> route = Class.forName(REPOSITORIES_ROUTE);

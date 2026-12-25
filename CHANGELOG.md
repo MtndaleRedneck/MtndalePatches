@@ -1,3 +1,9 @@
+## 1.0.0-dev.5 (2026-12-25)
+
+Fixed:
+- GitHub: tapping the Profile tab no longer crashes the app.
+- Both apps: in the crash pop-up, only the details scroll. Close, Copy, and Report on GitHub stay visible.
+
 ## 1.0.0-dev.4 (2026-12-25)
 
 Added:
