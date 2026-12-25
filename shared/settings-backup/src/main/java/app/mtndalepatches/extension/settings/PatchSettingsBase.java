@@ -181,7 +181,7 @@ public abstract class PatchSettingsBase extends Activity {
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams marker = lp(26, 26);
         marker.setMarginStart(dp(8));
-        row.addView(new SettingsChevron(this), marker);
+        row.addView(new SettingsChevron(this, ink), marker);
         text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         row.setContentDescription(subtitle == null ? title : title + ". " + subtitle);
         return row;
@@ -226,10 +226,15 @@ public abstract class PatchSettingsBase extends Activity {
         LinearLayout text = column(); text.addView(settingLabel(title)); text.addView(label(subtitle, 12, secondary, false));
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setContentDescription(title); toggle.setChecked(preferences().getBoolean(key, fallback));
-        int[][] checked = new int[][] {{android.R.attr.state_checked}, {}};
-        toggle.setTrackTintList(new ColorStateList(checked, new int[]{Color.parseColor("#0078D4"), secondary}));
+        blue(toggle, dark);
         toggle.setOnCheckedChangeListener((view, on) -> preferences().edit().putBoolean(key, on).apply());
         row.addView(toggle, lp(52, 48)); row.setOnClickListener(v -> toggle.toggle()); content.addView(row);
+    }
+    /** GitHub blue when on, gray when off, in place of the app theme's switch color. */
+    public static void blue(Switch toggle, boolean dark) {
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        toggle.setThumbTintList(new ColorStateList(states, new int[]{0xFF1F6FEB, dark ? 0xFFBBBBBB : 0xFFFAFAFA}));
+        toggle.setTrackTintList(new ColorStateList(states, new int[]{0x801F6FEB, dark ? 0xFF3D3D3D : 0xFF9E9E9E}));
     }
     protected interface Change { void set(boolean on); }
     protected void toggle(String title, String subtitle, boolean checked, Change change) {
@@ -238,8 +243,7 @@ public abstract class PatchSettingsBase extends Activity {
         if (!subtitle.isEmpty()) text.addView(label(subtitle, 12, secondary, false));
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setContentDescription(title); toggle.setChecked(checked);
-        int[][] states = new int[][] {{android.R.attr.state_checked}, {}};
-        toggle.setTrackTintList(new ColorStateList(states, new int[]{Color.parseColor("#0078D4"), secondary}));
+        blue(toggle, dark);
         toggle.setOnCheckedChangeListener((view, on) -> change.set(on));
         row.addView(toggle, lp(52, 48)); row.setOnClickListener(v -> toggle.toggle()); content.addView(row);
     }

@@ -342,10 +342,8 @@ final class ThemePage {
         row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         Switch toggle = new Switch(from);
         toggle.setChecked(MaterialYou.pitchBlack());
-        int[][] states = {{android.R.attr.state_checked}, {}};
-        toggle.setThumbTintList(new ColorStateList(states, new int[]{colors[3], colors[2]}));
-        toggle.setTrackTintList(new ColorStateList(states,
-                new int[]{(colors[3] & 0x00FFFFFF) | 0x66000000, (colors[2] & 0x00FFFFFF) | 0x44000000}));
+        app.mtndalepatches.extension.settings.PatchSettingsBase.blue(toggle,
+                (from.getResources().getConfiguration().uiMode & 0x30) == 0x20);
         toggle.setOnCheckedChangeListener((view, on) -> MaterialYou.setPitchBlack(from, on));
         row.addView(toggle);
         row.setOnClickListener(v -> toggle.toggle());

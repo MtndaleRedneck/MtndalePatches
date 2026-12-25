@@ -409,7 +409,7 @@ public abstract class SettingsBackupActivity extends Activity {
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams marker = new LinearLayout.LayoutParams(dp(26), dp(26));
         marker.setMarginStart(dp(8));
-        row.addView(new SettingsChevron(this), marker);
+        row.addView(new SettingsChevron(this, ink), marker);
         row.setContentDescription(title);
         row.setOnClickListener(listener);
         row.setFocusable(true);

@@ -487,12 +487,10 @@ public final class IssueForm {
                     row.setBackground(outline(dim, density));
                     int inner = Math.round(14 * density);
                     row.setPadding(inner, Math.round(14 * density), inner, Math.round(14 * density));
-                    TextView chevron = new TextView(activity);
-                    chevron.setText("▾");
-                    chevron.setTextColor(dim);
-                    chevron.setTextSize(16);
                     row.addView(picker, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                    row.addView(chevron);
+                    int mark = Math.round(20 * density);
+                    row.addView(new app.mtndalepatches.extension.settings.SettingsChevron(activity, text, true),
+                            new LinearLayout.LayoutParams(mark, mark));
                     Runnable refresh = () -> picker.setText(join(options, chosen));
                     refresh.run();
                     row.setOnClickListener(v -> {

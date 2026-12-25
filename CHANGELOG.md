@@ -10,6 +10,7 @@ Added:
 - A blue dot marks new settings until you see them.
 
 Changed:
+- Both apps: Mtndale switches are GitHub blue, and arrows are plain chevrons without circles.
 - One Mtndale Patches patch per app in Morphe Manager. Each feature has its own switch inside the app. The old patch names show once as no longer offered.
 - Import / export settings is at the top of the Mtndale Patches screen.
 
