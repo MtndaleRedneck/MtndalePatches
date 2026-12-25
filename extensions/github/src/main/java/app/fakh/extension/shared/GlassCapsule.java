@@ -12,14 +12,12 @@ import android.content.ContextWrapper;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.provider.Settings;
@@ -54,13 +52,9 @@ public final class GlassCapsule extends Drawable {
     /** The capsule's outline, which the shadow is kept out of. */
     private final Path shape = new Path();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubbleSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubbleRim = new Paint(Paint.ANTI_ALIAS_FLAG);
     /** The color the fill comes from, opaque. */
     private int base;
     /** The Liquid Glass look while it's on, else null. */
@@ -88,17 +82,8 @@ public final class GlassCapsule extends Drawable {
     /** How many rings the shadow of a light capsule has, from {@link #setShadowRings}. */
     private int shadowRings = 4;
     /** Whether the capsule is drawn as bevelled glass, from {@link #setBevel}. */
-    private boolean bevel;
-    private final Paint bevelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path band = new Path();
-    private final Path bandInner = new Path();
-    private final RectF bandRect = new RectF();
     /** How many layers the light band inside a bevelled edge is drawn in, each reaching less far in. */
-    private static final int BAND_STEPS = 4;
     /** How far the band reaches in along the long sides and along the short ones, in dp. */
-    private static final float BAND_LONG_DP = 3.5f;
-    private static final float BAND_SHORT_DP = 1;
 
     /**
      * @param color   the color the bar had before, which becomes the translucent fill
@@ -118,9 +103,6 @@ public final class GlassCapsule extends Drawable {
         this.layout = layout;
         this.density = density;
         fill.setShadowLayer(2 * density, 0, 1 * density, 0x14000000);
-        edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(density);
-        bubbleRim.setStyle(Paint.Style.STROKE);
         setColor(color);
     }
 
@@ -128,9 +110,10 @@ public final class GlassCapsule extends Drawable {
     public void setColor(int color) {
         light = Color.red(color) + Color.green(color) + Color.blue(color) > 3 * 128;
         base = color | 0xFF000000;
-        fill.setColor(Color.argb(Math.round(255 * fillAlpha), Color.red(color), Color.green(color), Color.blue(color)));
+        int surface = surface();
+        fill.setColor(Color.argb(Math.round(255 * fillAlpha), Color.red(surface), Color.green(surface), Color.blue(surface)));
         if (accent != 0) pill.setColor(wash(accent));
-        else pill.setColor(light ? 0x1F000000 : 0x2EFFFFFF);
+        else pill.setColor(light ? 0x12000000 : 0x1CFFFFFF);
         invalidateSelf();
     }
 
@@ -164,18 +147,6 @@ public final class GlassCapsule extends Drawable {
     public void setShadowRings(int rings) {
         shadowRings = rings;
         if (rings < 4) fill.clearShadowLayer();
-        invalidateSelf();
-    }
-
-    /**
-     * Draws the capsule as Apple's Liquid Glass buttons look over a plain background, in place of the edge, with no
-     * recorded backdrop. Light: a hairline edge, the sheen shading the bottom and a soft shadow below, subtle on
-     * purpose; the fill should be as light as the page or lighter. Dark: a light edge that catches the light at the top
-     * and bottom and a light band inside it in place of the sheen; the fill should be a shade lighter than the page.
-     */
-    public void setBevel(boolean on) {
-        bevel = on;
-        bevelPaint.setStyle(Paint.Style.STROKE);
         invalidateSelf();
     }
 
@@ -221,12 +192,6 @@ public final class GlassCapsule extends Drawable {
     @Override
     public void draw(Canvas canvas) {
         if (!layout.capsule(rect)) return;
-        // Dark bars get a light sheen at the top; on a light bar that would vanish, so it shades the bottom instead.
-        sheen.setShader(light
-                ? new LinearGradient(0, rect.top, 0, rect.bottom, Color.TRANSPARENT, 0x0A000000, Shader.TileMode.CLAMP)
-                : new LinearGradient(0, rect.top, 0, rect.bottom, 0x0AFFFFFF, Color.TRANSPARENT, Shader.TileMode.CLAMP));
-        edge.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, light ? 0x1A000000 : 0x2EFFFFFF,
-                light ? 0x08000000 : 0x06FFFFFF, Shader.TileMode.CLAMP));
         float radius = corner > 0 ? Math.min(corner, Math.min(rect.width(), rect.height()) / 2)
                 : Math.min(rect.width(), rect.height()) / 2;
         if (light && shadowRings > 0) {
@@ -237,10 +202,9 @@ public final class GlassCapsule extends Drawable {
             shape.addRoundRect(rect, radius, radius, Path.Direction.CW);
             canvas.clipOutPath(shape);
             for (int i = shadowRings; i >= 1; i--) {
-                // A bevelled capsule gets a fainter shadow of 1.5 dp rings that lifts it off the page.
-                float grow = i * (bevel ? 1.5f : 2) * density;
-                shadow.setColor(Color.argb(bevel ? 6 : 10, 0, 0, 0));
-                canvas.drawRoundRect(rect.left - grow, rect.top - (bevel ? grow / 3 : grow / 2), rect.right + grow,
+                float grow = i * 1.5f * density;
+                shadow.setColor(Color.argb(6, 0, 0, 0));
+                canvas.drawRoundRect(rect.left - grow, rect.top - grow / 3, rect.right + grow,
                         rect.bottom + grow * 1.5f, radius + grow, radius + grow, shadow);
             }
             canvas.restoreToCount(saved);
@@ -263,19 +227,16 @@ public final class GlassCapsule extends Drawable {
         }
         boolean blurred = glass != null && bar != null && !solid && glass.backdrop(canvas, bar, base, rect, radius);
         if (solid) {
-            tint.setColor(base);
+            tint.setColor(surface());
             canvas.drawRoundRect(rect, radius, radius, tint);
         } else if (blurred) {
-            glass.rim(canvas, rect, radius, getBounds().width(), getBounds().height());
             // Over the blur the tint is lighter, so what's behind shows through it.
-            tint.setColor(Color.argb(light ? 0xA6 : 0x70, Color.red(base), Color.green(base), Color.blue(base)));
+            int surface = surface();
+            tint.setColor(Color.argb(light ? 0xB8 : 0xB0, Color.red(surface), Color.green(surface), Color.blue(surface)));
             canvas.drawRoundRect(rect, radius, radius, tint);
         } else {
             canvas.drawRoundRect(rect, radius, radius, fill);
         }
-        // On a light page the sheen shades the bottom, which gives a bevelled capsule its depth.
-        if (!bevel || light) canvas.drawRoundRect(rect, radius, radius, sheen);
-        if (bevel) band(canvas, radius);
         boolean pillShown = layout.pill(pillRect);
         if (pillShown) {
             float swell = (slider.swell() - 1) / 2;
@@ -285,102 +246,20 @@ public final class GlassCapsule extends Drawable {
         }
         if (pillShown) {
             float corner = Math.min(pillRect.width(), pillRect.height()) / 2;
-            if (blurred) glass.lens(canvas, pillRect, corner, getBounds().width(), getBounds().height());
             canvas.drawRoundRect(pillRect, corner, corner, pill);
-            // The raised pill needs no backdrop, so bevelled glass has it without Liquid Glass too.
-            if (glass != null || bevel) bubble(canvas, corner);
-        }
-        if (bevel && light) hairline(canvas, radius);
-        else if (bevel) specular(canvas, radius);
-        else canvas.drawRoundRect(rect, radius, radius, edge);
-    }
-
-    /**
-     * The thickness of bevelled glass: a light band inside the edge, wide along the long sides and narrow along the
-     * short ones, as the light catches a pane of glass along its length. Layers that reach less far in add up, so the
-     * band is brightest at the edge and fades out inward. A shape about as tall as wide gets the same band all around.
-     */
-    private void band(Canvas canvas, float radius) {
-        float ratio = rect.width() / Math.max(1, rect.height());
-        float wide = (ratio > 1.15f || ratio < 1 / 1.15f ? BAND_LONG_DP : (BAND_LONG_DP + BAND_SHORT_DP) / 2) * density;
-        float narrow = (ratio > 1.15f || ratio < 1 / 1.15f ? BAND_SHORT_DP : (BAND_LONG_DP + BAND_SHORT_DP) / 2) * density;
-        // On a dark page Apple's glass has no band along the short sides at all.
-        float across = ratio >= 1 ? (light ? narrow : 0) : wide;
-        float along = ratio >= 1 ? wide : (light ? narrow : 0);
-        // On a dark page Apple's band is barely lighter than the fill, about +0x13 at the edge.
-        bandPaint.setColor(Color.argb(light ? 0x55 : 0x07, 255, 255, 255));
-        for (int i = 1; i <= BAND_STEPS; i++) {
-            float x = across * i / BAND_STEPS;
-            float y = along * i / BAND_STEPS;
-            band.rewind();
-            band.addRoundRect(rect, radius, radius, Path.Direction.CW);
-            bandRect.set(rect.left + x, rect.top + y, rect.right - x, rect.bottom - y);
-            float inner = Math.max(0, radius - Math.max(x, y));
-            bandInner.rewind();
-            bandInner.addRoundRect(bandRect, inner, inner, Path.Direction.CW);
-            band.op(bandInner, Path.Op.DIFFERENCE);
-            canvas.drawPath(band, bandPaint);
         }
     }
 
-    /**
-     * The light caught by the edge of bevelled glass on a dark page: a light hairline, bright at the top, faint at the
-     * bottom and gone at the sides.
-     */
-    private void specular(Canvas canvas, float radius) {
-        float stroke = density / 2;
-        float half = stroke / 2;
-        bevelPaint.setStrokeWidth(stroke);
-        bevelPaint.setColor(Color.WHITE);
-        bevelPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                new int[] {0x66FFFFFF, Color.TRANSPARENT, 0x26FFFFFF},
-                new float[] {0, 0.5f, 1}, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(rect.left + half, rect.top + half, rect.right - half, rect.bottom - half,
-                Math.max(0, radius - half), Math.max(0, radius - half), bevelPaint);
+    /** The page color on a light page; on a dark one, lifted toward white so the capsule shows on black. */
+    private int surface() {
+        if (light) return base;
+        return Color.rgb(lift(Color.red(base)), lift(Color.green(base)), lift(Color.blue(base)));
     }
 
-    /** The edge of bevelled glass on a light page: a gray hairline, fainter at the top where the light falls. */
-    private void hairline(Canvas canvas, float radius) {
-        float half = density / 2;
-        bevelPaint.setStrokeWidth(density);
-        bevelPaint.setColor(Color.BLACK);
-        bevelPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x0D000000, 0x1F000000, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(rect.left + half, rect.top + half, rect.right - half, rect.bottom - half,
-                Math.max(0, radius - half), Math.max(0, radius - half), bevelPaint);
+    private static int lift(int channel) {
+        return channel + Math.round((255 - channel) * 0.10f);
     }
 
-    /**
-     * Whether the phone asks for solid surfaces, through Samsung's Reduce transparency and blur or High contrast
-     * fonts: the capsule is then opaque, with nothing of the screen behind it showing through.
-     */
-    private static boolean solid(Context context) {
-        ContentResolver resolver = context.getContentResolver();
-        return Settings.Global.getInt(resolver, "accessibility_reduce_transparency", 0) == 1
-                || Settings.Secure.getInt(resolver, "high_text_contrast_enabled", 0) == 1;
-    }
-
-    /**
-     * The raised look of the Liquid Glass pill: light along its top fading out by its middle, so the accent below
-     * stays clear, and a white rim, bright at the top and faint at the bottom.
-     */
-    private void bubble(Canvas canvas, float corner) {
-        bubbleSheen.setShader(new LinearGradient(0, pillRect.top, 0, pillRect.centerY(),
-                light ? 0x4DFFFFFF : 0x33FFFFFF, Color.TRANSPARENT, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(pillRect, corner, corner, bubbleSheen);
-        float stroke = Math.max(1, 1.25f * density);
-        bubbleRim.setStrokeWidth(stroke);
-        bubbleRim.setShader(new LinearGradient(0, pillRect.top, 0, pillRect.bottom,
-                light ? 0xE6FFFFFF : 0xB0FFFFFF, light ? 0x4DFFFFFF : 0x28FFFFFF, Shader.TileMode.CLAMP));
-        float half = stroke / 2;
-        pillRect.inset(half, half);
-        canvas.drawRoundRect(pillRect, corner - half, corner - half, bubbleRim);
-        pillRect.inset(-half, -half);
-    }
-
-    /**
-     * Lets the Liquid Glass backdrop follow what changes behind the bar for {@link #STIR_MS}: a touch on the screen
-     * starts a scroll, a fling or a new page. An idle screen is never drawn again for it.
-     */
     void stir() {
         View bar = watched;
         if (glass == null || bar == null) return;

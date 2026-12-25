@@ -14,6 +14,7 @@ import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.RectF;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -97,7 +98,9 @@ public final class NavigationBar {
 
     /** Injected before the call that draws a tab: its label composable, or null while labels are hidden. */
     public static Object label(Object label) {
-        return Features.on(HIDE_NAV_BAR_LABELS) ? null : label;
+        if (Features.on(HIDE_NAV_BAR_LABELS)) return null;
+        // Five tabs leave no room for the whole word, which the bar would cut to "Repositori...".
+        return shownTabs.size() >= 5 && "Repositories".equals(label) ? "Repos" : label;
     }
 
     /**
@@ -235,6 +238,24 @@ public final class NavigationBar {
      * Moves the pill to the selected tab: on the portrait bar the tabs share its padded width, 8dp apart; on the
      * rail they are stacked in its middle.
      */
+    /** The selected tab while the bar draws its own pill, or -1. */
+    static int selected() {
+        return slider == null || vertical ? -1 : selectedIndex;
+    }
+
+    /** How far below the bar's top padding Material 3 centers a tab's icon, in dp. */
+    static float iconCenterDp(View bar) {
+        float density = bar.getResources().getDisplayMetrics().density;
+        float height = Math.min(80f, (bar.getHeight() - bar.getPaddingTop() - bar.getPaddingBottom()) / density);
+        if (Features.on(HIDE_NAV_BAR_LABELS)) return height / 2;
+        float gap = smaller() ? -2f : slider != null && glass() ? 0f : 4f;
+        float label = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16,
+                bar.getResources().getDisplayMetrics()) / density;
+        // The icon, its indicator's padding, the gap and the label, centered with at least 4dp above and below.
+        float content = 24 + 4 + gap + label;
+        return Math.max((height - content) / 2, 4) + 12;
+    }
+
     private static void syncPill() {
         if (slider == null || selectedIndex < 0) return;
         float[] span = span(selectedIndex);
@@ -414,7 +435,6 @@ public final class NavigationBar {
         }, FILL_ALPHA);
         bar.setBackground(capsule);
         capsule.setLiquid(Features.on(LIQUID));
-        capsule.setBevel(true);
         startPill(bar, false);
         matchPage(activity);
         // The bar floats over the screen like a glass bar should: the screen above it reaches down behind it.
@@ -739,7 +759,6 @@ public final class NavigationBar {
         }, FILL_ALPHA);
         bar.setBackground(capsule);
         capsule.setLiquid(Features.on(LIQUID));
-        capsule.setBevel(true);
         startPill(bar, true);
         bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> syncPill());
         matchPage(activity);

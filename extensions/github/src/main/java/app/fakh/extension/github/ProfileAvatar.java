@@ -10,6 +10,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -109,6 +110,8 @@ public final class ProfileAvatar {
         private final View bar;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+
         Picture(View bar) {
             this.bar = bar;
         }
@@ -129,7 +132,7 @@ public final class ProfileAvatar {
             float item = (width - gap * (tabs.size() - 1)) / tabs.size();
             float x = bar.getPaddingLeft() + index * (item + gap) + item / 2;
             if (bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) x = bar.getWidth() - x;
-            float y = bar.getPaddingTop() + 28 * density;
+            float y = bar.getPaddingTop() + NavigationBar.iconCenterDp(bar) * density;
             float radius = 12 * density;
             BitmapShader shader = new BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             Matrix matrix = new Matrix();
@@ -139,6 +142,14 @@ public final class ProfileAvatar {
             shader.setLocalMatrix(matrix);
             paint.setShader(shader);
             canvas.drawCircle(x, y, radius, paint);
+            if (index == NavigationBar.selected()) {
+                ring.setStyle(Paint.Style.STROKE);
+                ring.setStrokeWidth(2 * density);
+                boolean night = (bar.getResources().getConfiguration().uiMode
+                        & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+                ring.setColor(night ? Color.WHITE : Color.BLACK);
+                canvas.drawCircle(x, y, radius + density, ring);
+            }
         }
 
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
