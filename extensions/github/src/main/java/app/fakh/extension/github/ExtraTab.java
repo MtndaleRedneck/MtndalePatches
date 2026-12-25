@@ -184,7 +184,7 @@ public final class ExtraTab {
         return open || tab instanceof ExtraTab && ((ExtraTab) tab).kind == PROFILE && profileShows();
     }
 
-    /** Whether the screen in front is the profile, by the fragments of GitHub 1.289.1. */
+    /** Whether the screen in front is your own profile, by the fragments of GitHub 1.289.1. */
     private static boolean profileShows() {
         Activity activity = front.get();
         if (activity == null) return false;
@@ -192,7 +192,7 @@ public final class ExtraTab {
             Object host = primary(activity.getClass().getMethod("u").invoke(activity));
             if (host == null) return false;
             Object screen = primary(host.getClass().getMethod("v2").invoke(host));
-            return screen != null && screen.getClass().getName().endsWith(".ProfileComposeFragment");
+            return screen != null && screen.getClass().getName().endsWith(".ViewerProfileComposeFragment");
         } catch (ReflectiveOperationException | RuntimeException error) {
             Log.w(TAG, "Screen", error);
             return false;

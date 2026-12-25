@@ -1,7 +1,6 @@
 ## 1.0.0-dev.6 (2026-12-25)
 
 Fixed:
-- GitHub: tapping Profile again while it is open no longer jumps back to Home.
 - GitHub: settings files exported by dev.5 import again, and the old Favorites and Shortcuts choice carries over.
 
 Added:
@@ -10,6 +9,7 @@ Added:
 - A blue dot marks new settings until you see them.
 
 Changed:
+- GitHub: changed how a second tap on the Profile tab is handled, aimed at the jump back to Home.
 - Both apps: Mtndale switches are GitHub blue, and arrows are plain chevrons without circles.
 - One Mtndale Patches patch per app in Morphe Manager. Each feature has its own switch inside the app. The old patch names show once as no longer offered.
 - Import / export settings is at the top of the Mtndale Patches screen.

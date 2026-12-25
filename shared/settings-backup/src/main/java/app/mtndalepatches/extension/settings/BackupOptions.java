@@ -64,6 +64,8 @@ public final class BackupOptions {
         for (Map.Entry<String, Boolean> entry : incoming.entrySet()) {
             if (!entry.getValue().equals(current.get(entry.getKey()))) changes.put(entry.getKey(), entry.getValue());
         }
+        // The retired key decides the new one while the new one is unset, so a change to it must not travel alone.
+        if (retired != null && changes.containsKey(retired)) changes.put(replacement, incoming.get(replacement));
         return changes;
     }
 
