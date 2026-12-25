@@ -35,7 +35,7 @@ public final class LocalOptions {
     }
 
     /** Follows GitHub's own Theme choice, and the phone when that is "Follow system". */
-    static boolean darkMode(Context context) {
+    public static boolean darkMode(Context context) {
         Object theme = store(context).getAll().get("key_dark_mode");
         if ("dark".equals(theme)) return true;
         if ("light".equals(theme)) return false;

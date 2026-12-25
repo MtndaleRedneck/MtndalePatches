@@ -280,14 +280,11 @@ final class ChoiceSheets {
      * and the accent.
      */
     static int[] colors(Activity from) {
-        TypedArray theme = from.obtainStyledAttributes(new int[] {android.R.attr.colorBackground,
-                android.R.attr.textColorPrimary, android.R.attr.textColorSecondary, android.R.attr.colorAccent});
-        int raised = from.getResources().getIdentifier("backgroundElevatedPrimary", "color", from.getPackageName());
-        int surface = raised != 0 ? from.getColor(raised) : theme.getColor(0, Color.WHITE);
-        int text = theme.getColor(1, Color.BLACK);
-        int[] colors = {surface, text, theme.getColor(2, Color.GRAY), theme.getColor(3, text)};
-        theme.recycle();
-        return colors;
+        // From GitHub's own theme choice, as the settings screens are. The app's color resources follow the phone, which
+        // gave a white sheet with white text when GitHub was dark on a light phone.
+        boolean dark = app.mtndalepatches.extension.github.LocalOptions.darkMode(from);
+        return new int[] {dark ? 0xFF1E2025 : 0xFFFFFFFF, dark ? 0xFFF1F1F1 : 0xFF171717,
+                dark ? 0xFFB9B9B9 : 0xFF5B5B5B, 0xFF1F6FEB};
     }
 
     /** Draws the field, buttons and status of a link input again in other colors, as {@link #colors} lists them. */
