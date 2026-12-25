@@ -23,7 +23,7 @@ private val Instruction.reference get() = (this as? ReferenceInstruction)?.refer
 @Suppress("unused")
 val githubHideHomeSections = patch(
     name = "Hide Home Favorites and Shortcuts",
-    description = "Hides Favorites and Shortcuts on Home without removing saved items or changing other Home rows.",
+    description = "Hides Favorites and Shortcuts on Home.",
     default = false,
 ) {
     compatibleWith(GITHUB_ANDROID)

@@ -19,7 +19,7 @@ private object StockIssueTemplate : Fingerprint(
 @Suppress("unused")
 val githubIssueTabs = patch(
     name = "Open GitHub issue forms in app",
-    description = "Opens GitHub-hosted issue forms in a browser tab over GitHub, with the stock chooser as fallback.",
+    description = "Opens issue forms in a browser tab inside GitHub.",
     default = false,
 ) {
     compatibleWith(GITHUB_ANDROID)

@@ -22,7 +22,7 @@ private object RepositoryImage : Fingerprint(
 @Suppress("unused")
 val githubRepositoryImageZoom = patch(
     name = "Zoom repository images",
-    description = "Pinch, drag, or double tap an image in the repository file viewer without leaving the app.",
+    description = "Pinch or double tap to zoom images in repository files.",
     default = false,
 ) {
     compatibleWith(GITHUB_ANDROID)

@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0-dev.1",
+  "version": "1.0.0-dev.2",
   "patches": [
     {
       "name": "Clipboard shortcuts",
-      "description": "Adds shortcuts to SwiftKey's stock clipboard without changing tap or private-field behavior.",
+      "description": "Opens the clipboard from the suggestion bar or by holding the emoji key.",
       "default": true,
       "category": "Clipboard shortcuts",
       "compatiblePackages": [
@@ -38,7 +38,7 @@
     },
     {
       "name": "Dim read notifications",
-      "description": "Adds a native Inbox setting to fade read rows slightly. The switch starts off; unread and selection stay at stock contrast.",
+      "description": "Fades read notifications. Turn it on in GitHub Settings.",
       "default": false,
       "category": "Inbox and notifications",
       "compatiblePackages": [
@@ -58,9 +58,9 @@
               "versionCodes": {
                 "ARM64_V8A": 961
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 32,
-              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+              "description": "ARM64 build 961."
             }
           ]
         }
@@ -69,7 +69,7 @@
     },
     {
       "name": "Fold long code blocks",
-      "description": "Keeps long code blocks compact in rendered Markdown, with an in-place button to show the full source.",
+      "description": "Folds long code blocks, with a button to show all.",
       "default": false,
       "category": "Code and files",
       "compatiblePackages": [
@@ -89,9 +89,9 @@
               "versionCodes": {
                 "ARM64_V8A": 961
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 32,
-              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+              "description": "ARM64 build 961."
             }
           ]
         }
@@ -100,7 +100,7 @@
     },
     {
       "name": "Hide AI extras",
-      "description": "Hides optional Copilot, Bing, Rewards, Image Creator, Camera Remix, and AI sticker surfaces without replacing the prediction engine.",
+      "description": "Hides Copilot, Bing, Rewards, Image Creator, Camera Remix, and AI stickers.",
       "default": true,
       "category": "AI and privacy",
       "compatiblePackages": [
@@ -134,7 +134,7 @@
     },
     {
       "name": "Hide Home Favorites and Shortcuts",
-      "description": "Hides Favorites and Shortcuts on Home without removing saved items or changing other Home rows.",
+      "description": "Hides Favorites and Shortcuts on Home.",
       "default": false,
       "category": "Navigation",
       "compatiblePackages": [
@@ -154,9 +154,9 @@
               "versionCodes": {
                 "ARM64_V8A": 961
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 32,
-              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+              "description": "ARM64 build 961."
             }
           ]
         }
@@ -165,7 +165,7 @@
     },
     {
       "name": "Open GitHub issue forms in app",
-      "description": "Opens GitHub-hosted issue forms in a browser tab over GitHub, with the stock chooser as fallback.",
+      "description": "Opens issue forms in a browser tab inside GitHub.",
       "default": false,
       "category": "Issues and pull requests",
       "compatiblePackages": [
@@ -185,9 +185,9 @@
               "versionCodes": {
                 "ARM64_V8A": 961
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 32,
-              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+              "description": "ARM64 build 961."
             }
           ]
         }
@@ -196,7 +196,7 @@
     },
     {
       "name": "Patch settings",
-      "description": "Adds a SwiftKey settings entry for the MtndalePatches options.",
+      "description": "Adds MtndalePatches to SwiftKey settings.",
       "default": true,
       "category": "Feedback and updates",
       "compatiblePackages": [
@@ -230,7 +230,7 @@
     },
     {
       "name": "Settings import and export",
-      "description": "Back up supported in-app patch settings to a file. Does not copy accounts or stock GitHub app settings.",
+      "description": "Saves and restores patch settings.",
       "default": true,
       "category": "Patch settings",
       "compatiblePackages": [
@@ -250,9 +250,9 @@
               "versionCodes": {
                 "ARM64_V8A": 961
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 32,
-              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+              "description": "ARM64 build 961."
             }
           ]
         }
@@ -261,7 +261,7 @@
     },
     {
       "name": "Zoom repository images",
-      "description": "Pinch, drag, or double tap an image in the repository file viewer without leaving the app.",
+      "description": "Pinch or double tap to zoom images in repository files.",
       "default": false,
       "category": "Appearance",
       "compatiblePackages": [
@@ -281,9 +281,9 @@
               "versionCodes": {
                 "ARM64_V8A": 961
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 32,
-              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+              "description": "ARM64 build 961."
             }
           ]
         }

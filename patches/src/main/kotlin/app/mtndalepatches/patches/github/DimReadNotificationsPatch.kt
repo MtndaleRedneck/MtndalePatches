@@ -33,7 +33,7 @@ private val installedConfig = featureMarker(GITHUB_DIM_CONFIG)
 @Suppress("unused")
 val githubDimReadNotifications = patch(
     name = "Dim read notifications",
-    description = "Adds a native Inbox setting to fade read rows slightly. The switch starts off; unread and selection stay at stock contrast.",
+    description = "Fades read notifications. Turn it on in GitHub Settings.",
     default = false,
 ) {
     compatibleWith(GITHUB_ANDROID)

@@ -94,7 +94,7 @@ private val installedConfig = featureMarker(SWIFTKEY_CLIPBOARD_CONFIG)
 @Suppress("unused")
 val swiftKeyClipboardShortcuts = patch(
     name = "Clipboard shortcuts",
-    description = "Adds shortcuts to SwiftKey's stock clipboard without changing tap or private-field behavior.",
+    description = "Opens the clipboard from the suggestion bar or by holding the emoji key.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)

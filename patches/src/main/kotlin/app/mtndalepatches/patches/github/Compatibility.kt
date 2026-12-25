@@ -13,8 +13,7 @@ internal val GITHUB_ANDROID = Compatibility(
     targets = listOf(AppTarget(
         version = "1.289.1",
         versionCodes = mapOf(SupportedAbi.ARM64_V8A to 961),
-        isExperimental = true,
         minSdk = 32,
-        description = "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified.",
+        description = "ARM64 build 961.",
     )),
 )

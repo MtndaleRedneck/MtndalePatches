@@ -32,7 +32,7 @@ private val codeFoldAssets = rawResourcePatch {
 @Suppress("unused")
 val githubFoldLongCode = patch(
     name = "Fold long code blocks",
-    description = "Keeps long code blocks compact in rendered Markdown, with an in-place button to show the full source.",
+    description = "Folds long code blocks, with a button to show all.",
     default = false,
 ) {
     compatibleWith(GITHUB_ANDROID)

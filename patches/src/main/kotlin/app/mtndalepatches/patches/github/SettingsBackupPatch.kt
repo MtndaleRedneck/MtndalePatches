@@ -44,7 +44,7 @@ private val backupActivity = resourcePatch {
 @Suppress("unused")
 val githubSettingsBackup = patch(
     name = "Settings import and export",
-    description = "Back up supported in-app patch settings to a file. Does not copy accounts or stock GitHub app settings.",
+    description = "Saves and restores patch settings.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -53,6 +53,7 @@ val githubSettingsBackup = patch(
     extendWith("extensions/github.mpe")
     execute {
         val preference = mutableClassDefBy(PREF)
+        check(preference.methods.any { it.name == "z" && it.parameterTypes.singleOrNull()?.toString() == "Ljava/lang/CharSequence;" && it.returnType == "V" })
         val intent = preference.fields.single { it.name == "C" && it.type == INTENT }
         check(AccessFlags.PUBLIC.isSet(intent.accessFlags) && !AccessFlags.STATIC.isSet(intent.accessFlags))
         val preferenceClick = preference.methods.single { it.name == "s" && it.parameterTypes.singleOrNull() == "Landroid/view/View;" }
@@ -86,8 +87,8 @@ val githubSettingsBackup = patch(
             invoke-virtual {v2, v3}, $PREF->x(Ljava/lang/String;)V
             const-string v3, "Import / export settings"
             invoke-virtual {v2, v3}, $PREF->A(Ljava/lang/String;)V
-            const-string v3, "Save or restore supported patch settings"
-            invoke-virtual {v2, v3}, $PREF->z(Ljava/lang/String;)V
+            const-string v3, "Save or restore patch settings"
+            invoke-virtual {v2, v3}, $PREF->z(Ljava/lang/CharSequence;)V
             invoke-static {v0}, $BACKUP->entry($CONTEXT)$INTENT
             move-result-object v3
             iput-object v3, v2, $PREF->C:$INTENT

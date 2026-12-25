@@ -30,6 +30,7 @@ private object ApplicationStart : Fingerprint(definingClass = APP, name = "onCre
 internal val githubInboxSettings = patch {
     extendWith("extensions/github.mpe")
     execute {
+        check(mutableClassDefBy(PREF).methods.any { it.name == "z" && it.parameterTypes.singleOrNull()?.toString() == "Ljava/lang/CharSequence;" && it.returnType == "V" })
         val start = ApplicationStart.method
         val boot = start.implementation!!.instructions
         val superCall = boot[1] as Instruction35c
@@ -65,8 +66,8 @@ internal val githubInboxSettings = patch {
             invoke-virtual {v2, v3}, $PREF->x(Ljava/lang/String;)V
             const-string v3, "Dim read notifications"
             invoke-virtual {v2, v3}, $PREF->A(Ljava/lang/String;)V
-            const-string v3, "Fade read rows slightly. Unread rows and selection controls stay unchanged."
-            invoke-virtual {v2, v3}, $PREF->z(Ljava/lang/String;)V
+            const-string v3, "Fade read notifications."
+            invoke-virtual {v2, v3}, $PREF->z(Ljava/lang/CharSequence;)V
             sget-object v3, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
             iput-object v3, v2, $PREF->K:Ljava/lang/Object;
             invoke-virtual {v2}, $PREF->w()V
