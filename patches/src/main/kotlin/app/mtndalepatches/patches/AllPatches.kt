@@ -60,6 +60,7 @@ import app.fakh.patches.github.showWhitespaceMarksPatch
 import app.fakh.patches.github.smallerNavigationBarPatch
 import app.fakh.patches.github.sortByRecentlyUpdatedPatch
 import app.fakh.patches.github.startPagePatch
+import app.fakh.patches.github.swipeNavigationTabsPatch
 import app.morphe.patcher.patch.patch
 import app.mtndalepatches.patches.common.githubCrashReports
 import app.mtndalepatches.patches.common.swiftKeyCrashReports
@@ -130,7 +131,7 @@ val githubHomeComponents = patch(
 @Suppress("unused")
 val githubNavigationComponents = patch(
     name = "Navigation bar components",
-    description = "Tabs, labels, the glass bar, bar size, and landscape position.",
+    description = "Tabs, swiping between them, labels, the glass bar, bar size, and landscape position.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -141,6 +142,7 @@ val githubNavigationComponents = patch(
         liquidGlassNavigationBarPatch,
         smallerNavigationBarPatch,
         navigationBarRightPatch,
+        swipeNavigationTabsPatch,
     )
 }
 

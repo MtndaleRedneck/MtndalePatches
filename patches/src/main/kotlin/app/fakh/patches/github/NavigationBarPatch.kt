@@ -12,6 +12,7 @@ import app.fakh.patches.github.shared.Constants.GLASS_NAVBAR
 import app.fakh.patches.github.shared.Constants.HIDE_NAV_BAR_LABELS
 import app.fakh.patches.github.shared.Constants.NAV_RIGHT
 import app.fakh.patches.github.shared.Constants.SMALLER_NAVBAR
+import app.fakh.patches.github.shared.Constants.SWIPE_TABS
 import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.morphe.patcher.Fingerprint
@@ -851,4 +852,19 @@ private fun watchActivities() {
         0,
         "invoke-static/range { p1 .. p1 }, $NAVIGATION_BAR->watch(Landroid/content/Context;)V",
     )
+}
+
+/** The tab list, the click of each drawn tab and the activity watcher a swipe needs come from these patches. */
+@Suppress("unused")
+val swipeNavigationTabsPatch = patch(
+    description = "Lets a sideways swipe open the next navigation bar tab. Off until turned on.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GITHUB)
+    dependsOn(githubSettingsPatch, navigationBarTabsPatch, liquidGlassNavigationBarPatch)
+    extendWith("extensions/github.mpe")
+
+    execute {
+        register(SWIPE_TABS)
+    }
 }

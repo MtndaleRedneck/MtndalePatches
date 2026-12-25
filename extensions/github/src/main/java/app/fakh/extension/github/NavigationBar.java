@@ -76,6 +76,8 @@ public final class NavigationBar {
 
     /** The click lambda each tab was last drawn with, by its position in {@link #shownTabs}. */
     private static final java.util.Map<Integer, Object> tabClicks = new java.util.HashMap<>();
+    /** The tab drawn as selected last, with or without the glass look; -1 until the bar is drawn. */
+    private static int currentTab = -1;
     /** Whether a tab was drawn since the last time the pill was placed. */
     private static boolean drawn;
     /** Which of the tabs of the portrait bar is selected. */
@@ -138,10 +140,13 @@ public final class NavigationBar {
      * text. The pill behind the selected tab is drawn by the capsule, which slides it between tabs.
      */
     public static void tab(boolean selected, Object onClick, Object icon, Object modifier, Object onLongClick, String label) {
-        if (slider == null || pillBar == null || onClick == null || !glass()) return;
+        if (onClick == null) return;
         int index = position(onClick);
         if (index < 0) return;
+        // Kept without the glass look too: a swipe between tabs opens them the same way.
         tabClicks.put(index, onClick);
+        if (selected) currentTab = index;
+        if (slider == null || pillBar == null || !glass()) return;
         if (!drawn) pillBar.post(NavigationBar::finishDraw);
         drawn = true;
         if (selected) selectedIndex = index;
@@ -328,6 +333,21 @@ public final class NavigationBar {
         }
     };
 
+    /** The tab {@code step} places from the selected one, or -1 when there is none to open. */
+    static int besideSelected(int step) {
+        int next = currentTab + step;
+        return currentTab < 0 || next < 0 || next >= shownTabs.size() || !tabClicks.containsKey(next) ? -1 : next;
+    }
+
+    static boolean onInbox() {
+        return currentTab >= 0 && currentTab < shownTabs.size()
+                && "menu_inbox".equals(labelName(shownTabs.get(currentTab)));
+    }
+
+    static void openTab(int index) {
+        SLIDE_TABS.open(index);
+    }
+
     /** The color of the background the landscape rail draws behind itself: none while the bar is glass. */
     public static long railBackground(long color) {
         return glass() ? 0L : color;
@@ -379,6 +399,11 @@ public final class NavigationBar {
 
     /** Called when an activity comes to the front: gives its bottom bar the capsule. */
     static void install(Activity activity) {
+        if (activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT) {
+            View tabs = activity.findViewById(activity.getResources().getIdentifier(
+                    "navigation_bar", "id", activity.getPackageName()));
+            if (tabs != null) TabSwipe.install(activity, tabs);
+        }
         boolean glass = glass();
         boolean right = Features.on(NAV_RIGHT);
         boolean small = smaller();
