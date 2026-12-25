@@ -20,19 +20,12 @@ import android.view.ViewGroup;
 
 import java.util.ArrayList;
 
-/**
- * The Liquid Glass look of a {@link GlassCapsule}: what is behind the bar, blurred, inside the capsule (Android 12 and
- * newer), its rim bending that backdrop the way the edge of glass does, and a lens that magnifies it under the pill
- * (both Android 13 and newer). Everything runs on the GPU: the views behind the bar are recorded into a render node,
- * never read back from the screen. A failure turns the part that failed off for this capsule, and the capsule carries
- * on with its plain fill.
- */
+/** What is behind the bar, blurred, inside a {@link GlassCapsule} (Android 12 and newer). */
 final class LiquidGlass {
     /** How far the blur reaches, which is also how far past the capsule the backdrop is recorded. */
     private static final float BLUR_DP = 18;
     /** The backdrop is recorded at a quarter of its size: the blur hides the loss and it costs a sixteenth. */
     private static final float DOWNSAMPLE = 4;
-    /** How much the middle of the lens magnifies, and how much more its rim bends the backdrop. */
 
     private final float density;
     private final Path clip = new Path();

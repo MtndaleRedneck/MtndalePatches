@@ -81,8 +81,6 @@ public final class GlassCapsule extends Drawable {
     private float corner;
     /** How many rings the shadow of a light capsule has, from {@link #setShadowRings}. */
     private int shadowRings = 4;
-    /** Whether the capsule is drawn as bevelled glass, from {@link #setBevel}. */
-    /** How many layers the light band inside a bevelled edge is drawn in, each reaching less far in. */
     /** How far the band reaches in along the long sides and along the short ones, in dp. */
 
     /**
@@ -125,7 +123,7 @@ public final class GlassCapsule extends Drawable {
     }
 
     private int wash(int color) {
-        // Strong enough to stand out from a near-white capsule, and from under the Liquid Glass sheen.
+        // Strong enough to stand out from a near-white capsule.
         return Color.argb(light ? 0x47 : 0x59, Color.red(color), Color.green(color), Color.blue(color));
     }
 
@@ -250,6 +248,13 @@ public final class GlassCapsule extends Drawable {
         }
     }
 
+    /** Whether the phone asks for no see-through surfaces. */
+    private static boolean solid(Context context) {
+        ContentResolver resolver = context.getContentResolver();
+        return Settings.Global.getInt(resolver, "accessibility_reduce_transparency", 0) == 1
+                || Settings.Secure.getInt(resolver, "high_text_contrast_enabled", 0) == 1;
+    }
+
     /** The page color on a light page; on a dark one, lifted toward white so the capsule shows on black. */
     private int surface() {
         if (light) return base;
@@ -269,8 +274,7 @@ public final class GlassCapsule extends Drawable {
     }
 
     /**
-     * Turns the Liquid Glass look on or off: what's behind the bar blurred inside the capsule, its rim bending it and
-     * a lens under the pill where the phone can draw them, and a raised pill everywhere.
+     * Turns the Liquid Glass look on or off: what's behind the bar blurred inside the capsule, where the phone can draw it.
      */
     public void setLiquid(boolean on) {
         if (on == (glass != null)) return;
