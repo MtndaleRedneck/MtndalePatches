@@ -180,12 +180,10 @@ private fun MutableMethod.hideMenuText(): Int {
 
 @Suppress("unused")
 val iconOnlyButtonsPatch = patch(
-    name = "Icon-only floating buttons",
     description = "Shows floating buttons, such as Comment, Re-run, and Commit changes, without their text.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 
@@ -336,13 +334,11 @@ private fun MutableMethod.decideText(upperAt: Int, paddingAt: Int) {
 
 @Suppress("unused")
 val iconOnlyRepositoryButtonsPatch = patch(
-    name = "Icon-only repository buttons",
     description = "Shows the Star and Add to list buttons of a repository without their text, as small as the icon " +
         "buttons beside them.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

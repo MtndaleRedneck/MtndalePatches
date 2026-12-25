@@ -35,12 +35,10 @@ private object RuntimeFeatureFlagFingerprint : Fingerprint(
 
 @Suppress("unused")
 val disableEditorWrappingPatch = patch(
-    name = "Disable line wrapping in the editor",
     description = "Keeps each line on one row while editing a file, and long lines scroll sideways.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, codeOptionsPatch)
     extendWith("extensions/github.mpe")
 

@@ -8,11 +8,9 @@ private val installedBackup = featureMarker(GITHUB_BACKUP_CONFIG)
 
 @Suppress("unused")
 val githubSettingsBackup = patch(
-    name = "Settings import and export",
     description = "Saves and restores patch settings.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
-    category("Patch settings")
     dependsOn(githubPatchSettings, githubScreen("GitHubSettingsBackup", "Import / export settings"), installedBackup)
 }

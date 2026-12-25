@@ -89,12 +89,10 @@ internal val fileMenuPatch = bytecodePatch {
 
 @Suppress("unused")
 val addFileDownloadMenuPatch = patch(
-    name = "Add download menu to every file",
     description = "Adds Download to the menu of an open file, which saves it to your Download folder.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, fileMenuPatch)
 
     execute {
@@ -104,13 +102,11 @@ val addFileDownloadMenuPatch = patch(
 
 @Suppress("unused")
 val addHtmlPreviewMenuPatch = patch(
-    name = "Add Preview menu to HTML files",
     description = "Adds Preview to the menu of an HTML file, which shows the page with the repository's styles and " +
         "images.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, fileMenuPatch)
 
     execute {

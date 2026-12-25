@@ -376,12 +376,10 @@ internal val themeColorsPatch = patch {
 
 @Suppress("unused")
 val materialYouPatch = patch(
-    name = "Material You",
     description = "Uses your wallpaper's colors (Android 12+) in light and dark mode.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Theme")
     dependsOn(themeColorsPatch)
 
     execute { register(MATERIAL_YOU) }
@@ -389,12 +387,10 @@ val materialYouPatch = patch(
 
 @Suppress("unused")
 val pitchBlackPatch = patch(
-    name = "AMOLED black",
     description = "Turns the dark mode backgrounds black (Android 12+).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Theme")
     dependsOn(themeColorsPatch)
 
     execute { register(PITCH_BLACK) }

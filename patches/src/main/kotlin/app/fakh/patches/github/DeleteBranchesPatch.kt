@@ -468,12 +468,10 @@ private fun hookContribute(): MethodReference {
 
 @Suppress("unused")
 val deleteBranchesPatch = patch(
-    name = "Delete branches",
     description = "Adds an edit button to the branch picker that checks branches and deletes them from GitHub.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, deleteBranchesHooks)
 
     execute {

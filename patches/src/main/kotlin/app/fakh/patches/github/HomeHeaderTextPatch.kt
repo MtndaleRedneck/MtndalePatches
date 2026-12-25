@@ -32,12 +32,10 @@ private const val STRING = "Ljava/lang/String;"
 
 @Suppress("unused")
 val homeHeaderTextPatch = patch(
-    name = "Home header text",
     description = "Shows your username or display name in the Home header instead of Home.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

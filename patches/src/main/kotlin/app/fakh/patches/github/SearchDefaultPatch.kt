@@ -36,12 +36,10 @@ private val CATEGORIES = listOf(
 
 @Suppress("unused")
 val searchDefaultPatch = patch(
-    name = "Default search category",
     description = "Lets Enter in search open Repositories, Issues, Pull requests, People, or Organizations instead of Code.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

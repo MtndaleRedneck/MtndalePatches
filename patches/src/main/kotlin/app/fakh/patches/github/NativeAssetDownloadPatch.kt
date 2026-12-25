@@ -106,12 +106,10 @@ internal val apiTokenPatch = bytecodePatch {
 
 @Suppress("unused")
 val downloadAssetsNativelyPatch = patch(
-    name = "Download assets natively",
     description = "Downloads release assets directly with the system download manager instead of opening the browser.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, apiTokenPatch)
     extendWith("extensions/github.mpe")
 

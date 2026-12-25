@@ -62,12 +62,10 @@ private object StockSettingsContext : Fingerprint(
 
 @Suppress("unused")
 val swiftKeyPatchSettings = patch(
-    name = "Patch settings",
     description = "Adds Mtndale Patches to SwiftKey settings.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    category("Feedback and updates")
     dependsOn(settingsActivity)
     extendWith("extensions/swiftkey.mpe")
 

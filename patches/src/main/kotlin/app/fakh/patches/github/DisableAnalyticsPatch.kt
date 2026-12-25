@@ -27,12 +27,10 @@ private class PrivacySwitchFingerprint(key: String) : Fingerprint(
 
 @Suppress("unused")
 val disableAnalyticsPatch = patch(
-    name = "Disable analytics",
     description = "Turns off analytics, telemetry, and crash reporting.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Privacy")
     dependsOn(githubSettingsPatch)
 
     execute {

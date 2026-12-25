@@ -37,12 +37,10 @@ private val telemetryMarker = featureMarker(SWIFTKEY_TELEMETRY_CONFIG)
 
 @Suppress("unused")
 val swiftKeyPasswordToolbar = patch(
-    name = "Toolbar in password fields",
     description = "Adds a switch that shows the toolbar and clipboard in password fields.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    category("Clipboard shortcuts")
     dependsOn(swiftKeyPatchSettings, passwordMarker)
     extendWith("extensions/swiftkey.mpe")
 
@@ -65,12 +63,10 @@ val swiftKeyPasswordToolbar = patch(
 
 @Suppress("unused")
 val swiftKeyTelemetrySwitch = patch(
-    name = "Turn off usage telemetry",
     description = "Adds a switch that stops SwiftKey's usage records and Adjust tracking.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    category("AI and privacy")
     dependsOn(swiftKeyPatchSettings, telemetryMarker)
     extendWith("extensions/swiftkey.mpe")
 

@@ -139,13 +139,11 @@ private val commentToolbarPatch = patch {
 
 @Suppress("unused")
 val addCollapsibleSectionPatch = patch(
-    name = "Add collapsible section",
     description = "Adds a button to the markdown toolbars that puts a collapsible <details> section around the " +
         "selected text.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(commentToolbarPatch)
 
     execute { register(ADD_COLLAPSIBLE_SECTION) }
@@ -153,13 +151,11 @@ val addCollapsibleSectionPatch = patch(
 
 @Suppress("unused")
 val addTablePatch = patch(
-    name = "Add table",
     description = "Adds a button to the markdown toolbars that inserts a markdown table template around the " +
         "selected text.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(commentToolbarPatch)
 
     execute { register(ADD_TABLE) }

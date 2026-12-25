@@ -99,12 +99,10 @@ private fun booleanFieldAfter(cls: ClassDef, label: String): FieldReference {
 
 @Suppress("unused")
 val showFollowsYouPatch = patch(
-    name = "Show if a profile follows you",
     description = "Shows on user profiles when that user follows you.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Profiles")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 
@@ -488,12 +486,10 @@ private fun findHeaderItem(): String {
 
 @Suppress("unused")
 val linkifyLocationPatch = patch(
-    name = "Linkify user location",
     description = "Makes the location on a user profile open in Maps when tapped.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Profiles")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 
@@ -949,12 +945,10 @@ internal val profileExtrasHookPatch = patch {
 
 @Suppress("unused")
 val showJoinDatePatch = patch(
-    name = "Show join date",
     description = "Shows the date a user joined GitHub under their followers on the profile.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Profiles")
     dependsOn(profileExtrasHookPatch)
 
     execute {
@@ -964,12 +958,10 @@ val showJoinDatePatch = patch(
 
 @Suppress("unused")
 val showContributionsPatch = patch(
-    name = "Show contribution graph",
     description = "Shows the contribution graph of a user on the profile, as the website does.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Profiles")
     dependsOn(profileExtrasHookPatch)
 
     execute {
@@ -979,12 +971,10 @@ val showContributionsPatch = patch(
 
 @Suppress("unused")
 val accentContributionsPatch = patch(
-    name = "Graph accent color",
     description = "Draws the contribution graph in the accent color of the app instead of green.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Profiles")
     dependsOn(showContributionsPatch)
 
     execute {
@@ -994,12 +984,10 @@ val accentContributionsPatch = patch(
 
 @Suppress("unused")
 val showForkCountPatch = patch(
-    name = "Show fork count",
     description = "Shows the number of forks next to the stars on the pinned repositories of a profile.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Profiles")
     dependsOn(profileExtrasHookPatch)
 
     execute {
@@ -1009,12 +997,10 @@ val showForkCountPatch = patch(
 
 @Suppress("unused")
 val hideZeroCountsPatch = patch(
-    name = "Hide zero stars and forks",
     description = "Hides the star count and the fork count of a pinned repository when it is 0.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Profiles")
     dependsOn(profileExtrasHookPatch)
 
     execute {

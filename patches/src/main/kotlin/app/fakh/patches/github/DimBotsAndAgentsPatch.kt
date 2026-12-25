@@ -143,13 +143,11 @@ private fun fadeEvents() {
 
 @Suppress("unused")
 val dimBotsAndAgentsPatch = patch(
-    name = "Dim bots and agents",
     description = "Commits, issues, and pull requests by bots and agents such as Copilot are faded in their lists, " +
         "and so are the events they add to timelines.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

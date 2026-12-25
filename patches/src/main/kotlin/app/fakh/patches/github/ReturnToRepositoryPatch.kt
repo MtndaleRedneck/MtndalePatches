@@ -37,12 +37,10 @@ internal object DeepLinkRouteListFingerprint : Fingerprint(
 
 @Suppress("unused")
 val returnToRepositoryPatch = patch(
-    name = "Return to repository from links",
     description = "Opens the repository instead of Home when pressing Back from a deep-linked release, issue, pull request, or other repository tab.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Links and notifications")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

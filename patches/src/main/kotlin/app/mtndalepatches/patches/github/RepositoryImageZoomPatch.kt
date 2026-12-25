@@ -25,12 +25,10 @@ private val installedSwitch = featureMarker(GITHUB_ZOOM_CONFIG)
 
 @Suppress("unused")
 val githubRepositoryImageZoom = patch(
-    name = "Zoom repository images",
     description = "Adds a switch for pinch and double tap zoom on images in repository files.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
-    category("Appearance")
     dependsOn(githubPatchSettings, installedSwitch)
     extendWith("extensions/github.mpe")
     execute {

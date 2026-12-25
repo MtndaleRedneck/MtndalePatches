@@ -475,12 +475,10 @@ internal val branchPickerPatch = bytecodePatch {
 
 @Suppress("unused")
 val pinImportantBranchesPatch = patch(
-    name = "Pin important branches",
     description = "Lists develop, main, master, and staging right after the default branch in the branch picker.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, branchPickerPatch)
 
     execute { register(PIN_IMPORTANT_BRANCHES) }
@@ -488,12 +486,10 @@ val pinImportantBranchesPatch = patch(
 
 @Suppress("unused")
 val pinRecentBranchesPatch = patch(
-    name = "Pin recent branches",
     description = "Lists the most recently pushed branches near the top of the branch picker, with how long ago.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, branchPickerPatch)
 
     execute { register(PIN_RECENT_BRANCHES) }

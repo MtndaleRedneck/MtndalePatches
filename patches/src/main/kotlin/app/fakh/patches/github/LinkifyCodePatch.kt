@@ -30,12 +30,10 @@ private val codeLineViewPatch = patch {
 
 @Suppress("unused")
 val linkifyCodePatch = patch(
-    name = "Linkify code",
     description = "Opens addresses and references such as owner/repo#123 in files, diffs, and code blocks when tapped.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(markdownSettingsPatch, codeLineViewPatch, codeOptionsPatch)
 
     execute {

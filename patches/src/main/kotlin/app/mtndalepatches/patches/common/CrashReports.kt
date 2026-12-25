@@ -20,21 +20,16 @@ private val crashProvider = resourcePatch {
     }
 }
 
-private const val NAME = "Crash reports"
-private const val DESCRIPTION = "Shows the crash details after the app closes unexpectedly."
-
 @Suppress("unused")
-val githubCrashReports = patch(name = NAME, description = DESCRIPTION, default = true) {
+val githubCrashReports = patch(default = true) {
     compatibleWith(GITHUB_ANDROID)
-    category("Feedback and updates")
     dependsOn(crashProvider)
     extendWith("extensions/github.mpe")
 }
 
 @Suppress("unused")
-val swiftKeyCrashReports = patch(name = NAME, description = DESCRIPTION, default = true) {
+val swiftKeyCrashReports = patch(default = true) {
     compatibleWith(SWIFTKEY)
-    category("Feedback and updates")
     dependsOn(crashProvider)
     extendWith("extensions/swiftkey.mpe")
 }

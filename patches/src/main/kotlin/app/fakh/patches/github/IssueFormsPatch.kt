@@ -192,14 +192,12 @@ private val issueFormIconPatch = bytecodePatch {
 
 @Suppress("unused")
 val issueFormsPatch = patch(
-    name = "Open issue forms in the app",
     description = "Opens an issue form (a YAML issue template) as a form in the app, instead of in the browser. " +
         "Dropdowns, inputs, text areas, and checkboxes are drawn the way the web form has them, and the issue is " +
         "created when you submit.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(
         githubSettingsPatch,
         issueFormIconPatch,

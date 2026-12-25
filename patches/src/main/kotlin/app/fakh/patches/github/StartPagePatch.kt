@@ -22,12 +22,10 @@ private object MainActivityCreateFingerprint : Fingerprint(
 
 @Suppress("unused")
 val startPagePatch = patch(
-    name = "Start page",
     description = "Lets you open the app on Issues or Pull requests instead of Home.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

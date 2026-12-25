@@ -103,13 +103,11 @@ internal fun afterLoad(body: String) = """
 
 @Suppress("unused")
 val drawMermaidDiagramsPatch = patch(
-    name = "Draw Mermaid diagrams",
     description = "Draws Mermaid diagrams in place of their code. Tap a diagram to open it full screen and pinch " +
         "to zoom.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(markdownSettingsPatch, viewerPatch)
 
     execute {
@@ -189,13 +187,11 @@ val drawMermaidDiagramsPatch = patch(
 
 @Suppress("unused")
 val openImagesPatch = patch(
-    name = "Open images full screen",
     description = "Opens images in issues, pull requests, comments, and READMEs full screen in the app instead of the " +
         "browser. Pinch to zoom.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(markdownSettingsPatch, viewerPatch)
 
     execute {
@@ -224,12 +220,10 @@ val openImagesPatch = patch(
 
 @Suppress("unused")
 val overrideTabWidthPatch = patch(
-    name = "Override tab width",
     description = "Shows tabs in files, diffs, and code blocks as 2, 4, or 8 spaces wide. The app uses 8.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(markdownSettingsPatch, codeTextPatch, codeOptionsPatch)
 
     val width = intOption(
@@ -268,12 +262,10 @@ val overrideTabWidthPatch = patch(
 
 @Suppress("unused")
 val foldLongCodeBlocksPatch = patch(
-    name = "Fold long code blocks",
     description = "Folds code blocks longer than 25 lines to their first 20, with a button that shows all of them.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(markdownSettingsPatch)
 
     execute {
@@ -336,12 +328,10 @@ val foldLongCodeBlocksPatch = patch(
 
 @Suppress("unused")
 val shortenGitHubLinksPatch = patch(
-    name = "Shorten GitHub links",
     description = "Shows pasted links in comments and READMEs as short references, such as owner/repo#123.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(markdownSettingsPatch)
 
     execute {
@@ -403,12 +393,10 @@ val shortenGitHubLinksPatch = patch(
 
 @Suppress("unused")
 val showMentionAvatarsPatch = patch(
-    name = "Show avatar before each @mention",
     description = "Shows a small avatar before each @mention in comments, descriptions, and READMEs.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(markdownSettingsPatch)
 
     execute {

@@ -93,12 +93,10 @@ private val installedConfig = featureMarker(SWIFTKEY_CLIPBOARD_CONFIG)
 
 @Suppress("unused")
 val swiftKeyClipboardShortcuts = patch(
-    name = "Clipboard shortcuts",
     description = "Opens the clipboard from the suggestion bar or by holding the emoji key.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    category("Clipboard shortcuts")
     dependsOn(dedicatedCandidateClipboardSlot, installedConfig)
     extendWith("extensions/swiftkey.mpe")
 

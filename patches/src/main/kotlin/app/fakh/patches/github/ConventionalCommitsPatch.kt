@@ -664,12 +664,10 @@ private fun labelListsAndPages(title: ClassDef, formatter: String) {
 
 @Suppress("unused")
 val conventionalCommitsPatch = patch(
-    name = "Conventional commits",
     description = "Titles of commits, issues, pull requests, and notifications such as feat(auth): add login show their type as a colored pill.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

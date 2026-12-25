@@ -386,12 +386,10 @@ private fun previewHidden() {
 
 @Suppress("unused")
 val previewHiddenCommentsPatch = patch(
-    name = "Preview hidden comments",
     description = "Shows the start of a hidden comment under the reason it is hidden.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(commentBodyPatch, githubSettingsPatch)
 
     execute {
@@ -402,12 +400,10 @@ val previewHiddenCommentsPatch = patch(
 
 @Suppress("unused")
 val collapseBotAndAgentCommentsPatch = patch(
-    name = "Collapse bot and agent comments",
     description = "Comments by bots and agents such as Copilot start collapsed. Descriptions stay open.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(commentBodyPatch, githubSettingsPatch)
 
     execute {
@@ -417,12 +413,10 @@ val collapseBotAndAgentCommentsPatch = patch(
 
 @Suppress("unused")
 val hideLowQualityCommentsPatch = patch(
-    name = "Hide low-quality comments",
     description = "Hides issue and pull request comments that only say +1, me too, or ask for news.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(commentBodyPatch, githubSettingsPatch)
 
     execute {

@@ -120,12 +120,10 @@ private fun hookSingleFieldParser(type: String, any: MethodReference) {
 
 @Suppress("unused")
 val showTagsOnCommitsPatch = patch(
-    name = "Show tags on commits",
     description = "Displays git tags next to matching commits in commit lists.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

@@ -39,12 +39,10 @@ private val agentSessionButtonViewPatch = patch {
 
 @Suppress("unused")
 val hideAgentSessionButtonPatch = patch(
-    name = "Hide Copilot button",
     description = "Removes the Create new agent session button floating over Home.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, agentSessionButtonViewPatch)
 
     execute {

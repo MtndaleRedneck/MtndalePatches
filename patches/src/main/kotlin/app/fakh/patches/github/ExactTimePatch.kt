@@ -30,12 +30,10 @@ private object RelativeTimeFingerprint : Fingerprint(
 
 @Suppress("unused")
 val showExactTimePatch = patch(
-    name = "Show exact time",
     description = "Shows dates and times instead of ages such as 20d, in lists, issues, pull requests, and comments.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

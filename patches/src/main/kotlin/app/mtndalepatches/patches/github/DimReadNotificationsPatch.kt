@@ -32,12 +32,10 @@ private val installedConfig = featureMarker(GITHUB_DIM_CONFIG)
 
 @Suppress("unused")
 val githubDimReadNotifications = patch(
-    name = "Dim read notifications",
     description = "Fades read notifications. Turn it on in GitHub Settings, under Mtndale Patches.",
     default = false,
 ) {
     compatibleWith(GITHUB_ANDROID)
-    category("Inbox and notifications")
     dependsOn(githubPatchSettings, installedConfig)
     execute {
         val row = InboxRow.method

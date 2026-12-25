@@ -68,12 +68,10 @@ private fun MutableClass.addMethod(
 
 @Suppress("unused")
 val releaseSwipePatch = patch(
-    name = "Swipe between releases",
     description = "Lets a swipe on a release open the next or previous release of the list it was opened from.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(apiTokenPatch, githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

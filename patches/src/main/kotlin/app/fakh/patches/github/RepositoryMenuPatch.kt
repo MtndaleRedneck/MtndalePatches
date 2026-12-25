@@ -37,12 +37,10 @@ private fun makeRow(type: String, kind: String) {
 
 @Suppress("unused")
 val repositoryMenuPatch = patch(
-    name = "Repository menu",
     description = "Chooses which items the repository screen shows, such as Issues, Actions, or Releases.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
 
     execute {

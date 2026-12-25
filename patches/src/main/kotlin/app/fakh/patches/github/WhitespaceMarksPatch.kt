@@ -128,12 +128,10 @@ private fun keepSignColumns(converter: MethodReference) {
 
 @Suppress("unused")
 val showWhitespaceMarksPatch = patch(
-    name = "Show whitespace marks",
     description = "Shows spaces as dim dots and tabs as dim » marks in files and diffs. Copied lines stay as they are.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, codeTextPatch, codeOptionsPatch)
 
     execute {

@@ -49,13 +49,11 @@ private object SortFilterInitFingerprint : Fingerprint(
 
 @Suppress("unused")
 val sortByRecentlyUpdatedPatch = patch(
-    name = "Sort by Recently updated first",
     description = "Sorts issue and pull request lists by Recently updated instead of Newest. Another sort you pick " +
         "lasts until you leave the list.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

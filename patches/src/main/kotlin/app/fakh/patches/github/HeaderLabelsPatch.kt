@@ -273,12 +273,10 @@ private fun addLabelsRow(
 
 @Suppress("unused")
 val showLabelsInHeaderPatch = patch(
-    name = "Show labels in the header",
     description = "Shows the labels of an issue or pull request under its title, in a row you can swipe sideways.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

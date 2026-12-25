@@ -330,12 +330,10 @@ private fun barCall(): Pair<MutableMethod, RangeCall> {
 
 @Suppress("unused")
 val navigationBarTabsPatch = patch(
-    name = "Navigation bar tabs",
     description = "Lets you choose and sort the navigation bar tabs, and adds Repositories and Stars tabs.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 
@@ -394,12 +392,10 @@ val navigationBarTabsPatch = patch(
 
 @Suppress("unused")
 val hideNavigationBarLabelsPatch = patch(
-    name = "Hide navigation bar labels",
     description = "Hides the text under the icons of the navigation bar.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 
@@ -431,13 +427,11 @@ private val sharedNavLabelHooksPatch = patch {
 
 @Suppress("unused")
 val liquidGlassNavigationBarPatch = patch(
-    name = "Liquid Glass navigation bar",
     description = "Draws the navigation bar as a floating, translucent capsule with a sliding selection pill. Slide a " +
         "finger along it to switch tabs. Can blur what's behind it.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Theme")
     dependsOn(githubSettingsPatch, sharedNavLabelHooksPatch)
     extendWith("extensions/github.mpe")
 
@@ -578,12 +572,10 @@ val liquidGlassNavigationBarPatch = patch(
 
 @Suppress("unused")
 val smallerNavigationBarPatch = patch(
-    name = "Smaller navigation bar",
     description = "Shrinks the navigation bar height, icon-to-label spacing, and label text size.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, sharedNavLabelHooksPatch)
     extendWith("extensions/github.mpe")
 
@@ -594,12 +586,10 @@ val smallerNavigationBarPatch = patch(
 
 @Suppress("unused")
 val navigationBarRightPatch = patch(
-    name = "Landscape navigation bar position",
     description = "Lets you put the navigation bar on the left or right edge in landscape.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

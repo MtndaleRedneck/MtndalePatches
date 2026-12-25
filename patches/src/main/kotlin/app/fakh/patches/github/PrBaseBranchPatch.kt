@@ -49,12 +49,10 @@ private const val BASE_FIELDS = "fakhPrId: id fakhPrBranch: baseRef { name repos
 
 @Suppress("unused")
 val showBaseBranchPatch = patch(
-    name = "Show base branch in pull requests",
     description = "Shows the base branch in pull request lists when it is not the default branch.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

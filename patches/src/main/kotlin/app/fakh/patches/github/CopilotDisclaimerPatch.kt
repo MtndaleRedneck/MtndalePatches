@@ -27,12 +27,10 @@ private val copilotDisclaimerViewPatch = patch {
 
 @Suppress("unused")
 val hideCopilotDisclaimerPatch = patch(
-    name = "Hide Copilot disclaimer",
     description = "Removes the line under Copilot's comments that says it is powered by AI and can make mistakes.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, copilotDisclaimerViewPatch)
 
     execute {

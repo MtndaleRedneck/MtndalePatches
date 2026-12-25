@@ -328,12 +328,10 @@ private fun addCountChip(method: MutableMethod, assetType: String, itemType: Str
 
 @Suppress("unused")
 val showAssetDownloadCountPatch = patch(
-    name = "Show download count for assets",
     description = "Shows how many times each file of a release was downloaded, next to its size.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

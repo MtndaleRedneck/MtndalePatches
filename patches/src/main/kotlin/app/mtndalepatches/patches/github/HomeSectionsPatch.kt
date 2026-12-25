@@ -38,12 +38,10 @@ private val installedSwitch = featureMarker(GITHUB_HOME_CONFIG)
 // The name stays as released so Morphe Manager keeps the saved choice.
 @Suppress("unused")
 val githubHideHomeSections = patch(
-    name = "Hide Home Favorites and Shortcuts",
     description = "Adds Home page layout: reorder and hide Home sections, and leave out empty ones.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
-    category("Navigation")
     dependsOn(githubPatchSettings, installedSwitch)
     execute {
         val method = HomeRows.method

@@ -184,12 +184,10 @@ private fun MethodReference.isIconRow(composer: String) =
 
 @Suppress("unused")
 val showRepositoryAgePatch = patch(
-    name = "Show repository age",
     description = "Shows when a repository was created, under its stars and forks.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

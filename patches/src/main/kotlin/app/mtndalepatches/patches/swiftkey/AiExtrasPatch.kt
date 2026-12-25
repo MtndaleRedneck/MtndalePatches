@@ -80,12 +80,10 @@ private val installedConfig = featureMarker(SWIFTKEY_AI_CONFIG)
 
 @Suppress("unused")
 val swiftKeyHideAiExtras = patch(
-    name = "Hide AI extras",
     description = "Hides Copilot, Bing, Rewards, Image Creator, Camera Remix, and AI stickers.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    category("AI and privacy")
     dependsOn(swiftKeyGalleryVisibility, installedConfig)
     extendWith("extensions/swiftkey.mpe")
 

@@ -16,12 +16,10 @@ private const val REPOSITORY_BACK_STACK = "Lapp/fakh/extension/github/Repository
 
 @Suppress("unused")
 val openPullRequestFromReviewPatch = patch(
-    name = "Open pull request from review links",
     description = "Opens the pull request instead of a screen with only the review when a review notification or link is opened.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Links and notifications")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/github.mpe")
 

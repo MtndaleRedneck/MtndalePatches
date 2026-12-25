@@ -32,12 +32,10 @@ private const val STRING = "Ljava/lang/String;"
 
 @Suppress("unused")
 val hideDiffSignsPatch = patch(
-    name = "Hide + and - diff signs",
     description = "Hides the + and - signs on diff lines since additions and deletions are already color coded.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
     dependsOn(githubSettingsPatch, codeOptionsPatch)
     extendWith("extensions/github.mpe")
 
