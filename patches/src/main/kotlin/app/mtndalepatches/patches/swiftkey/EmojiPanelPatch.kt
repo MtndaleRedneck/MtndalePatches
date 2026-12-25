@@ -16,6 +16,16 @@ private const val SWITCHES = "$SWIFTKEY_RUNTIME/Switches;"
 /** The row of tabs above the panel (SwiftKey calls it the Hub): emoji, GIF, stickers, camera. */
 private object HubRow : Fingerprint(definingClass = "Lvd0/g;", name = "<init>")
 
+/**
+ * The tab a request asks for, by its toolbar item id. The toolbar's Rich media button asks for the last tab used,
+ * or stickers, and the row above the panel highlights whatever id is asked for here.
+ */
+private object AskedTab : Fingerprint(
+    definingClass = "Lbb0/p0;",
+    name = "<init>",
+    parameters = listOf("I", "I", "Ljava/lang/String;", "Ljava/lang/String;"),
+)
+
 /** Picks the buttons the toolbar and its menu show. */
 private object ToolbarItems : Fingerprint(definingClass = "Lzd0/d1;", name = "o", parameters = listOf("Z"))
 
@@ -76,6 +86,14 @@ val swiftKeyEmojiPanel = patch(
             "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z")
         val allowed = (toolbarCode[extra] as Instruction35c).registerC
         toolbar.addInstructions(extra + 1, "invoke-static {v$allowed}, $SWITCHES->toolbarItems(Ljava/util/List;)V")
+
+        AskedTab.method.addInstructions(
+            0,
+            """
+                invoke-static/range {p1 .. p1}, $SWITCHES->visibleFeature(I)I
+                move-result p1
+            """.trimIndent(),
+        )
 
         PanelRequest.method.addInstructions(
             0,

@@ -30,16 +30,23 @@ public final class Switches {
                 || "CAMERA".equals(name) && on(PatchPreferences.HIDE_CAMERA);
     }
 
+    /** 28 is the sticker gallery, 41 sticker creation and 42 the camera. */
+    private static boolean featureHidden(int id) {
+        return (id == 28 || id == 41) && on(PatchPreferences.HIDE_STICKERS)
+                || id == 42 && on(PatchPreferences.HIDE_CAMERA);
+    }
+
+    /** The tab to ask for: the given one, or emoji (3) when the given one is switched off. */
+    public static int visibleFeature(int id) {
+        return featureHidden(id) ? 3 : id;
+    }
+
     /** The row above the panel without the switched-off tabs. Its ids are SwiftKey's toolbar item ids. */
     public static List<Object> hubItems(List<?> items, int selected) {
-        boolean stickers = on(PatchPreferences.HIDE_STICKERS);
-        boolean camera = on(PatchPreferences.HIDE_CAMERA);
         List<Object> shown = new ArrayList<>(items.size());
         for (Object item : items) {
             int id = ((Number) item).intValue();
-            // 28 is the sticker gallery, 41 sticker creation and 42 the camera.
-            boolean hidden = stickers && (id == 28 || id == 41) || camera && id == 42;
-            if (!hidden || id == selected) shown.add(item);
+            if (!featureHidden(id) || id == selected) shown.add(item);
         }
         return shown;
     }
