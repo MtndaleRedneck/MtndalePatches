@@ -83,7 +83,7 @@ public abstract class PatchSettingsBase extends Activity {
     }
 
     private void rememberScroll() {
-        if (scroll != null) SCROLLED.put(title(), scroll.getScrollY());
+        if (scroll != null && scroll.isLaidOut()) SCROLLED.put(title(), scroll.getScrollY());
     }
 
     @Override protected void onStop() {
