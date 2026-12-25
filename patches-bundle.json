@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-25T19:23:18",
-  "description": "MtndalePatches 1.0-dev.6\nDecember 25, 2026\n\nFixed:\n- GitHub: settings files exported by dev.5 import again, and the old Favorites and Shortcuts choice carries over.\n\nAdded:\n- GitHub: Home page layout, to reorder and hide Home sections. Empty sections take no space.\n- GitHub: haptic feedback on taps, under Appearance. Off by default.\n- A blue dot marks new settings until you see them.\n\nChanged:\n- GitHub: changed how a second tap on the Profile tab is handled, aimed at the jump back to Home.\n- Both apps: Mtndale switches are GitHub blue, and arrows are plain chevrons without circles.\n- One Mtndale Patches patch per app in Morphe Manager. Each feature has its own switch inside the app. The old patch names show once as no longer offered.\n- Import / export settings is at the top of the Mtndale Patches screen.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.6/patches-1.0.0-dev.6.mpp",
+  "created_at": "2026-12-25T20:05:40",
+  "description": "MtndalePatches 1.0-dev.7\nDecember 25, 2026\n\nFixed:\n- GitHub: picker sheets are readable in dark mode.\n- GitHub: the Profile picture sits on the Profile icon on both the small and the glass navigation bar.\n- GitHub: with five tabs, the Repositories tab reads Repos so it fits.\n- GitHub: the Home header reads Home unless you pick your username or name, and the edit button no longer covers it.\n- Both apps: backing out of a settings page returns to the same spot.\n\nChanged:\n- One patch per area in Morphe Manager, as RVX lists them. Every feature keeps its own switch inside the app.\n- When you repatch, check that all 15 GitHub and 4 SwiftKey patches are ticked.\n- GitHub: the glass navigation bar is a flat, see-through capsule with a soft pill.\n- GitHub: with Dim read notifications on, unread titles are bold and read notifications are grayer.\n\nAdded:\n- GitHub: Edit Home layout, under Home Tab.\n- GitHub: search in the Mtndale Patches settings.\n- GitHub: a Fonts page for the app font and code font.\n- GitHub: after a change that needs a restart, a note appears at the bottom, and Restart GitHub is asked once when you leave settings.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.7/patches-1.0.0-dev.7.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.6"
+  "version": "1.0.0-dev.7"
 }
