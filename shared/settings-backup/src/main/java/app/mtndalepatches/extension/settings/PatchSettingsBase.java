@@ -21,6 +21,14 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.Locale;
+import java.util.List;
+import java.util.ArrayList;
+import android.widget.EditText;
+import android.view.inputmethod.EditorInfo;
+import android.view.WindowManager;
+import android.text.TextWatcher;
+import android.text.Editable;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,6 +41,9 @@ public abstract class PatchSettingsBase extends Activity {
     private int surface, ink, secondary, accent, line;
     protected LinearLayout content;
     private ScrollView scroll;
+    /** Set while the search collects every setting: rows are listed here, under the folder being read. */
+    private List<String[]> found;
+    private String foundFolder, foundPath;
     /** Where each open screen was scrolled to, so a screen that is built again comes back to the same spot. */
     private static final Map<String, Integer> SCROLLED = new HashMap<>();
     private TextView updateStatus;
@@ -126,7 +137,7 @@ public abstract class PatchSettingsBase extends Activity {
         content = column(); content.setPadding(dp(16), dp(8), dp(16), dp(20)); scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         SystemBarInsets.apply(root);
-        if (header()) showSettings(); else featureSections();
+        if (searching()) showSearch(); else if (header()) showSettings(); else featureSections();
         Integer spot = SCROLLED.get(title());
         if (spot != null) {
             ScrollView built = scroll;
@@ -140,12 +151,24 @@ public abstract class PatchSettingsBase extends Activity {
     }
 
     protected String title() { return TITLE; }
+    /** Null when the screen has no search. Opened, it shows the search screen. */
+    protected Intent searchIntent() { return null; }
+    protected boolean searching() { return false; }
+    /** Opens the folder a search result lives in. */
+    protected void openFolder(String folder) {}
+    /** The folder whose rows {@link #featureSections} lists while the search reads them, else null. */
+    protected final String reading() { return found == null ? null : foundFolder; }
     /** False for a screen that lists switches only. */
     protected boolean header() { return true; }
     protected boolean blackBackground() { return false; }
     protected void redraw() { render(); }
 
     private void showSettings() {
+        if (searchIntent() != null) {
+            TextView hint = label("Search settings", 15, secondary, false);
+            searchPill(hint);
+            action(hint, v -> startActivity(searchIntent()), pill());
+        }
         LinearLayout updates = settingsCard(true, 8);
         TextView versions = label(appName() + " v" + installedAppVersion() + " - Patch v" + ReleaseCheck.VERSION, 14, ink, true);
         versions.setPadding(0, dp(3), 0, dp(6));
@@ -188,6 +211,91 @@ public abstract class PatchSettingsBase extends Activity {
                     CrashReporter.enabled(this), on -> CrashReporter.setEnabled(this, on));
         }
         showUpdateNotice();
+    }
+
+    private GradientDrawable pill() {
+        GradientDrawable fill = solid(dark ? 0xFF1E2025 : 0xFFF3F4F6, 22);
+        fill.setStroke(dp(1), dark ? 0xFF393B42 : 0xFFE1E3E8);
+        return fill;
+    }
+
+    private void searchPill(TextView field) {
+        field.setCompoundDrawablesRelativeWithIntrinsicBounds(android.R.drawable.ic_menu_search, 0, 0, 0);
+        field.setCompoundDrawableTintList(ColorStateList.valueOf(secondary));
+        field.setCompoundDrawablePadding(dp(8));
+        field.setPadding(dp(10), 0, dp(14), 0);
+        field.setBackground(pill());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(44));
+        p.bottomMargin = dp(12);
+        content.addView(field, p);
+    }
+
+    private void showSearch() {
+        List<String[]> all = readSettings();
+        LinearLayout line = new LinearLayout(this);
+        LinearLayout page = content;
+        EditText input = new EditText(this);
+        input.setHint("Search settings");
+        input.setSingleLine(true);
+        input.setTextSize(15);
+        input.setTextColor(ink);
+        input.setHintTextColor(secondary);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        // Kept when the screen is built again, such as on the way back from a result.
+        input.setText(getIntent().getStringExtra("query"));
+        input.setSelection(input.length());
+        searchPill(input);
+        LinearLayout results = column();
+        page.addView(results);
+        Runnable list = () -> {
+            String query = input.getText().toString().trim().toLowerCase(Locale.ROOT);
+            results.removeAllViews();
+            if (query.isEmpty()) return;
+            for (String[] item : all) {
+                if (!(item[0] + " " + item[1]).toLowerCase(Locale.ROOT).contains(query)) continue;
+                LinearLayout row = externalRow(item[0], item[3], ink);
+                row.setMinimumHeight(dp(62));
+                row.setPadding(dp(8), 0, 0, 0);
+                action(row, v -> openFolder(item[2]), null);
+                results.addView(row);
+            }
+            if (results.getChildCount() == 0) {
+                TextView none = label("No results for \"" + input.getText().toString().trim() + "\"", 15, secondary, false);
+                none.setGravity(Gravity.CENTER);
+                none.setPadding(0, dp(48), 0, 0);
+                results.addView(none, new LinearLayout.LayoutParams(-1, -2));
+            }
+        };
+        input.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable text) {
+                getIntent().putExtra("query", text.toString());
+                list.run();
+            }
+        });
+        list.run();
+        input.requestFocus();
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+
+    /** Every setting as {title, note, folder, where it is}, read by building each folder's rows off screen. */
+    private List<String[]> readSettings() {
+        LinearLayout page = content;
+        found = new ArrayList<>();
+        foundFolder = null;
+        foundPath = "";
+        content = column();
+        featureSections();
+        List<String[]> all = found;
+        found = null;
+        content = page;
+        return all;
+    }
+
+    private void list(String title, String note) {
+        if (found != null && foundFolder != null) found.add(new String[]{title, note, foundFolder, foundPath});
     }
 
     private void showUpdateNotice() {
@@ -254,6 +362,7 @@ public abstract class PatchSettingsBase extends Activity {
     protected void section(String text) { TextView heading = label(text, 12, accent, true); heading.setPadding(dp(8), dp(12), 0, dp(5)); content.addView(heading); }
     protected void divider() { View divider = new View(this); divider.setBackgroundColor(line); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(1)); p.setMargins(dp(8), dp(12), dp(8), dp(8)); content.addView(divider, p); }
     protected void toggle(String title, String subtitle, String key, boolean fallback) {
+        list(title, subtitle);
         LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setMinimumHeight(dp(62));
         LinearLayout text = column(); text.addView(settingLabel(title)); text.addView(label(subtitle, 12, secondary, false));
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
@@ -270,6 +379,7 @@ public abstract class PatchSettingsBase extends Activity {
     }
     protected interface Change { void set(boolean on); }
     protected void toggle(String title, String subtitle, boolean checked, Change change) {
+        list(title, subtitle);
         LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setMinimumHeight(dp(62));
         LinearLayout text = column(); text.addView(settingLabel(title));
         if (!subtitle.isEmpty()) text.addView(label(subtitle, 12, secondary, false));
@@ -281,9 +391,12 @@ public abstract class PatchSettingsBase extends Activity {
     }
     protected void choiceRow(String title, String subtitle, Runnable open) {
         if (subtitle.isEmpty()) {
-            folderRow(title, open);
+            // With no note this is a choice, not a folder to read.
+            list(title, "");
+            row(title, open);
             return;
         }
+        list(title, "");
         LinearLayout row = externalRow(title, subtitle.isEmpty() ? null : subtitle, ink);
         row.setMinimumHeight(dp(62));
         action(row, v -> open.run(), null);
@@ -291,6 +404,19 @@ public abstract class PatchSettingsBase extends Activity {
     }
     /** A row that opens a screen of switches. */
     protected void folderRow(String title, Runnable open) {
+        if (found != null) {
+            String folder = foundFolder, path = foundPath;
+            foundFolder = title;
+            foundPath = path.isEmpty() ? title : path + " > " + title;
+            featureSections();
+            foundFolder = folder;
+            foundPath = path;
+            return;
+        }
+        row(title, open);
+    }
+
+    private void row(String title, Runnable open) {
         LinearLayout row = externalRow(title, null, ink);
         TextView name = (TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0);
         name.setTextSize(16);

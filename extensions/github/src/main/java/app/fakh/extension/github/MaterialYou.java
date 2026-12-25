@@ -578,6 +578,10 @@ public final class MaterialYou {
      * screen, until the app restarts.
      */
     static void showRestartBar(Activity activity) {
+        if (activity instanceof app.mtndalepatches.extension.settings.PatchSettingsBase) {
+            app.mtndalepatches.extension.github.RestartPrompt.show(activity);
+            return;
+        }
         restartPending = true;
         watchActivities(activity);
         keepRestartBar(activity);

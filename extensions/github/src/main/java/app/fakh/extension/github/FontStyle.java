@@ -59,21 +59,30 @@ public final class FontStyle {
         String key = code ? CODE_KEY : KEY;
         String value = Features.text(key, DEFAULT);
         int now = MONO.equals(value) ? 1 : CUSTOM.equals(value) ? 2 : 0;
-        new android.app.AlertDialog.Builder(activity)
-                .setTitle(code ? "Code font (monospace)" : "App font")
-                .setSingleChoiceItems(new String[]{"App default", "System monospace", "Choose a font file..."}, now,
-                        (dialog, which) -> {
-                            dialog.dismiss();
-                            if (which == 2) {
-                                pickingCode = code;
-                                pick(activity, done);
-                                return;
-                            }
-                            Features.setText(key, which == 1 ? MONO : DEFAULT);
-                            done.run();
-                        })
-                .setNegativeButton("Cancel", null)
-                .show();
+        int[] colors = ChoiceSheets.colors(activity);
+        boolean[] changed = {false};
+        app.fakh.extension.shared.TabSheet[] sheet = new app.fakh.extension.shared.TabSheet[1];
+        android.view.View rows = app.fakh.extension.shared.TabSheet.radioRows(activity,
+                new String[]{"App default", "System monospace", "Choose a font file..."}, now,
+                colors[1], colors[3], colors[2], which -> {
+                    if (which == 2) {
+                        if (sheet[0] != null) sheet[0].close();
+                        pickingCode = code;
+                        pick(activity, done);
+                        return;
+                    }
+                    if (which != now) {
+                        Features.setText(key, which == 1 ? MONO : DEFAULT);
+                        changed[0] = true;
+                    }
+                    if (sheet[0] != null) sheet[0].close();
+                });
+        sheet[0] = app.fakh.extension.shared.TabSheet.show(activity, activity.findViewById(android.R.id.content),
+                code ? "Code font (monospace)" : "App font", null, colors[0], colors[1], colors[2], rows,
+                // The screen redraws, so only once the sheet is gone.
+                () -> {
+                    if (changed[0]) done.run();
+                });
     }
 
     private static boolean pickingCode;

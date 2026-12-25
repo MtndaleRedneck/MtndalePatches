@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.widget.Toast;
 import app.fakh.extension.github.FontStyle;
 import app.fakh.extension.github.MaterialYou;
 import app.fakh.extension.shared.Features;
@@ -51,8 +50,13 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     @Override protected SharedPreferences preferences() { return LocalOptions.store(this); }
     @Override protected boolean darkMode() { return LocalOptions.darkMode(this); }
     @Override protected boolean blackBackground() { return Features.on(AMOLED); }
-    private String folder() { return getIntent().getStringExtra(FOLDER); }
-    @Override protected String title() { return folder() == null ? TITLE : folder(); }
+    private String folder() {
+        return reading() != null || searching() ? reading() : getIntent().getStringExtra(FOLDER);
+    }
+    @Override protected boolean searching() { return getIntent().getBooleanExtra("search", false); }
+    @Override protected Intent searchIntent() { return entry(this).putExtra("search", true); }
+    @Override protected void openFolder(String folder) { open(folder); }
+    @Override protected String title() { return searching() ? "Search" : folder() == null ? TITLE : folder(); }
     @Override protected boolean header() { return folder() == null; }
     private void open(String folder) { startActivity(entry(this).putExtra(FOLDER, folder)); }
     private void folder(String name) { folderRow(name, () -> open(name)); }
@@ -176,13 +180,13 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     }
 
     private void restartNote() {
-        Toast.makeText(this, "Restart GitHub to apply.", Toast.LENGTH_SHORT).show();
+        RestartPrompt.show(this);
     }
 
     @Override protected void onResume() {
         super.onResume();
         // A font file picked from the system picker is saved after this screen was drawn.
         // Redrawing would drop an open choice sheet without its close, leaving its Back callback registered.
-        if (content != null && findViewById(android.R.id.content).findViewWithTag(TabSheet.class.getName()) == null) redraw();
+        if (content != null && !searching() && findViewById(android.R.id.content).findViewWithTag(TabSheet.class.getName()) == null) redraw();
     }
 }
