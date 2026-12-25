@@ -90,7 +90,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
                 if (LocalOptions.homeLayout()) choiceRow("Edit Home layout", "", () -> HomeLayout.editFromSettings(this));
                 break;
             case APPEARANCE:
-                toggle("Haptic feedback", "Vibrate lightly on taps.", LocalOptions.HAPTICS, false);
+                if (PatchFeatures.installed(this, PatchFeatures.GITHUB_HAPTICS)) toggle("Haptic feedback", "Vibrate lightly on taps.", LocalOptions.HAPTICS, false);
                 if (Features.has(AMOLED)) feature(AMOLED, "AMOLED black", "Black backgrounds in dark mode.");
                 if (Features.has(APP_FONT)) folderRow(FONTS, "App font and code font", () -> open(FONTS));
                 if (Features.has(FULL_IMAGES)) feature(FULL_IMAGES, "Full-screen images", "Open images in READMEs, issues, and PRs in the app.");
@@ -120,7 +120,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
             case ISSUES:
                 if (Features.has(FORMS)) feature(FORMS, "Issue forms in the app", "Fill in issue forms without the browser.");
                 if (Features.has(FILE_DOWNLOADS)) feature(FILE_DOWNLOADS, "Download files", "Save any file to Downloads.");
-                if (Features.has(ASSET_DOWNLOADS)) feature(ASSET_DOWNLOADS, "Download release files", "Save them with Android downloads.");
+                if (Features.has(ASSET_DOWNLOADS)) feature(ASSET_DOWNLOADS, "Download release files", "Save them with Android's download manager.");
                 break;
             case INBOX:
                 toggle("Dim read notifications", "Bold unread, gray read.", LocalOptions.DIM_READ, false);

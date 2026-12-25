@@ -12,6 +12,7 @@ public final class PatchFeatures {
     public static final String SWIFTKEY_TELEMETRY = "app.mtndalepatches.enabled.swiftkey.telemetry";
     public static final String GITHUB_HOME = "app.mtndalepatches.enabled.github.home";
     public static final String GITHUB_ZOOM = "app.mtndalepatches.enabled.github.zoom";
+    public static final String GITHUB_HAPTICS = "app.mtndalepatches.enabled.github.haptics";
     public static final String GITHUB_DIM = "app.mtndalepatches.enabled.github.dim";
     public static final String GITHUB_BACKUP = "app.mtndalepatches.enabled.github.backup";
     private PatchFeatures() {}

@@ -4,6 +4,10 @@ Added:
 - SwiftKey: a clipboard icon at the top of the emoji panel, with a switch under Clipboard shortcuts. On by default.
 - GitHub: Swipe between tabs, under Navigation bar. Off by default.
 
+Fixed:
+- GitHub: the Haptic feedback switch only shows when the Haptic feedback patch is included.
+- GitHub: the glass bar finds a text field at the bottom of a screen even when the first search runs out of time.
+
 ## 1.0.0-dev.9 (2026-12-25)
 
 Added:

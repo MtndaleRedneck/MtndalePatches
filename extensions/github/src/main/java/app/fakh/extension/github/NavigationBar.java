@@ -548,6 +548,8 @@ public final class NavigationBar {
     private static final int HIGH_ID = 0x46616b6e;
     /** The highest semantics id looked at in one scan; Compose numbers its nodes from 1 as they are created. */
     private static final int SCAN_IDS = 300000;
+    /** Tag of the id a scan that ran out of time goes on from. */
+    private static final int RESUME = 0x46616b70;
 
     /**
      * Whether a Compose screen has a text field in the lower part of the host. The accessibility tree is the only
@@ -588,14 +590,19 @@ public final class NavigationBar {
             Integer low = (Integer) screen.getTag(LOW_ID);
             Integer high = (Integer) screen.getTag(HIGH_ID);
             // The first scan reads every id; the next ones the range the screen was found in, and a little past it.
-            int from = low == null ? 1 : low;
-            int to = high == null ? SCAN_IDS : Math.min(SCAN_IDS, high + 5000);
+            Integer resume = (Integer) screen.getTag(RESUME);
+            int from = resume != null ? resume : low == null ? 1 : low;
+            int to = resume != null || high == null ? SCAN_IDS : Math.min(SCAN_IDS, high + 5000);
+            Integer stopped = null;
             int first = Integer.MAX_VALUE;
             int last = 0;
             // A time limit keeps a long id range from stalling the screen.
             long deadline = android.os.SystemClock.uptimeMillis() + 48;
             for (int id = from; id <= to && !found; id++) {
-                if ((id & 1023) == 0 && android.os.SystemClock.uptimeMillis() > deadline) break;
+                if ((id & 1023) == 0 && android.os.SystemClock.uptimeMillis() > deadline) {
+                    stopped = id;
+                    break;
+                }
                 android.view.accessibility.AccessibilityNodeInfo node = provider.createAccessibilityNodeInfo(id);
                 if (node == null) continue;
                 nodes++;
@@ -605,9 +612,12 @@ public final class NavigationBar {
                 found = node.isEditable() && bounds.centerY() > bottomTop;
             }
             if (nodes > 0) {
-                screen.setTag(LOW_ID, first);
+                screen.setTag(LOW_ID, low == null ? first : Math.min(low, first));
                 screen.setTag(HIGH_ID, high == null ? last : Math.max(high, last));
             }
+            screen.setTag(RESUME, stopped);
+            // A scan cut short goes on in a later pass, so the range is not narrowed to the part already read.
+            if (stopped != null && !found) screen.postDelayed(screen::requestLayout, 1100);
         }
         screen.setTag(SCANNED, now);
         screen.setTag(HAS_INPUT, found);

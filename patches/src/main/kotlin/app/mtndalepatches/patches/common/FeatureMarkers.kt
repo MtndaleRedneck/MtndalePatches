@@ -12,6 +12,8 @@ internal const val GITHUB_HOME_CONFIG = "app.mtndalepatches.enabled.github.home"
 internal const val GITHUB_ZOOM_CONFIG = "app.mtndalepatches.enabled.github.zoom"
 internal const val GITHUB_DIM_CONFIG = "app.mtndalepatches.enabled.github.dim"
 
+internal const val GITHUB_HAPTICS_CONFIG = "app.mtndalepatches.enabled.github.haptics"
+
 internal const val GITHUB_BACKUP_CONFIG = "app.mtndalepatches.enabled.github.backup"
 
 /** Fixed non-permission marker; only the patch that owns a switch can add its marker. */
