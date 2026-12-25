@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a problem with the SwiftKey or GitHub patches.
+title: "Bug: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/MtndaleRedneck/MtndalePatches/issues?q=is%3Aissue) before opening a report. Issues are visible to anyone. Do not post account details, credentials, or private text. Remove private details from screenshots and logs.
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options:
+        - SwiftKey
+        - GitHub
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Enter the version of the app you patched.
+      placeholder: "Example: 9.13.21.4"
+    validations:
+      required: true
+  - type: input
+    id: patch-version
+    attributes:
+      label: Patch bundle version
+      description: Enter the patch bundle version shown in Morphe Manager or SwiftKey Patch settings.
+      placeholder: "Example: 1.0.0-dev.3"
+    validations:
+      required: true
+  - type: input
+    id: enabled-patches
+    attributes:
+      label: Enabled patches
+      description: List the patches that were enabled, or say if you used the defaults.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Include steps to see the problem, the result you got, and what you expected.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Android and Morphe Manager versions
+      description: Include your device model if it seems relevant.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional screenshots or logs
+      description: Include only relevant excerpts and remove any personal data.

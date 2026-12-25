@@ -1,0 +1,294 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0-dev.1",
+  "patches": [
+    {
+      "name": "Clipboard shortcuts",
+      "description": "Adds shortcuts to SwiftKey's stock clipboard without changing tap or private-field behavior.",
+      "default": true,
+      "category": "Clipboard shortcuts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": {
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dim read notifications",
+      "description": "Adds a native Inbox setting to fade read rows slightly. The switch starts off; unread and selection stay at stock contrast.",
+      "default": false,
+      "category": "Inbox and notifications",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fold long code blocks",
+      "description": "Keeps long code blocks compact in rendered Markdown, with an in-place button to show the full source.",
+      "default": false,
+      "category": "Code and files",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide AI extras",
+      "description": "Hides optional Copilot, Bing, Rewards, Image Creator, Camera Remix, and AI sticker surfaces without replacing the prediction engine.",
+      "default": true,
+      "category": "AI and privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": {
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Home Favorites and Shortcuts",
+      "description": "Hides Favorites and Shortcuts on Home without removing saved items or changing other Home rows.",
+      "default": false,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open GitHub issue forms in app",
+      "description": "Opens GitHub-hosted issue forms in a browser tab over GitHub, with the stock chooser as fallback.",
+      "default": false,
+      "category": "Issues and pull requests",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Patch settings",
+      "description": "Adds a SwiftKey settings entry for the MtndalePatches options.",
+      "default": true,
+      "category": "Feedback and updates",
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": {
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Settings import and export",
+      "description": "Back up supported in-app patch settings to a file. Does not copy accounts or stock GitHub app settings.",
+      "default": true,
+      "category": "Patch settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Zoom repository images",
+      "description": "Pinch, drag, or double tap an image in the repository file viewer without leaving the app.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": "Experimental: ARM64 build 961 only. Installed split behavior is not yet verified."
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

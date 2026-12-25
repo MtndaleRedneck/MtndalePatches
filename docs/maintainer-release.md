@@ -1,0 +1,23 @@
+# MtndalePatches release and recovery
+
+This process releases one shared MPP, never stock or patched APKs. Keep the exact source and build files available at the release tag. The first stable title is `1.0`, and early dev titles look like `1.0-dev.N`. The tag, MPP, catalog, asset name and feed use the full version (`1.0.0`, `1.0.0-dev.N`).
+
+## Before any dispatch
+
+- Obtain the required independent reviews and test results for the exact source commit. A scratch rehearsal or the existence of this workflow does not authorize publication.
+- Set required reviewers and branch restrictions (`main` and `dev`) on the GitHub `release` environment. Limit write and release access. Keep the signing key and privacy patterns in that environment's secrets. Independently pin the public key in `MORPHE_TRUSTED_PUBLIC_KEY` in the environment and commit the matching `morphe-signing.pub`. Protect changes to both. Rotate a key only as a deliberate, reviewed action. Enable immutable releases if available and confirm the current protections before dispatch.
+- Preflight fetched branches and tags, source access, release page and assets, private patterns and current branch state. The local audit covers fetched refs, generated release metadata and the one output bundle. It does not audit every historical hosted asset or replace the independent privacy review.
+- Enter the full reviewed commit SHA. One repository-wide release queue serializes this workflow. The job repeats the branch tip check before drafting, promoting and pushing the feed. Other actors can still change the repository. There is no automatic backmerge or rebase.
+
+## Order of operations
+
+1. Lockfile-installed semantic-release calculates a version in dry-run mode. Only commit analysis and release note generation are enabled. It does not prepare, tag or publish. Its planned source commit must match the reviewed SHA. For dev planning it recreates channel notes from reachable dev tag names in the runner checkout only; it never pushes those notes.
+2. Gradle builds from that source with `-Pversion=<full tag version without leading v>`. The embedded signature is checked against the separate trust anchor. The manifest, recorded asset and generated feed metadata are tied to the same version and digest. Notes link to the tag's source, build files, license and attribution.
+3. The workflow creates an unpublished draft targeting the reviewed commit and uploads only the MPP. It downloads the draft file, checks its digest, records the draft release ID and attests those bytes. Do not promote the draft from the GitHub interface while the job runs.
+4. The job rechecks that draft ID, target, notes, asset name, stored digest and branch tip immediately before promotion. Public access cannot be tested on a draft. After publishing it checks the public tag resolves to the reviewed commit and downloads the asset without credentials to check its bytes. Only then does it push the audited Manager feed, with an exact lease on the reviewed branch tip. That feed commit contains generated release metadata only.
+
+## Recovery if anything is unclear
+
+- Before a draft exists, fix the cause, review changed source, and dispatch that exact reviewed commit. If a draft may exist, inspect the live release and tag first. If still draft, leave it unpublished and inspect its target, notes and digest. Reuse or remove it only under an authorized recovery. The normal job stops on a duplicate instead of overwriting files. Before creating a draft it requires a successful push-visible, fully paginated release inventory with no matching tag, plus an authoritative absent remote ref. Missing access, partial or invalid data, and API or transport errors stop it. Promotion repeats the remote tag check and treats only the remote command’s explicit no-match status as absence.
+- If promotion may have happened, verify live release state, tag, attached file and public digest against the reviewed SHA and staged asset before any retry. Do not recreate, replace or retag a published version. The source feed stays unchanged on public verification failure. If the public source or MPP is wrong, escalate and prepare a corrected version under the normal gate. If a wrong download is already live, coordinate containment with the repository owner and respect immutable-release rules.
+- If the public tag and bytes are correct but the feed push failed, do not rebase or rerun the release. Verify the current branch and feed first, then prepare an authorized, reviewed feed-only update using the verified URL, key, version and digest. Do not overwrite a newer feed. Verify live Manager delivery separately. If the push outcome is ambiguous, read the live feed before retrying it.

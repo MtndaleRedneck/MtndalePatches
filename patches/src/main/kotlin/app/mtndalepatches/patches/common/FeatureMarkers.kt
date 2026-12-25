@@ -1,0 +1,24 @@
+package app.mtndalepatches.patches.common
+
+import app.morphe.patcher.patch.resourcePatch
+import org.w3c.dom.Element
+
+internal const val SWIFTKEY_CLIPBOARD_CONFIG = "app.mtndalepatches.enabled.swiftkey.clipboard"
+internal const val SWIFTKEY_AI_CONFIG = "app.mtndalepatches.enabled.swiftkey.ai"
+internal const val GITHUB_DIM_CONFIG = "app.mtndalepatches.enabled.github.dim"
+
+/** Fixed non-permission marker; only the patch that owns a switch can add its marker. */
+internal fun featureMarker(marker: String) = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { doc ->
+            val android = "http://schemas.android.com/apk/res/android"
+            val app = doc.getElementsByTagName("application").item(0) as Element
+            val entries = app.getElementsByTagName("meta-data")
+            check((0 until entries.length).none { (entries.item(it) as Element).getAttributeNS(android, "name") == marker })
+            app.appendChild(doc.createElement("meta-data").apply {
+                setAttributeNS(android, "android:name", marker)
+                setAttributeNS(android, "android:value", "true")
+            })
+        }
+    }
+}

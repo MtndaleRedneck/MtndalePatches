@@ -1,0 +1,186 @@
+fakh-patches NOTICE
+
+https://github.com/amfakh/fakh-patches
+
+===================
+
+fakh-patches is licensed under the GNU General Public License v3.0, with the
+additional terms below under GPLv3 Section 7. These terms apply to the code
+written for fakh-patches. Code taken from other projects stays under that
+project's terms, listed in the sections that follow.
+
+GPLv3 Section 7b: Preservation of Author Attribution
+
+All derivative works (source code and binaries) that include code from
+fakh-patches must include this NOTICE text and provide it to the software user,
+crediting fakh-patches with a link to https://github.com/amfakh/fakh-patches.
+
+Portions of this software are provided "AS IS" by the fakh-patches project.
+Any express or implied warranties, including the implied warranties of
+merchantability and fitness for a particular purpose, are disclaimed.
+
+
+GPLv3 Section 7c: Prohibiting Misrepresentation of Origin
+
+You are prohibited from misrepresenting the origin of the Program,
+and modified versions of the Program must be identified and marked in
+reasonable ways as different from the original version so as not to cause
+confusion regarding their origin.
+
+
+Morphe NOTICE
+=============
+
+7c. Project Name Restriction
+----------------------------
+
+This license does not grant permission to use the name "Morphe", or any
+name, logo, or branding that is confusingly similar, as the name or
+primary identifying mark of any modified version, fork, or derivative work.
+
+Any redistribution or derivative work must adopt a distinct name and
+branding that clearly differentiates it from the Morphe project and does
+not cause confusion as to source or origin.
+
+References to Morphe are permitted solely for descriptive compatibility
+purposes (e.g., "compatible with Morphe" or "XYZ patches for use with Morphe"),
+provided that such references:
+
+- Are accurate, factual, and non-misleading;
+- Do not suggest authorship by the Morphe project; and
+- Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+
+GmsCore support
+===============
+
+The shared GmsCore support patch (app.fakh.patches.shared.gms) is based on
+Morphe's GmsCore support patch from Morphe Patches, licensed under GPLv3 with
+the following additional terms:
+
+Morphe NOTICE
+
+https://github.com/MorpheApp/morphe-patches
+
+=============
+
+GPLv3 Section 7b: Preservation of User Notices
+
+All derivative works (source code and binaries) must include this
+NOTICE text and provide it to the software user.
+
+Portions of this software are provided "AS IS" by the Morphe software project.
+Any express or implied warranties, including the implied warranties of
+merchantability and fitness for a particular purpose, are disclaimed.
+
+
+GPLv3 Section 7c: Prohibiting Misrepresentation of Origin
+
+You are prohibited from misrepresenting the origin of the Program,
+and modified versions of the Program must be identified and marked in
+reasonable ways as different from the original version so as not to cause
+confusion regarding their origin.
+
+
+GPLv3 Section 7e: Declining Grant of Trademark Rights
+
+This License does not grant any rights or permission under trademark law
+to use the name "Morphe" or any of the Program's trade names, trademarks,
+service marks, or logos.
+
+
+LinkedIn patches
+================
+
+The LinkedIn patches and their extension (app.fakh.patches.linkedin and
+app.fakh.extension.linkedin) are based on Michii Patches by heyymichii
+(https://github.com/heyymichii/michii-patches), licensed under GPLv3.
+
+
+The Material icon outlines in the Material icons in the navigation bar patch
+come from Google's Material Icons (https://github.com/google/material-design-icons),
+licensed under the Apache License 2.0.
+
+
+Glass navigation bar
+====================
+
+The look of the glass navigation bar (app.fakh.extension.linkedin.GlassNavigationBar), a
+floating translucent capsule, follows the glass navigation bar of Morphe Patches,
+licensed under GPLv3 with the Morphe NOTICE terms above. The code is written for
+LinkedIn's navigation bar.
+
+https://github.com/MorpheApp/morphe-patches
+
+=============
+
+
+Mermaid
+=======
+
+The GitHub "Draw Mermaid diagrams" patch bundles Mermaid 11.17.2
+(patches/src/main/resources/github/mermaid.min.js, the unmodified
+dist/mermaid.min.js of the npm package), https://github.com/mermaid-js/mermaid,
+under the MIT License. The notices of the libraries it contains are in that file.
+
+The MIT License (MIT)
+
+Copyright (c) 2014 - 2022 Knut Sveidqvist
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Refined GitHub
+==============
+
+The GitHub "Hide low-quality comments", "Dim bots and agents" and "Conventional commits" patches follow the word list, bot
+names, commit types and colors of Refined GitHub, https://github.com/refined-github/refined-github, under the MIT
+License.
+
+MIT License
+
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The GitHub "File icon theme" patch bundles AndroidSVG, https://github.com/BigBadaboom/androidsvg, which draws the SVG
+files of an icon theme, under the Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0.
+
+Copyright 2013 Paul LeBeau, Cave Rock Software Ltd.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with
+the License. Unless required by applicable law or agreed to in writing, software distributed under the License is
+distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+License for the specific language governing permissions and limitations under the License.
