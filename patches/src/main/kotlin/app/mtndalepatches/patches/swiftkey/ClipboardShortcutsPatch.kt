@@ -152,10 +152,15 @@ val swiftKeyClipboardShortcuts = patch(
                 invoke-static/range {p0 .. p0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->mountCandidateShortcut(Landroid/view/View;)V
             """.trimIndent())
         }
-        // Only the last return follows the branch that sets the row's text; the others hide the row or grey it out.
+        // Hook the return that follows the switch getting its listener: only that path says the sync is on.
+        // The method's other returns grey the row out on an error, or hide it.
         val syncRow = StockSyncRow.method
-        val drawn = syncRow.implementation!!.instructions.withIndex().last()
-        check(drawn.value.opcode == Opcode.RETURN_VOID)
+        val drawn = syncRow.implementation!!.instructions.withIndex().zipWithNext().single { (before, after) ->
+            after.value.opcode == Opcode.RETURN_VOID &&
+                (before.value as? ReferenceInstruction)?.reference.let {
+                    it is MethodReference && it.name == "setOnCheckedChangeListener"
+                }
+        }.second
         syncRow.addInstructions(drawn.index, """
             iget-object v0, p0, Lde0/e;->c:Ljava/lang/Object;
             check-cast v0, Landroid/view/View;

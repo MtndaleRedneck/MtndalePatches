@@ -84,6 +84,9 @@ public final class ClipboardShortcuts {
         }
     }
 
+    private static final int PREDICTIONS = 0x7f0a0502;
+    private static final int END_VIEW = 0x7f0a01a8;
+    private static final int LAYOUT_SWITCH = 0x7f0a0282;
     private static final int SYNC_STATUS = 0x7f0a04ec;
     private static final int SYNC_ON_TEXT = 0x7f1400e6;
 
@@ -109,7 +112,11 @@ public final class ClipboardShortcuts {
     public static void mountCandidateShortcut(View root) {
         if (!(root.findViewWithTag(PATCH_SLOT) instanceof FrameLayout)) return;
         if (CANDIDATE_CONTAINERS.put(root, Boolean.TRUE) == null) {
-            root.addOnLayoutChangeListener((view,l,t,r,b,ol,ot,or,ob) -> syncEndSlot(view, true));
+            View.OnLayoutChangeListener relaid = (view,l,t,r,b,ol,ot,or,ob) -> root.post(() -> syncEndSlot(root, true));
+            root.addOnLayoutChangeListener(relaid);
+            // Stock content coming or going at the right end resizes the predictions, not the row.
+            View predictions = root.findViewById(PREDICTIONS);
+            if (predictions != null) predictions.addOnLayoutChangeListener(relaid);
         }
         syncEndSlot(root, true);
     }
@@ -147,7 +154,7 @@ public final class ClipboardShortcuts {
         ImageButton button = frame.findViewById(BUTTON_ID);
         boolean show = allowShow && clipboardAllowed(keyboard, overlay.get()) && active(keyboard)
             && PatchPreferences.enabled(keyboard, PatchPreferences.SUGGESTION_CLIPBOARD)
-            && !stockUsesRightEnd(root, frame);
+            && emptyRightEnd(root);
         if (!show) {
             if (button != null) frame.removeView(button);
             frame.setVisibility(View.GONE);
@@ -186,19 +193,29 @@ public final class ClipboardShortcuts {
         }
     }
 
-    /** Whether one of SwiftKey's own buttons is showing where the shortcut goes. */
-    private static boolean stockUsesRightEnd(View root, View slot) {
-        if (!(root instanceof ViewGroup) || root.getWidth() == 0) return false;
-        ViewGroup row = (ViewGroup) root;
-        int left = root.getWidth() - Math.round(34 * root.getResources().getDisplayMetrics().density);
-        for (int i = 0; i < row.getChildCount(); i++) {
-            View child = row.getChildAt(i);
-            if (child == slot || !(child instanceof ViewGroup) || child.getVisibility() != View.VISIBLE
-                || child.getRight() <= left || child.getWidth() == 0 || child.getWidth() >= root.getWidth() / 2) continue;
-            ViewGroup holder = (ViewGroup) child;
-            for (int j = 0; j < holder.getChildCount(); j++) {
-                if (holder.getChildAt(j).getVisibility() == View.VISIBLE) return true;
-            }
+    /**
+     * Whether SwiftKey left empty space at the right end: the predictions stop short of it, and none of its
+     * own holders there draws anything. The shortcut only ever fills that space.
+     */
+    private static boolean emptyRightEnd(View root) {
+        View predictions = root.findViewById(PREDICTIONS);
+        if (!(root instanceof ViewGroup) || predictions == null || root.getWidth() == 0) return false;
+        int left = root.getWidth() - Math.round(30 * root.getResources().getDisplayMetrics().density);
+        if (predictions.getRight() > left) return false;
+        for (int id : new int[]{END_VIEW, LAYOUT_SWITCH}) {
+            View holder = root.findViewById(id);
+            if (holder != null && holder.getRight() > left && draws(holder)) return false;
+        }
+        return true;
+    }
+
+    private static boolean draws(View view) {
+        if (view.getVisibility() != View.VISIBLE || view.getAlpha() == 0f) return false;
+        if (view instanceof ImageView) return ((ImageView) view).getDrawable() != null;
+        if (view instanceof TextView) return ((TextView) view).length() > 0;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) if (draws(group.getChildAt(i))) return true;
         }
         return false;
     }
