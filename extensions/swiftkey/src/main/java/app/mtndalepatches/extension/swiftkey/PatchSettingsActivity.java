@@ -49,7 +49,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             }
             if (password) toggle("Password fields", "Show the toolbar and clipboard in password fields.", PatchPreferences.PASSWORD_TOOLBAR, false);
         } else if (folder.equals(PANEL)) {
-            toggle("Hide stickers", "Remove stickers from the emoji panel.", PatchPreferences.HIDE_STICKERS, false);
+            toggle("Hide stickers", "Remove stickers from the emoji panel and toolbar.", PatchPreferences.HIDE_STICKERS, false);
             toggle("Hide camera", "Remove the camera from the emoji panel.", PatchPreferences.HIDE_CAMERA, false);
         } else {
             if (ai) toggle("Hide AI extras", "Keep predictions and autocorrect.", PatchPreferences.HIDE_AI_EXTRAS, true);

@@ -1,5 +1,7 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import java.util.ArrayList;
+import java.util.List;
 import android.app.Application;
 import android.content.Context;
 
@@ -23,9 +25,28 @@ public final class Switches {
 
     /** Whether a tab of the emoji panel is switched off. */
     public static boolean tabHidden(Object panelTab) {
-        Enum<?> tab = (Enum<?>) panelTab;
-        return "STICKER".equals(tab.name()) && on(PatchPreferences.HIDE_STICKERS)
-                || "CAMERA".equals(tab.name()) && on(PatchPreferences.HIDE_CAMERA);
+        String name = ((Enum<?>) panelTab).name();
+        return "STICKER".equals(name) && on(PatchPreferences.HIDE_STICKERS)
+                || "CAMERA".equals(name) && on(PatchPreferences.HIDE_CAMERA);
+    }
+
+    /** The row above the panel without the switched-off tabs. Its ids are SwiftKey's toolbar item ids. */
+    public static List<Object> hubItems(List<?> items, int selected) {
+        boolean stickers = on(PatchPreferences.HIDE_STICKERS);
+        boolean camera = on(PatchPreferences.HIDE_CAMERA);
+        List<Object> shown = new ArrayList<>(items.size());
+        for (Object item : items) {
+            int id = ((Number) item).intValue();
+            // 28 is the sticker gallery, 41 sticker creation and 42 the camera.
+            boolean hidden = stickers && (id == 28 || id == 41) || camera && id == 42;
+            if (!hidden || id == selected) shown.add(item);
+        }
+        return shown;
+    }
+
+    /** Takes the Stickers button, toolbar item 5, out of the buttons the toolbar may show. */
+    public static void toolbarItems(List<?> allowed) {
+        if (on(PatchPreferences.HIDE_STICKERS)) allowed.remove(Integer.valueOf(5));
     }
 
     /** The tab to open: the asked one, or emoji when the asked one is switched off. */

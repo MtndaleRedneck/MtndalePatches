@@ -4,23 +4,20 @@ import app.mtndalepatches.patches.common.SWIFTKEY_PANEL_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 
 private const val SWITCHES = "$SWIFTKEY_RUNTIME/Switches;"
 
-/** Builds the emoji panel's row of tabs: Emoji, GIF, stickers, camera. */
-private object PanelTabs : Fingerprint(
-    definingClass = "Lue0/j;",
-    name = "<init>",
-    parameters = listOf("Lob0/u3;", "Lh40/a;"),
-    returnType = "V",
-)
+/** The row of tabs above the panel (SwiftKey calls it the Hub): emoji, GIF, stickers, camera. */
+private object HubRow : Fingerprint(definingClass = "Lvd0/g;", name = "<init>")
+
+/** Picks the buttons the toolbar and its menu show. */
+private object ToolbarItems : Fingerprint(definingClass = "Lzd0/d1;", name = "o", parameters = listOf("Z"))
 
 /** Every request to open the panel on a tab, from the toolbar, a key or a link, makes one of these. */
 private object PanelRequest : Fingerprint(definingClass = "Lob0/o3;", name = "<init>", returnType = "V")
@@ -29,7 +26,7 @@ private val panelMarker = featureMarker(SWIFTKEY_PANEL_CONFIG)
 
 @Suppress("unused")
 val swiftKeyEmojiPanel = patch(
-    description = "Adds switches that remove stickers and the camera from the emoji panel.",
+    description = "Adds switches that remove stickers from the emoji panel and toolbar, and the camera from the emoji panel.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
@@ -37,31 +34,48 @@ val swiftKeyEmojiPanel = patch(
     extendWith("extensions/swiftkey.mpe")
 
     execute {
-        val tabs = PanelTabs.method
-        val code = tabs.implementation!!.instructions
-        val (add, call) = code.withIndex().single { (_, instruction) ->
-            (instruction as? ReferenceInstruction)?.reference.toString() ==
-                "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
+        val row = HubRow.method
+        val rowCode = row.implementation!!.instructions
+        val (read, list) = rowCode.withIndex().single { (_, instruction) ->
+            (instruction as? ReferenceInstruction)?.reference.toString() == "Lbb0/j0;->a:Ljava/util/List;"
         }
-        // The loop skips the "all" tab just above; the instruction after the add returns to the loop head.
-        check(code[add - 1].opcode == Opcode.IF_NE || code[add - 1].opcode == Opcode.GOTO)
-        check(code[add + 1].opcode == Opcode.GOTO)
-        val tab = (call as Instruction35c).registerD
-        val spare = (code[add - 3] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
-        check(code[add - 3].opcode == Opcode.SGET_OBJECT && spare != tab)
-        val list = call.registerC
-        val loop = code[add + 1]
-        // The "all" test above jumps straight to the add, so the add itself is replaced by the check.
-        tabs.replaceInstruction(add, "invoke-static {v$tab}, $SWITCHES->tabHidden(Ljava/lang/Object;)Z")
-        tabs.addInstructionsWithLabels(
-            add + 1,
+        val items = (list as TwoRegisterInstruction).registerA
+        val header = list.registerB
+        // The list the loop fills next is not created yet, so its register is free here.
+        val next = rowCode[read + 2]
+        check(next.opcode == Opcode.NEW_INSTANCE)
+        val spare = (next as OneRegisterInstruction).registerA
+        check(items == header && spare != items && items < 16 && spare < 16)
+        row.addInstructions(
+            read + 1,
             """
-                move-result v$spare
-                if-nez v$spare, :skip
-                invoke-virtual {v$list, v$tab}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+                invoke-static {v$items, v$spare}, $SWITCHES->hubItems(Ljava/util/List;I)Ljava/util/List;
+                move-result-object v$items
             """.trimIndent(),
-            ExternalLabel("skip", loop),
         )
+        // The selected tab is never removed: the row cannot be drawn without it.
+        row.addInstructions(
+            read,
+            """
+                invoke-virtual {v$header}, Lbb0/j0;->a()Lbb0/i0;
+                move-result-object v$spare
+                invoke-virtual {v$spare}, Lbb0/i0;->W()I
+                move-result v$spare
+            """.trimIndent(),
+        )
+
+        val toolbar = ToolbarItems.method
+        val toolbarCode = toolbar.implementation!!.instructions
+        val stock = toolbarCode.withIndex().single { (_, instruction) ->
+            (instruction as? ReferenceInstruction)?.reference.toString() == "Lzd0/e;->b:Ljava/util/List;"
+        }.index
+        // new ArrayList(stock ids), add one more, then keep a button only when the list holds it.
+        // The copy is cast and built first, so the add is the third instruction after the read.
+        val extra = stock + 3
+        check((toolbarCode[extra] as ReferenceInstruction).reference.toString() ==
+            "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z")
+        val allowed = (toolbarCode[extra] as Instruction35c).registerC
+        toolbar.addInstructions(extra + 1, "invoke-static {v$allowed}, $SWITCHES->toolbarItems(Ljava/util/List;)V")
 
         PanelRequest.method.addInstructions(
             0,
