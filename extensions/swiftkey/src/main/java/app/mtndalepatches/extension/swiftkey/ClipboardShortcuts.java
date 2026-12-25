@@ -77,6 +77,8 @@ public final class ClipboardShortcuts {
         Object controller = overlay.get();
         if (!clipboardAllowed(keyboard, controller) || !active(keyboard)
             || !PatchPreferences.enabled(keyboard, key)) return false;
+        // From the emoji panel the tab row has to go first, or it stays on top of the clipboard.
+        if (PatchPreferences.PANEL_CLIPBOARD.equals(key) && !dismissTabRow()) return false;
         try {
             // This is the stock toolbar's Clipboard command, including its own eligibility checks.
             controller.getClass().getMethod("h", String.class).invoke(controller, (Object) null);
@@ -268,17 +270,38 @@ public final class ClipboardShortcuts {
         int stock = slot.getResources().getIdentifier("action_button", "id", slot.getContext().getPackageName());
         View button = stock == 0 ? null : row.findViewById(stock);
         if (button != null && button.getVisibility() == View.VISIBLE) return false;
-        // vd0.g is the panel with the tab row; v is its selected tab and b that tab's id (3 emoji, 4 GIF).
-        for (Object parent = row.getParent(); parent instanceof View; parent = ((View) parent).getParent()) {
-            if (!parent.getClass().getName().equals("vd0.g")) continue;
-            try {
-                Object tab = field(field(parent, "v"), "b");
-                return Integer.valueOf(3).equals(tab) || Integer.valueOf(4).equals(tab);
-            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-                return false;
-            }
+        Object hub = hubAbove(row);
+        if (hub == null) return false;
+        try {
+            // v is the selected tab and b that tab's id (3 emoji, 4 GIF).
+            Object tab = field(field(hub, "v"), "b");
+            return Integer.valueOf(3).equals(tab) || Integer.valueOf(4).equals(tab);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
         }
-        return false;
+    }
+
+    /** The vd0.g view a view of the tab row sits in: the panel that owns that row. */
+    private static Object hubAbove(View view) {
+        for (Object parent = view.getParent(); parent instanceof View; parent = ((View) parent).getParent()) {
+            if (parent.getClass().getName().equals("vd0.g")) return parent;
+        }
+        return null;
+    }
+
+    /** Dismisses the emoji panel's tab row the way SwiftKey's own Clipboard command does before it opens. */
+    private static boolean dismissTabRow() {
+        View slot = panelSlot.get();
+        Object hub = slot == null || !slot.isAttachedToWindow() ? null : hubAbove(slot);
+        if (hub == null) return false;
+        try {
+            // vd0.g.b.a is the panel's router and its c the tab row's state holder; 3 is the command's own reason.
+            Object rowState = field(field(field(hub, "b"), "a"), "c");
+            rowState.getClass().getMethod("a", int.class).invoke(rowState, 3);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
     }
 
     private static boolean emojiPanelOpen() {
