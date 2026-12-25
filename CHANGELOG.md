@@ -9,6 +9,7 @@ Fixed:
 
 Changed:
 - One patch per area in Morphe Manager, as RVX lists them. Every feature keeps its own switch inside the app.
+- When you repatch, check that all 15 GitHub and 4 SwiftKey patches are ticked.
 - GitHub: the glass navigation bar is a flat, see-through capsule with a soft pill.
 - GitHub: with Dim read notifications on, unread titles are bold and read notifications are grayer.
 
