@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-25T20:05:40",
-  "description": "MtndalePatches 1.0-dev.7\nDecember 25, 2026\n\nFixed:\n- GitHub: picker sheets are readable in dark mode.\n- GitHub: the Profile picture sits on the Profile icon on both the small and the glass navigation bar.\n- GitHub: with five tabs, the Repositories tab reads Repos so it fits.\n- GitHub: the Home header reads Home unless you pick your username or name, and the edit button no longer covers it.\n- Both apps: backing out of a settings page returns to the same spot.\n\nChanged:\n- One patch per area in Morphe Manager, as RVX lists them. Every feature keeps its own switch inside the app.\n- When you repatch, check that all 15 GitHub and 4 SwiftKey patches are ticked.\n- GitHub: the glass navigation bar is a flat, see-through capsule with a soft pill.\n- GitHub: with Dim read notifications on, unread titles are bold and read notifications are grayer.\n\nAdded:\n- GitHub: Edit Home layout, under Home Tab.\n- GitHub: search in the Mtndale Patches settings.\n- GitHub: a Fonts page for the app font and code font.\n- GitHub: after a change that needs a restart, a note appears at the bottom, and Restart GitHub is asked once when you leave settings.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.7/patches-1.0.0-dev.7.mpp",
+  "created_at": "2026-12-25T20:58:03",
+  "description": "MtndalePatches 1.0-dev.8\nDecember 25, 2026\n\nFixed:\n- SwiftKey: the Mtndale Patches row now shows in SwiftKey settings.\n- SwiftKey: the sun button is full size, and dark settings stay dark.\n- SwiftKey: the clipboard icon sits in the empty space beside the suggestions, so they no longer move, and it is larger.\n- SwiftKey: the clipboard icon no longer covers SwiftKey's own buttons at the right end of the suggestion bar.\n- SwiftKey: the clipboard icon vibrates like a key, following SwiftKey's vibration setting.\n- SwiftKey: the prompt to add screenshots to the clipboard no longer shows.\n\nAdded:\n- SwiftKey: Hide Syncing ON, under Clipboard shortcuts. On by default.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.8/patches-1.0.0-dev.8.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.7"
+  "version": "1.0.0-dev.8"
 }
