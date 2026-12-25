@@ -1,4 +1,4 @@
-package app.mtndalepatches.extension.swiftkey;
+package app.mtndalepatches.extension.settings;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -17,11 +17,11 @@ import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 
 public final class ReleaseCheck {
-    static final String VERSION = BuildConfig.PATCH_BUNDLE_VERSION;
-    static final String REPOSITORY_URL = "https://github.com/MtndaleRedneck/MtndalePatches";
-    static final String ISSUES_URL = REPOSITORY_URL + "/issues";
-    static final String MANAGER_PACKAGE = "app.morphe.manager";
-    static final String MANAGER_SOURCE = "https://morphe.software/add-source?github=MtndaleRedneck%2FMtndalePatches";
+    public static final String VERSION = BuildConfig.PATCH_BUNDLE_VERSION;
+    public static final String REPOSITORY_URL = "https://github.com/MtndaleRedneck/MtndalePatches";
+    public static final String ISSUES_URL = REPOSITORY_URL + "/issues";
+    public static final String MANAGER_PACKAGE = "app.morphe.manager";
+    public static final String MANAGER_SOURCE = "https://morphe.software/add-source?github=MtndaleRedneck%2FMtndalePatches";
     private static final ExecutorService REQUESTS = Executors.newSingleThreadExecutor(r -> new Thread(r, "Mtndale-release-check"));
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final List<WeakReference<Entry>> PENDING = new ArrayList<>();
@@ -34,16 +34,16 @@ public final class ReleaseCheck {
     private ReleaseCheck() {}
 
     /** One visit to settings, retained across rotation but never persisted as an update claim. */
-    static final class Entry {
+    public static final class Entry {
         private String result = "";
         private Runnable listener;
 
-        void observe(Runnable observer) {
+        public void observe(Runnable observer) {
             listener = observer;
             if (observer != null) observer.run();
         }
 
-        String result() { return result; }
+        public String result() { return result; }
 
         private void complete(String latest) {
             result = latest;
@@ -52,7 +52,7 @@ public final class ReleaseCheck {
     }
 
     // Entry creation, listener changes and result delivery all happen on the UI thread.
-    static Entry checkOnEntry() {
+    public static Entry checkOnEntry() {
         Entry entry = new Entry();
         PENDING.add(new WeakReference<>(entry));
         if (running) return entry;
@@ -119,7 +119,7 @@ public final class ReleaseCheck {
         }
     }
 
-    static boolean newer(String latest, String current) {
+    public static boolean newer(String latest, String current) {
         BundleVersion candidate = BundleVersion.parse(latest);
         BundleVersion installed = BundleVersion.parse(current);
         return candidate != null && installed != null

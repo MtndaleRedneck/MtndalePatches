@@ -15,7 +15,7 @@ private val settingsActivity = resourcePatch {
             val android = "http://schemas.android.com/apk/res/android"
             activity.setAttributeNS(android, "android:name", "app.mtndalepatches.extension.swiftkey.PatchSettingsActivity")
             activity.setAttributeNS(android, "android:exported", "false")
-            activity.setAttributeNS(android, "android:label", "Patch settings")
+            activity.setAttributeNS(android, "android:label", "Mtndale Patches")
             activity.setAttributeNS(android, "android:theme", "@android:style/Theme.Material.Light.NoActionBar")
             app.appendChild(activity)
             val backup = doc.createElement("activity")
@@ -63,7 +63,7 @@ private object StockSettingsContext : Fingerprint(
 @Suppress("unused")
 val swiftKeyPatchSettings = patch(
     name = "Patch settings",
-    description = "Adds MtndalePatches to SwiftKey settings.",
+    description = "Adds Mtndale Patches to SwiftKey settings.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)

@@ -7,6 +7,8 @@ internal const val SWIFTKEY_CLIPBOARD_CONFIG = "app.mtndalepatches.enabled.swift
 internal const val SWIFTKEY_AI_CONFIG = "app.mtndalepatches.enabled.swiftkey.ai"
 internal const val GITHUB_DIM_CONFIG = "app.mtndalepatches.enabled.github.dim"
 
+internal const val GITHUB_BACKUP_CONFIG = "app.mtndalepatches.enabled.github.backup"
+
 /** Fixed non-permission marker; only the patch that owns a switch can add its marker. */
 internal fun featureMarker(marker: String) = resourcePatch {
     execute {

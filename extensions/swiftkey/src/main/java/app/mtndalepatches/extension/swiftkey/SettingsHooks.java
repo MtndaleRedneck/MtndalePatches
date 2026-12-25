@@ -1,6 +1,8 @@
 package app.mtndalepatches.extension.swiftkey;
 
 import android.app.Activity;
+import android.app.Application;
+import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -14,7 +16,11 @@ import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.Menu;
 import android.view.MenuItem;
+import app.mtndalepatches.extension.settings.PatchIcon;
+import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 public final class SettingsHooks {
     private static final String STOCK_SETTINGS = "com.touchtype.materialsettingsx.NavigationActivity";
@@ -48,7 +54,10 @@ public final class SettingsHooks {
             Object row = pref.getConstructor(Context.class, AttributeSet.class).newInstance(activity, null);
             pref.getField("l").set(row, ENTRY_KEY);
             pref.getField("g").setInt(row, -100);
-            pref.getMethod("B", CharSequence.class).invoke(row, "Patch settings");
+            pref.getMethod("B", CharSequence.class).invoke(row, "Mtndale Patches");
+            Field icon = pref.getDeclaredField("k");
+            icon.setAccessible(true);
+            icon.set(row, new PatchIcon(activity.getResources().getDisplayMetrics().density));
             pref.getField("f").set(row, Proxy.newProxyInstance(loader, new Class<?>[] {listener}, (proxy, method, args) -> {
                 switch (method.getName()) {
                     case "equals": return args != null && proxy == args[0];
@@ -63,9 +72,37 @@ public final class SettingsHooks {
         }
     }
 
+    // Appearance each open settings page was drawn with, so a change made elsewhere redraws it.
+    private static final Map<Activity, Boolean> DRAWN = new WeakHashMap<>();
+    private static boolean watching;
+
+    private static void watchAppearance(Activity activity, boolean dark) {
+        DRAWN.put(activity, dark);
+        if (watching) return;
+        watching = true;
+        activity.getApplication().registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(Activity resumed) {
+                Boolean drawn = DRAWN.get(resumed);
+                SharedPreferences prefs = PatchPreferences.get(resumed);
+                if (drawn == null || !prefs.contains(PatchPreferences.SETTINGS_DARK)) return;
+                if (prefs.getBoolean(PatchPreferences.SETTINGS_DARK, drawn) != drawn) {
+                    DRAWN.remove(resumed);
+                    resumed.recreate();
+                }
+            }
+            @Override public void onActivityCreated(Activity a, Bundle state) {}
+            @Override public void onActivityStarted(Activity a) {}
+            @Override public void onActivityPaused(Activity a) {}
+            @Override public void onActivityStopped(Activity a) {}
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle state) {}
+            @Override public void onActivityDestroyed(Activity a) {}
+        });
+    }
+
     public static void addThemeItem(Activity activity, Menu menu) {
         if (menu.findItem(MODE_ITEM) != null) return;
         boolean dark = (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        watchAppearance(activity, dark);
         MenuItem item = menu.add(Menu.NONE, MODE_ITEM, Menu.NONE, dark ? "Use light settings" : "Use dark settings");
         item.setIcon(new SunIcon(dark ? Color.WHITE : Color.BLACK));
         item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);

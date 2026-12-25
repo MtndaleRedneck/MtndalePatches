@@ -1,4 +1,4 @@
-package app.mtndalepatches.extension.swiftkey;
+package app.mtndalepatches.extension.settings;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

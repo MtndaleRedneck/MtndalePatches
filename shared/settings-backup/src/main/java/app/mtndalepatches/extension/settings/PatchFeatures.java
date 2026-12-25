@@ -8,6 +8,7 @@ public final class PatchFeatures {
     public static final String SWIFTKEY_CLIPBOARD = "app.mtndalepatches.enabled.swiftkey.clipboard";
     public static final String SWIFTKEY_AI = "app.mtndalepatches.enabled.swiftkey.ai";
     public static final String GITHUB_DIM = "app.mtndalepatches.enabled.github.dim";
+    public static final String GITHUB_BACKUP = "app.mtndalepatches.enabled.github.backup";
     private PatchFeatures() {}
 
     public static boolean installed(Context context, String marker) {
