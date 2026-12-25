@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.9** (`dev`) · **19 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.10** (`dev`) · **19 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -20,7 +20,7 @@
 | **Issue and pull request components** | Conventional commits, header labels, sorting, base branch, exact time, and issue forms. |
 | **Link handling** | Open pull requests from review links, and return to the repository from links. |
 | **Mtndale Patches** | The Mtndale Patches screen in GitHub settings, settings import and export, and crash reports. |
-| **Navigation bar components** | Tabs, labels, the glass bar, bar size, and landscape position. |
+| **Navigation bar components** | Tabs, swiping between them, labels, the glass bar, bar size, and landscape position. |
 | **Notification components** | Bold unread and dimmer read notifications. |
 | **Profile components** | Follows-you note, join date, location links, and the contribution graph. |
 | **Repository components** | Repository menu and age, buttons, find on page, branches, commit tags, release swipe, and counts. |
