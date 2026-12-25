@@ -64,6 +64,7 @@ import app.morphe.patcher.patch.patch
 import app.mtndalepatches.patches.common.githubCrashReports
 import app.mtndalepatches.patches.common.swiftKeyCrashReports
 import app.mtndalepatches.patches.github.GITHUB_ANDROID
+import app.mtndalepatches.patches.github.githubHaptics
 import app.mtndalepatches.patches.github.githubDimReadNotifications
 import app.mtndalepatches.patches.github.githubHideHomeSections
 import app.mtndalepatches.patches.github.githubRepositoryImageZoom
@@ -86,6 +87,7 @@ val githubPatches = patch(
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
+        githubHaptics,
         pitchBlackPatch,
         findOnPagePatch,
         addHtmlPreviewMenuPatch,

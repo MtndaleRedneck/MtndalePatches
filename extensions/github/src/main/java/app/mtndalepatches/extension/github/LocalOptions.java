@@ -15,6 +15,7 @@ public final class LocalOptions {
     private static final String STORE = "settings_preferences";
     static final String HIDE_HOME = "mtndale_hide_home_sections";
     static final String HOME_LAYOUT = "mtndale_home_layout";
+    static final String HAPTICS = "mtndale_haptics";
     static final String REPO_ZOOM = "mtndale_repository_zoom";
     static final String DIM_READ = "mtndale_dim_read_notifications";
     private static volatile SharedPreferences options;
@@ -25,6 +26,7 @@ public final class LocalOptions {
         options = context.getSharedPreferences(STORE, Context.MODE_PRIVATE);
         if (context instanceof android.app.Application) {
             app.fakh.extension.github.ProfileAvatar.watch((android.app.Application) context);
+            Haptics.watch((android.app.Application) context);
         }
     }
 
@@ -46,6 +48,7 @@ public final class LocalOptions {
         if (PatchFeatures.installed(context, PatchFeatures.GITHUB_DIM)) options.put(DIM_READ, false);
         if (PatchFeatures.installed(context, PatchFeatures.GITHUB_HOME)) options.put(HOME_LAYOUT, false);
         if (PatchFeatures.installed(context, PatchFeatures.GITHUB_ZOOM)) options.put(REPO_ZOOM, false);
+        options.put(HAPTICS, false);
         for (Features.Feature feature : Features.all()) {
             if (!MaterialYou.chooses(feature.id)) options.put(feature.id, false);
         }
@@ -72,6 +75,8 @@ public final class LocalOptions {
             return false;
         }
     }
+
+    static boolean haptics() { return on(HAPTICS); }
 
     static SharedPreferences preferences() { return options; }
 

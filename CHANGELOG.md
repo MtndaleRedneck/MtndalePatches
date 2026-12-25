@@ -1,3 +1,13 @@
+## 1.0.0-dev.6 (2026-12-25)
+
+Added:
+- GitHub: Home page layout, to reorder and hide Home sections. Empty sections take no space.
+- A blue dot marks new settings until you see them.
+
+Changed:
+- One Mtndale Patches patch per app in Morphe Manager. Each feature has its own switch inside the app. The old patch names show once as no longer offered.
+- Import / export settings is at the top of the Mtndale Patches screen.
+
 ## 1.0.0-dev.5 (2026-12-25)
 
 Fixed:
