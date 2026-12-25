@@ -2,6 +2,7 @@ package app.mtndalepatches.patches.swiftkey
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -73,9 +74,12 @@ val swiftKeyPatchSettings = patch(
         val home = HomePreferences.method
         val last = home.implementation!!.instructions.withIndex().last()
         check(last.value.opcode == Opcode.RETURN_VOID)
-        home.addInstructions(last.index, """
+        // The method's last loop jumps to this return. Replace the return itself, so that jump lands on
+        // the call; inserting in front of it would leave the call where nothing reaches it.
+        home.replaceInstruction(last.index, """
             invoke-static/range {p0 .. p0}, $SWIFTKEY_RUNTIME/SettingsHooks;->installSettingsEntry(Ljava/lang/Object;)V
         """.trimIndent())
+        home.addInstructions(last.index + 1, "return-void")
         StockSettingsMenu.method.addInstructions(0, """
             invoke-static/range {p0 .. p1}, $SWIFTKEY_RUNTIME/SettingsHooks;->addThemeItem(Landroid/app/Activity;Landroid/view/Menu;)V
         """.trimIndent())

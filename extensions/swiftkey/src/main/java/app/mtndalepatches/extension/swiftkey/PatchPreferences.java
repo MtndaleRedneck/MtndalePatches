@@ -9,6 +9,7 @@ final class PatchPreferences {
     static final String HIDE_AI_EXTRAS = "hide_ai_extras";
     static final String PASSWORD_TOOLBAR = "password_toolbar";
     static final String TELEMETRY_OFF = "telemetry_off";
+    static final String HIDE_SYNC_ROW = "hide_sync_row";
     static final String SETTINGS_DARK = "settings_dark";
 
     private PatchPreferences() {}

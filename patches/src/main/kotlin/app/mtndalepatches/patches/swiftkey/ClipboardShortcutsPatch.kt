@@ -15,8 +15,8 @@ import org.w3c.dom.Element
 
 private val dedicatedCandidateClipboardSlot = resourcePatch {
     execute {
-        // Keep the stock end-view holder and its action intact. Give Clipboard an
-        // independent sibling at the end of the prediction row; it collapses when hidden.
+        // Keep the stock holders, their actions, and the predictions' width intact. Clipboard gets
+        // its own frame laid over the right end of the prediction row.
         document("res/layout/candidate_container_layout.xml").use { doc ->
             val android = "http://schemas.android.com/apk/res/android"
             val root = doc.documentElement
@@ -27,15 +27,14 @@ private val dedicatedCandidateClipboardSlot = resourcePatch {
             fun Element.readId() = getAttributeNS(android, "id").substringAfter('/')
             val stockEnd = frames.single { it.readId() == "end_view_container" }
             val predictions = frames.single { it.readId() == "tap_view_container" }
-            val endConstraint = "layout_constraintEnd_toStartOf"
+            val switchEnd = frames.single { it.readId() == "layout_switch_container" }
             // Preserve the decoder's actual package namespace and prefix for stock attributes.
-            val endAttribute = predictions.attributes.let { attributes ->
-                (0 until attributes.length).map { attributes.item(it) }.single { it.localName == endConstraint }
+            val endAttribute = switchEnd.attributes.let { attributes ->
+                (0 until attributes.length).map { attributes.item(it) }.single { it.localName == "layout_constraintEnd_toEndOf" }
             }
             val app = requireNotNull(endAttribute.namespaceURI)
             val prefix = requireNotNull(endAttribute.prefix)
-            val predictionsEnd = endAttribute.nodeValue
-            check(predictionsEnd.substringAfter('/') == "end_view_container")
+            check(predictions.getAttributeNS(app, "layout_constraintEnd_toStartOf").substringAfter('/') == "end_view_container")
             val slot = doc.createElement("FrameLayout")
             val id = "mtndale_clipboard_slot"
             check(frames.none { it.readId() == id })
@@ -48,9 +47,9 @@ private val dedicatedCandidateClipboardSlot = resourcePatch {
             for (name in listOf("layout_constraintBottom_toBottomOf", "layout_constraintTop_toTopOf")) {
                 slot.setAttributeNS(app, "$prefix:$name", stockEnd.getAttributeNS(app, name).also { check(it.isNotEmpty()) })
             }
-            slot.setAttributeNS(app, "$prefix:$endConstraint", predictionsEnd)
-            predictions.setAttributeNS(app, "$prefix:$endConstraint", "@id/$id")
-            root.insertBefore(slot, stockEnd)
+            slot.setAttributeNS(app, "$prefix:layout_constraintEnd_toEndOf", endAttribute.nodeValue)
+            // Outside the stock chain, over the empty space at the right end: nothing else moves.
+            root.appendChild(slot)
         }
     }
 }
@@ -87,6 +86,22 @@ private object StockInputEnd : Fingerprint(
     name = "onFinishInputView",
     parameters = listOf("Z"),
     returnType = "V",
+)
+
+/** Draws the sync switch row at the top of the clipboard panel. */
+private object StockSyncRow : Fingerprint(
+    definingClass = "Lde0/e;",
+    name = "e",
+    parameters = emptyList(),
+    returnType = "V",
+)
+
+/** Picks which prompt, if any, the clipboard panel shows above its items. */
+private object StockClipboardPrompt : Fingerprint(
+    definingClass = "Ltd0/m;",
+    name = "g",
+    parameters = emptyList(),
+    returnType = "Ltd0/b;",
 )
 
 private val installedConfig = featureMarker(SWIFTKEY_CLIPBOARD_CONFIG)
@@ -137,6 +152,29 @@ val swiftKeyClipboardShortcuts = patch(
                 invoke-static/range {p0 .. p0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->mountCandidateShortcut(Landroid/view/View;)V
             """.trimIndent())
         }
+        // Only the last return follows the branch that sets the row's text; the others hide the row or grey it out.
+        val syncRow = StockSyncRow.method
+        val drawn = syncRow.implementation!!.instructions.withIndex().last()
+        check(drawn.value.opcode == Opcode.RETURN_VOID)
+        syncRow.addInstructions(drawn.index, """
+            iget-object v0, p0, Lde0/e;->c:Ljava/lang/Object;
+            check-cast v0, Landroid/view/View;
+            invoke-static {v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->syncRowDrawn(Landroid/view/View;)V
+        """.trimIndent())
+
+        // Prompt 1 asks to add screenshots to the clipboard. It comes back after "Later", so it becomes
+        // prompt 0, which is no prompt, before anything reads it.
+        val prompt = StockClipboardPrompt.method
+        val read = prompt.implementation!!.instructions.withIndex().single { (_, insn) ->
+            (insn as? ReferenceInstruction)?.reference.let { it is MethodReference && it.name == "ordinal" }
+        }
+        val type = (read.value as Instruction35c).registerC
+        prompt.addInstructions(read.index, """
+            invoke-static {v$type}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->withoutScreenshotPrompt(Ljava/lang/Enum;)Ljava/lang/Enum;
+            move-result-object v$type
+            check-cast v$type, Ltd0/b;
+        """.trimIndent())
+
         val onStart = StockInputStart.method
         val end = onStart.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
         onStart.addInstructions(end.index, """

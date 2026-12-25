@@ -5,6 +5,8 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -82,6 +84,28 @@ public final class ClipboardShortcuts {
         }
     }
 
+    private static final int SYNC_STATUS = 0x7f0a04ec;
+    private static final int SYNC_ON_TEXT = 0x7f1400e6;
+
+    /** Hides the sync row while it only says that syncing is on. Paused and error rows stay. */
+    public static void syncRowDrawn(View row) {
+        try {
+            TextView status = row.findViewById(SYNC_STATUS);
+            if (status != null && PatchPreferences.enabled(row.getContext(), PatchPreferences.HIDE_SYNC_ROW)
+                && row.getResources().getString(SYNC_ON_TEXT).contentEquals(status.getText())) {
+                row.setVisibility(View.GONE);
+            }
+        } catch (RuntimeException ignored) {
+            // Leave the row as SwiftKey drew it.
+        }
+    }
+
+    /** SwiftKey's prompt type, with the screenshot prompt turned into no prompt. */
+    public static Enum<?> withoutScreenshotPrompt(Enum<?> prompt) {
+        if (prompt.ordinal() != 1) return prompt;
+        return (Enum<?>) prompt.getDeclaringClass().getEnumConstants()[0];
+    }
+
     public static void mountCandidateShortcut(View root) {
         if (!(root.findViewWithTag(PATCH_SLOT) instanceof FrameLayout)) return;
         if (CANDIDATE_CONTAINERS.put(root, Boolean.TRUE) == null) {
@@ -122,7 +146,8 @@ public final class ClipboardShortcuts {
         InputMethodService keyboard = service.get();
         ImageButton button = frame.findViewById(BUTTON_ID);
         boolean show = allowShow && clipboardAllowed(keyboard, overlay.get()) && active(keyboard)
-            && PatchPreferences.enabled(keyboard, PatchPreferences.SUGGESTION_CLIPBOARD);
+            && PatchPreferences.enabled(keyboard, PatchPreferences.SUGGESTION_CLIPBOARD)
+            && !stockUsesRightEnd(root, frame);
         if (!show) {
             if (button != null) frame.removeView(button);
             frame.setVisibility(View.GONE);
@@ -143,7 +168,7 @@ public final class ClipboardShortcuts {
                 button.setMinimumWidth(0);
                 button.setMinimumHeight(0);
                 button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                int pad = Math.round(7 * frame.getResources().getDisplayMetrics().density);
+                int pad = Math.round(4 * frame.getResources().getDisplayMetrics().density);
                 button.setPadding(pad, pad, pad, pad);
                 button.setOnClickListener(clicked -> open(PatchPreferences.SUGGESTION_CLIPBOARD));
                 frame.addView(button, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
@@ -159,6 +184,23 @@ public final class ClipboardShortcuts {
             if (button != null && button.getParent() == frame) frame.removeView(button);
             frame.setVisibility(View.GONE);
         }
+    }
+
+    /** Whether one of SwiftKey's own buttons is showing where the shortcut goes. */
+    private static boolean stockUsesRightEnd(View root, View slot) {
+        if (!(root instanceof ViewGroup) || root.getWidth() == 0) return false;
+        ViewGroup row = (ViewGroup) root;
+        int left = root.getWidth() - Math.round(34 * root.getResources().getDisplayMetrics().density);
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child == slot || !(child instanceof ViewGroup) || child.getVisibility() != View.VISIBLE
+                || child.getRight() <= left || child.getWidth() == 0 || child.getWidth() >= root.getWidth() / 2) continue;
+            ViewGroup holder = (ViewGroup) child;
+            for (int j = 0; j < holder.getChildCount(); j++) {
+                if (holder.getChildAt(j).getVisibility() == View.VISIBLE) return true;
+            }
+        }
+        return false;
     }
 
     private static Object field(Object owner, String name) throws ReflectiveOperationException {

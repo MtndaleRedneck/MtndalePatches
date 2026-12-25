@@ -2,6 +2,8 @@ package app.mtndalepatches.extension.swiftkey;
 
 import android.app.Activity;
 import android.app.Application;
+import android.app.UiModeManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
@@ -30,7 +32,7 @@ public final class SettingsHooks {
     private SettingsHooks() {}
 
     public static Context wrapSettingsContext(Activity activity, Context base) {
-        if (!STOCK_SETTINGS.equals(activity.getClass().getName())) return base;
+        if (Build.VERSION.SDK_INT >= 31 || !STOCK_SETTINGS.equals(activity.getClass().getName())) return base;
         SharedPreferences prefs = PatchPreferences.get(base);
         if (!prefs.contains(PatchPreferences.SETTINGS_DARK)) return base;
         Configuration override = new Configuration();
@@ -101,21 +103,38 @@ public final class SettingsHooks {
 
     public static void addThemeItem(Activity activity, Menu menu) {
         if (menu.findItem(MODE_ITEM) != null) return;
+        SharedPreferences saved = PatchPreferences.get(activity);
+        if (saved.contains(PatchPreferences.SETTINGS_DARK)) {
+            applyNightMode(activity, saved.getBoolean(PatchPreferences.SETTINGS_DARK, false));
+        }
         boolean dark = (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         watchAppearance(activity, dark);
         MenuItem item = menu.add(Menu.NONE, MODE_ITEM, Menu.NONE, dark ? "Use light settings" : "Use dark settings");
-        item.setIcon(new SunIcon(dark ? Color.WHITE : Color.BLACK));
+        item.setIcon(new SunIcon(dark ? Color.WHITE : Color.BLACK,
+            Math.round(24 * activity.getResources().getDisplayMetrics().density)));
         item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         item.setOnMenuItemClickListener(clicked -> {
             PatchPreferences.get(activity).edit().putBoolean(PatchPreferences.SETTINGS_DARK, !dark).apply();
+            applyNightMode(activity, !dark);
             activity.recreate();
             return true;
         });
     }
 
+    /**
+     * AppCompat puts its own night mode back over whatever context a page is given. It follows the app's
+     * night mode, which Android 12 and later let an app set for itself and keep across restarts.
+     */
+    private static void applyNightMode(Context context, boolean dark) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        UiModeManager modes = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
+        if (modes != null) modes.setApplicationNightMode(dark ? UiModeManager.MODE_NIGHT_YES : UiModeManager.MODE_NIGHT_NO);
+    }
+
     private static final class SunIcon extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        SunIcon(int color) { paint.setColor(color); paint.setStyle(Paint.Style.STROKE); }
+        private final int size;
+        SunIcon(int color, int size) { this.size = size; paint.setColor(color); paint.setStyle(Paint.Style.STROKE); }
         @Override public void draw(Canvas canvas) {
             float cx = getBounds().exactCenterX(), cy = getBounds().exactCenterY();
             float unit = Math.min(getBounds().width(), getBounds().height()) / 24f;
@@ -127,8 +146,8 @@ public final class SettingsHooks {
                 canvas.drawLine(cx + dx * 8, cy + dy * 8, cx + dx * 10.5f, cy + dy * 10.5f, paint);
             }
         }
-        @Override public int getIntrinsicWidth() { return 24; }
-        @Override public int getIntrinsicHeight() { return 24; }
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
         @Override public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
