@@ -35,10 +35,10 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
         switch (key) {
             case PatchPreferences.SUGGESTION_CLIPBOARD: return "Suggestion bar clipboard";
             case PatchPreferences.EMOJI_HOLD: return "Emoji key clipboard";
-            case PatchPreferences.PANEL_CLIPBOARD: return "Emoji panel clipboard";
+            case PatchPreferences.PANEL_CLIPBOARD: return "GIF tab clipboard";
             case PatchPreferences.HIDE_SYNC_ROW: return "Hide Syncing ON";
             case PatchPreferences.HIDE_AI_EXTRAS: return "Hide AI extras";
-            case PatchPreferences.BACK_CLOSES_CLIPBOARD: return "Back to keyboard from clipboard";
+            case PatchPreferences.BACK_CLOSES_CLIPBOARD: return "Back to keyboard";
             case PatchPreferences.HIDE_STICKERS: return "Hide stickers";
             case PatchPreferences.HIDE_CAMERA: return "Hide camera";
             case PatchPreferences.PASSWORD_TOOLBAR: return "Toolbar in password fields";

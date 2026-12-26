@@ -57,9 +57,22 @@ private val dedicatedCandidateClipboardSlot = resourcePatch {
     }
 }
 
+/**
+ * Android 16 hides an app's keyboard on Back without asking it, unless the app keeps the older Back handling. SwiftKey
+ * targets that release, so it says so here, and Back reaches onKeyDown again.
+ */
+private val keyboardReceivesBack = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { doc ->
+            val application = doc.getElementsByTagName("application").item(0) as Element
+            application.setAttribute("android:enableOnBackInvokedCallback", "false")
+        }
+    }
+}
+
 private val emojiPanelClipboardSlot = resourcePatch {
     execute {
-        // The row with the emoji panel's tabs is hub_top_row. The toolbar panel's own top bar is hidden there.
+        // The row with the Emoji and GIF tabs is hub_top_row. The toolbar panel's own top bar is hidden there.
         // Clipboard gets its own square at the right end; the stock button and the tabs end where it begins.
         document("res/layout/hub_view.xml").use { doc ->
             val android = "http://schemas.android.com/apk/res/android"
@@ -103,6 +116,14 @@ private object StockKeyActionFactory : Fingerprint(
     name = "p",
     parameters = listOf("Loc0/m1;", "Lnm0/d;"),
     returnType = "Lqc0/a;",
+)
+
+/** Makes a key from its content, gestures and spoken label; the emoji key passes through here. */
+private object StockKeyBuilder : Fingerprint(
+    definingClass = "Loc0/b1;",
+    name = "B",
+    parameters = listOf("Loc0/w0;", "Loc0/p1;", "Lmd0/r;", "Lvc0/g;", "Lqc0/a;", "Lpc0/c;"),
+    returnType = "Loc0/v1;",
 )
 
 private object StockCandidateContainer : Fingerprint(
@@ -175,11 +196,11 @@ private val installedConfig = featureMarker(SWIFTKEY_CLIPBOARD_CONFIG)
 
 @Suppress("unused")
 val swiftKeyClipboardShortcuts = patch(
-    description = "Opens the clipboard from the suggestion bar, the emoji panel, or by holding the emoji key.",
+    description = "Opens the clipboard from the suggestion bar, the GIF tab, or by holding the emoji key.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(dedicatedCandidateClipboardSlot, emojiPanelClipboardSlot, installedConfig)
+    dependsOn(dedicatedCandidateClipboardSlot, emojiPanelClipboardSlot, keyboardReceivesBack, installedConfig)
     extendWith("extensions/swiftkey.mpe")
 
     execute {
@@ -209,6 +230,12 @@ val swiftKeyClipboardShortcuts = patch(
         // Insert before the callback. The stock callback then registers tap and rendering unchanged.
         factory.addInstructions(stockInvoke.index, """
             invoke-static {p1, v$builder}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->registerFromDelegate(Ljava/lang/Object;Ljava/lang/Object;)V
+        """.trimIndent())
+
+        StockKeyBuilder.method.addInstructions(0, """
+            invoke-static/range {p4 .. p4}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->emojiKeyIcon(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object p4
+            check-cast p4, Lvc0/g;
         """.trimIndent())
 
         val container = StockCandidateContainer.method
@@ -262,7 +289,7 @@ val swiftKeyClipboardShortcuts = patch(
             check-cast v$type, Ltd0/b;
         """.trimIndent())
 
-        // Back leaves the clipboard panel for the keyboard. Both halves of the press are taken.
+        // Back leaves an open panel for the keyboard. Both halves of the press are taken.
         for ((method, call) in listOf(
             StockKeyDown.method to "invoke-static {p1, p2}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->backKeyDown(ILandroid/view/KeyEvent;)Z",
             StockKeyUp.method to "invoke-static {p1}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->backKeyUp(I)Z",

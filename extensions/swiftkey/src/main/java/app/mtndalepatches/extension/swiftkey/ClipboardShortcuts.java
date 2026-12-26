@@ -35,15 +35,15 @@ public final class ClipboardShortcuts {
     private static final int CLIPBOARD_ICON = 0x7f080209;
     private static final int CLIPBOARD_LABEL = 0x7f1400d7;
     private static final String PATCH_SLOT = "mtndale_clipboard_slot";
+    private static final String PANEL_SLOT = "mtndale_panel_clipboard_slot";
+    private static final WeakHashMap<View, Boolean> PANEL_WATCHED = new WeakHashMap<>();
+    private static int panelSlotId;
+    private static WeakReference<View> panelSlot = new WeakReference<>(null);
     private static final int BUTTON_ID = View.generateViewId();
     private static final WeakHashMap<View, Boolean> CANDIDATE_CONTAINERS = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> HIDDEN_SYNC_ROWS = new WeakHashMap<>();
     private static volatile Object keyFeedback;
     private static boolean swallowBackUp;
-    private static final String PANEL_SLOT = "mtndale_panel_clipboard_slot";
-    private static final WeakHashMap<View, Boolean> PANEL_WATCHED = new WeakHashMap<>();
-    private static int panelSlotId;
-    private static WeakReference<View> panelSlot = new WeakReference<>(null);
 
     private ClipboardShortcuts() {}
 
@@ -77,8 +77,8 @@ public final class ClipboardShortcuts {
         Object controller = overlay.get();
         if (!clipboardAllowed(keyboard, controller) || !active(keyboard)
             || !PatchPreferences.enabled(keyboard, key)) return false;
-        // From the emoji panel the tab row has to go first, or it stays on top of the clipboard.
-        if (PatchPreferences.PANEL_CLIPBOARD.equals(key) && !dismissTabRow()) return false;
+        // From the GIF tab the tab row has to go first, or it stays on top of the clipboard.
+        if (PatchPreferences.PANEL_CLIPBOARD.equals(key) && !dismissTabRow(keyboard)) return false;
         try {
             // This is the stock toolbar's Clipboard command, including its own eligibility checks.
             controller.getClass().getMethod("h", String.class).invoke(controller, (Object) null);
@@ -106,10 +106,10 @@ public final class ClipboardShortcuts {
     private static final int SYNC_STATUS = 0x7f0a04ec;
     private static final int SYNC_ON_TEXT = 0x7f1400e6;
 
-    /** Back, while the clipboard panel is open, returns to the keyboard instead of closing it. */
+    /** Back, while a panel is open, returns to the main keyboard. On the keyboard itself it closes as usual. */
     public static boolean backKeyDown(int code, KeyEvent event) {
         if (code != KeyEvent.KEYCODE_BACK) return false;
-        if (event.getRepeatCount() == 0) swallowBackUp = closeClipboardPanel();
+        if (event.getRepeatCount() == 0) swallowBackUp = closePanel();
         return swallowBackUp;
     }
 
@@ -119,18 +119,25 @@ public final class ClipboardShortcuts {
         return true;
     }
 
-    private static boolean closeClipboardPanel() {
+    private static boolean closePanel() {
         InputMethodService keyboard = service.get();
         Object controller = overlay.get();
-        if (controller == null || !active(keyboard)
+        if (controller == null || !active(keyboard) || !keyboard.isInputViewShown()
             || !PatchPreferences.enabled(keyboard, PatchPreferences.BACK_CLOSES_CLIPBOARD)) return false;
         try {
-            // ob0.z2 is the clipboard panel's state.
             Object panel = currentPanel(controller);
-            if (panel == null || !panel.getClass().getName().equals("ob0.z2")) return false;
+            if (panel == null) return false;
+            // The plain states are enum values. EMPTY is the keyboard with nothing over it.
+            if (panel instanceof Enum) {
+                String name = ((Enum<?>) panel).name();
+                if (name.equals("EMPTY")) return backToLetters(keyboard);
+                if (name.equals("LOCK_SCREEN")) return false;
+            }
             Class<?> trigger = Class.forName("qz.l6", false, controller.getClass().getClassLoader());
             for (Object value : trigger.getEnumConstants()) {
                 if (((Enum<?>) value).name().equals("TOOLBAR_PANEL_BACK_BUTTON")) {
+                    // ob0.o3 is the emoji panel. Its tab row is dismissed separately from the panel.
+                    if (panel.getClass().getName().equals("ob0.o3")) dismissTabRow(keyboard);
                     controller.getClass().getMethod("c", trigger).invoke(controller, value);
                     return true;
                 }
@@ -139,6 +146,59 @@ public final class ClipboardShortcuts {
             // Leave back to SwiftKey.
         }
         return false;
+    }
+
+    /**
+     * The numbers and symbols pages are keyboard layouts, not panels. In a text field, Back returns from them to
+     * letters. A number field keeps its own layout, so Back closes the keyboard there.
+     */
+    private static boolean backToLetters(InputMethodService keyboard) {
+        EditorInfo editor = keyboard.getCurrentInputEditorInfo();
+        if (editor == null || (editor.inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false;
+        try {
+            // KeyboardService.j.e is the running keyboard; its z switches layouts, a.d holds the one on screen (m).
+            Object switcher = field(field(field(keyboard, "j"), "e"), "z");
+            Object layouts = field(field(switcher, "a"), "d");
+            Object type = field(field(layouts, "m"), "y");
+            if (type == null || !((Enum<?>) type).name().startsWith("SYMBOLS")) return false;
+            // E.e() is the letters layout of the current language.
+            Object list = field(layouts, "E");
+            Object letters = list.getClass().getMethod("e").invoke(list);
+            ClassLoader loader = switcher.getClass().getClassLoader();
+            Class<?> breadcrumb = Class.forName("wh0.a", false, loader);
+            switcher.getClass().getMethod("c", breadcrumb, Class.forName("ak0.m", false, loader))
+                .invoke(switcher, breadcrumb.getConstructor().newInstance(), letters);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
+    }
+
+    /** Dismisses the emoji panel's tab row the way SwiftKey's own Clipboard command does before it opens. */
+    private static boolean dismissTabRow(InputMethodService keyboard) {
+        Dialog dialog = keyboard.getWindow();
+        if (dialog == null || dialog.getWindow() == null) return false;
+        Object hub = findHub(dialog.getWindow().getDecorView());
+        if (hub == null) return false;
+        try {
+            // vd0.g.b.a is the panel's router and its c the tab row's state holder; 3 is the command's own reason.
+            Object rowState = field(field(field(hub, "b"), "a"), "c");
+            rowState.getClass().getMethod("a", int.class).invoke(rowState, 3);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
+    }
+
+    private static Object findHub(View view) {
+        if (view.getClass().getName().equals("vd0.g")) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            Object hub = findHub(group.getChildAt(i));
+            if (hub != null) return hub;
+        }
+        return null;
     }
 
     /** SwiftKey's own key feedback object. Settings screens build one too, which is not kept. */
@@ -218,7 +278,7 @@ public final class ClipboardShortcuts {
         hideCandidateContainers();
     }
 
-    /** The emoji panel is swapped in without a new input view, so the keyboard window is watched as it draws. */
+    /** The GIF tab is swapped in without a new input view, so the keyboard window is watched as it draws. */
     private static void watchEmojiPanel(InputMethodService keyboard) {
         Dialog dialog = keyboard.getWindow();
         if (dialog == null || dialog.getWindow() == null) return;
@@ -261,8 +321,8 @@ public final class ClipboardShortcuts {
     }
 
     /**
-     * The icon shows on the Emoji and GIF tabs, and only while SwiftKey has no button of its own at that end of the
-     * tab row.
+     * The icon shows on the GIF tab, not the Emoji screen, and only while SwiftKey has no button of its own at that
+     * end of the tab row.
      */
     private static boolean panelHasRoom(View slot) {
         if (!(slot.getParent() instanceof View)) return false;
@@ -275,7 +335,7 @@ public final class ClipboardShortcuts {
         try {
             // v is the selected tab and b that tab's id (3 emoji, 4 GIF).
             Object tab = field(field(hub, "v"), "b");
-            return Integer.valueOf(3).equals(tab) || Integer.valueOf(4).equals(tab);
+            return Integer.valueOf(4).equals(tab);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
         }
@@ -287,21 +347,6 @@ public final class ClipboardShortcuts {
             if (parent.getClass().getName().equals("vd0.g")) return parent;
         }
         return null;
-    }
-
-    /** Dismisses the emoji panel's tab row the way SwiftKey's own Clipboard command does before it opens. */
-    private static boolean dismissTabRow() {
-        View slot = panelSlot.get();
-        Object hub = slot == null || !slot.isAttachedToWindow() ? null : hubAbove(slot);
-        if (hub == null) return false;
-        try {
-            // vd0.g.b.a is the panel's router and its c the tab row's state holder; 3 is the command's own reason.
-            Object rowState = field(field(field(hub, "b"), "a"), "c");
-            rowState.getClass().getMethod("a", int.class).invoke(rowState, 3);
-            return true;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-            return false;
-        }
     }
 
     private static boolean emojiPanelOpen() {
@@ -447,6 +492,37 @@ public final class ClipboardShortcuts {
 
     private static Object field(Object owner, String name) throws ReflectiveOperationException {
         return owner.getClass().getField(name).get(owner);
+    }
+
+    private static final int SMILEY_KEY_ICON = 19;
+    private static final int CLIPBOARD_KEY_ICON = 22;
+
+    /**
+     * Draws a clipboard hint above the emoji key's face while holding the key opens the clipboard, the way SwiftKey
+     * draws the microphone above the comma. Takes and returns SwiftKey's key content object.
+     */
+    public static Object emojiKeyIcon(Object content) {
+        try {
+            if (content == null || !content.getClass().getName().equals("vc0.f")
+                    || content.getClass().getField("a").getInt(content) != SMILEY_KEY_ICON) return content;
+            Context context = (Context) Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+            if (context == null || !PatchPreferences.enabled(context, PatchPreferences.EMOJI_HOLD)) return content;
+            ClassLoader loader = content.getClass().getClassLoader();
+            Class<?> part = Class.forName("vc0.g", false, loader);
+            Class<?> state = Class.forName("oc0.l1", false, loader);
+            Class<?> alignment = Class.forName("md0.t", false, loader);
+            Object hint = content.getClass().getConstructor(int.class, state, float.class, boolean.class,
+                    boolean.class, boolean.class, int[].class, alignment)
+                .newInstance(CLIPBOARD_KEY_ICON, state.getEnumConstants()[1], 1.0f, true, false, false, new int[0], null);
+            Class<?> placement = Class.forName("sd0.d", false, loader);
+            Object smileyPlacement = Class.forName("sd0.b", false, loader).getField("a").get(null);
+            return Class.forName("vc0.c", false, loader)
+                .getConstructor(part, part, float.class, int.class, placement, boolean.class)
+                .newInstance(hint, content, 0.65f, 1, smileyPlacement, false);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return content;
+        }
     }
 
     public static void registerFromDelegate(Object delegate, Object builder) {
