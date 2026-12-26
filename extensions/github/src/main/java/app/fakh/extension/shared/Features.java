@@ -135,9 +135,11 @@ public final class Features {
         if (store == null) return defaultOn;
         try {
             return store.getBoolean(id, defaultOn);
-        } catch (ClassCastException text) {
-            // A feature that keeps a chosen text under its id, such as the icon theme, is on.
-            return true;
+        } catch (ClassCastException otherType) {
+            // A feature that keeps a chosen text under its id, such as the icon theme, is on while one is chosen.
+            Object chosen = store.getAll().get(id);
+            return chosen instanceof String && !((String) chosen).isEmpty()
+                    && !"false".equalsIgnoreCase((String) chosen);
         }
     }
 

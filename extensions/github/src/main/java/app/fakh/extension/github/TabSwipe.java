@@ -33,6 +33,8 @@ final class TabSwipe {
     private static final int IDLE = 0;
     private static final int WATCHING = 1;
     private static final int SWIPING = 2;
+    /** A second finger joined a swipe: the rest of the gesture is still kept from the app, and no tab opens. */
+    private static final int DROPPED = 3;
 
     private static final WeakHashMap<Window, Boolean> installed = new WeakHashMap<>();
 
@@ -100,9 +102,10 @@ final class TabSwipe {
                 return false;
             case MotionEvent.ACTION_POINTER_DOWN:
                 if (state == WATCHING) state = IDLE;
-                return state == SWIPING;
+                if (state == SWIPING) state = DROPPED;
+                return state == DROPPED;
             case MotionEvent.ACTION_MOVE:
-                if (state == SWIPING) return true;
+                if (state == SWIPING || state == DROPPED) return true;
                 if (state != WATCHING) return false;
                 float dx = x - downX;
                 float dy = y - downY;
@@ -125,8 +128,9 @@ final class TabSwipe {
                 return true;
             case MotionEvent.ACTION_UP:
                 if (state != SWIPING) {
+                    boolean dropped = state == DROPPED;
                     state = IDLE;
-                    return false;
+                    return dropped;
                 }
                 state = IDLE;
                 float travel = x - downX;
@@ -136,11 +140,11 @@ final class TabSwipe {
                 }
                 return true;
             case MotionEvent.ACTION_CANCEL:
-                boolean kept = state == SWIPING;
+                boolean kept = state == SWIPING || state == DROPPED;
                 state = IDLE;
                 return kept;
             default:
-                return state == SWIPING;
+                return state == SWIPING || state == DROPPED;
         }
     }
 

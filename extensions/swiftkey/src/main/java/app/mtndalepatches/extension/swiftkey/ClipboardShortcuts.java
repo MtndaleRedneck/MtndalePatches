@@ -390,7 +390,7 @@ public final class ClipboardShortcuts {
         ImageButton button = frame.findViewById(BUTTON_ID);
         boolean show = allowShow && clipboardAllowed(keyboard, overlay.get()) && active(keyboard)
             && PatchPreferences.enabled(keyboard, PatchPreferences.SUGGESTION_CLIPBOARD)
-            && emptyRightEnd(root);
+            && emptyRowEnd(root);
         if (!show) {
             if (button != null) frame.removeView(button);
             frame.setVisibility(View.GONE);
@@ -413,17 +413,21 @@ public final class ClipboardShortcuts {
     }
 
     /**
-     * Whether SwiftKey left empty space at the right end: the predictions stop short of it, and none of its
-     * own holders there draws anything. The shortcut only ever fills that space.
+     * Whether SwiftKey left empty space at the end of the row, which is the left in a right-to-left layout: the
+     * predictions stop short of it, and none of its own holders there draws anything. The shortcut only ever fills
+     * that space.
      */
-    private static boolean emptyRightEnd(View root) {
+    private static boolean emptyRowEnd(View root) {
         View predictions = root.findViewById(PREDICTIONS);
         if (!(root instanceof ViewGroup) || predictions == null || root.getWidth() == 0) return false;
-        int left = root.getWidth() - Math.round(30 * root.getResources().getDisplayMetrics().density);
-        if (predictions.getRight() > left) return false;
+        boolean mirrored = root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int slot = Math.round(30 * root.getResources().getDisplayMetrics().density);
+        int left = mirrored ? 0 : root.getWidth() - slot;
+        int right = mirrored ? slot : root.getWidth();
+        if (mirrored ? predictions.getLeft() < right : predictions.getRight() > left) return false;
         for (int id : new int[]{END_VIEW, LAYOUT_SWITCH}) {
             View holder = root.findViewById(id);
-            if (holder != null && holder.getRight() > left && draws(holder)) return false;
+            if (holder != null && holder.getRight() > left && holder.getLeft() < right && draws(holder)) return false;
         }
         return true;
     }

@@ -1,3 +1,12 @@
+## 1.0.0-dev.12 (2026-12-26)
+
+Fixed:
+- SwiftKey: in right-to-left layouts, such as Hebrew, the suggestion bar clipboard icon now checks the end it sits on, so it stays off SwiftKey's own buttons.
+- GitHub: adding a second finger during a tab swipe no longer switches tabs.
+
+Changed:
+- Removed unused old settings backup code.
+
 ## 1.0.0-dev.11 (2026-12-25)
 
 Fixed:

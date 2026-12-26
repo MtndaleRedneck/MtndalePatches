@@ -449,10 +449,6 @@ public final class MaterialYou {
             PatchMenu.open(context, key);
             return;
         }
-        if (Backup.opens(key)) {
-            Backup.open(context, key);
-            return;
-        }
         if (ChoiceSheets.opens(key)) {
             ChoiceSheets.open(activity(context), key, preference);
             return;
