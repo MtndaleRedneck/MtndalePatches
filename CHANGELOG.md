@@ -1,3 +1,12 @@
+## 1.0.0-dev.23 (2026-12-27)
+
+Fixed:
+- **GitHub:** the name in the top bar is shown whole or not at all while scrolling, never cut in half.
+- **SwiftKey:** hiding the Rewards card holds up better against SwiftKey updates.
+
+Removed:
+- **GitHub:** downloading files and release files inside the app, and the permission to install apps. Downloads open in the browser as usual, and download counts stay.
+
 ## 1.0.0-dev.22 (2026-12-27)
 
 Fixed:
