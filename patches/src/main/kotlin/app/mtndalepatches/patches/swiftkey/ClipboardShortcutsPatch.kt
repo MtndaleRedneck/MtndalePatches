@@ -6,13 +6,20 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
+import app.morphe.patcher.string
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourcePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
@@ -105,32 +112,42 @@ private val emojiPanelClipboardSlot = resourcePatch {
     }
 }
 
+// SwiftKey's own classes are found by their text, layouts and shapes, never by their scrambled names, and the
+// names the patched code needs are read from what was found.
+
+/** The toolbar's controller. */
+private object ToolbarController : Fingerprint(strings = listOf("No Hub item for toolbar item type "))
+
 private object StockToolbar : Fingerprint(
-    definingClass = "Lzd0/b1;",
+    classFingerprint = ToolbarController,
     name = "<init>",
     returnType = "V",
 )
 
-private object StockKeyActionFactory : Fingerprint(
-    definingClass = "Loc0/u0;",
-    name = "p",
-    parameters = listOf("Loc0/m1;", "Lnm0/d;"),
-    returnType = "Lqc0/a;",
-)
+/** Holds the builders of the keyboard's keys. */
+private object KeyBuilders : Fingerprint(strings = listOf("IME Go key requires a bottom icon"))
 
 /** Makes a key from its content, gestures and spoken label; the emoji key passes through here. */
 private object StockKeyBuilder : Fingerprint(
-    definingClass = "Loc0/b1;",
-    name = "B",
-    parameters = listOf("Loc0/w0;", "Loc0/p1;", "Lmd0/r;", "Lvc0/g;", "Lqc0/a;", "Lpc0/c;"),
-    returnType = "Loc0/v1;",
+    classFingerprint = KeyBuilders,
+    custom = { method, _ ->
+        method.parameterTypes.size == 6 && method.returnType.startsWith("L") &&
+            method.implementation?.instructions?.count { it.opcode == Opcode.NEW_INSTANCE } == 2
+    },
 )
 
+/** The suggestion bar's view, known by the layout it is built from. */
+private object CandidateContainerView : Fingerprint(
+    name = "<init>",
+    filters = listOf(resourceLiteral(ResourceType.LAYOUT, "candidate_container_layout")),
+)
+
+/** Lays the bar out again. */
 private object StockCandidateContainer : Fingerprint(
-    definingClass = "Lxb0/e;",
-    name = "n",
+    classFingerprint = CandidateContainerView,
     parameters = emptyList(),
     returnType = "V",
+    filters = listOf(methodCall(name = "removeAllViews")),
 )
 
 private object StockKeyDown : Fingerprint(
@@ -163,33 +180,18 @@ private object StockInputEnd : Fingerprint(
 
 /** Draws the sync switch row at the top of the clipboard panel. */
 private object StockSyncRow : Fingerprint(
-    definingClass = "Lde0/e;",
-    name = "e",
     parameters = emptyList(),
     returnType = "V",
+    filters = listOf(
+        string("cloud_clipboard_syncing_enabled_key"),
+        methodCall(name = "setOnCheckedChangeListener"),
+    ),
 )
 
 /** Picks which prompt, if any, the clipboard panel shows above its items. */
 private object StockClipboardPrompt : Fingerprint(
-    definingClass = "Ltd0/m;",
-    name = "g",
     parameters = emptyList(),
-    returnType = "Ltd0/b;",
-)
-
-/** SwiftKey's key press feedback: its constructor, and the vibrate-only call the extension makes. */
-private object StockKeyFeedback : Fingerprint(
-    definingClass = "Lob0/c;",
-    name = "<init>",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;", "Lob0/n1;"),
-)
-
-private object StockKeyVibration : Fingerprint(
-    definingClass = "Lob0/c;",
-    name = "c",
-    returnType = "V",
-    parameters = listOf("Landroid/view/View;"),
+    strings = listOf("Unexpected banner type: "),
 )
 
 private val installedConfig = featureMarker(SWIFTKEY_CLIPBOARD_CONFIG)
@@ -205,25 +207,42 @@ val swiftKeyClipboardShortcuts = patch(
 
     execute {
         val toolbar = StockToolbar.method
-        check(toolbar.parameters.take(2).map { it.type } == listOf("Lcom/touchtype/KeyboardService;", "Lob0/u3;"))
+        check(toolbar.parameterTypes.first().toString() == "Lcom/touchtype/KeyboardService;")
         val ctor = toolbar.implementation!!
         val instructions = ctor.instructions
         val toolbarEnd = instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.single().index
+        // The two fields that keep the constructor's first two arguments.
+        val (service, model) = toolbar.parameterTypes.take(2).map { type ->
+            instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                .first { it.definingClass == toolbar.definingClass && it.type == type.toString() }
+        }
         check(ctor.registerCount == 31 && toolbar.parameters.size == 29)
         val lastStore = instructions[toolbarEnd - 1] as TwoRegisterInstruction
         check(lastStore.opcode == Opcode.IPUT_OBJECT && lastStore.registerA == 2 && lastStore.registerB == 1)
         // Stock reuses both original argument registers before returning. Reload the initialized
         // fields from p0 into dead registers instead of passing p1/p2 with invalid verifier types.
         toolbar.addInstructions(toolbarEnd, """
-            iget-object v0, p0, Lzd0/b1;->a:Lcom/touchtype/KeyboardService;
-            iget-object v2, p0, Lzd0/b1;->b:Lob0/u3;
+            iget-object v0, p0, $service
+            iget-object v2, p0, $model
             invoke-static {v0, v2}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->attach(Landroid/inputmethodservice/InputMethodService;Ljava/lang/Object;)V
         """.trimIndent())
 
-        val factory = StockKeyActionFactory.method
+        // The key builder's fifth parameter is a key's actions, and their factory takes a callback that sets them up.
+        val keyBuilder = StockKeyBuilder.method
+        val actions = keyBuilder.parameterTypes[4].toString()
+        val icon = keyBuilder.parameterTypes[3].toString()
+        val factory = Fingerprint(
+            returnType = actions,
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+            custom = { method, _ ->
+                method.parameterTypes.size == 2 && method.implementation?.instructions?.count {
+                    it.opcode == Opcode.INVOKE_INTERFACE
+                } == 1
+            },
+        ).method
         val stockInvoke = factory.implementation!!.instructions.withIndex().single { (_, insn) ->
             insn.opcode == Opcode.INVOKE_INTERFACE && (insn as? ReferenceInstruction)?.reference.let {
-                it is MethodReference && it.definingClass == "Lnm0/d;" && it.name == "invoke"
+                it is MethodReference && it.name == "invoke"
             }
         }
         val builder = (stockInvoke.value as Instruction35c).registerD
@@ -232,10 +251,10 @@ val swiftKeyClipboardShortcuts = patch(
             invoke-static {p1, v$builder}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->registerFromDelegate(Ljava/lang/Object;Ljava/lang/Object;)V
         """.trimIndent())
 
-        StockKeyBuilder.method.addInstructions(0, """
+        keyBuilder.addInstructions(0, """
             invoke-static/range {p4 .. p4}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->emojiKeyIcon(Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object p4
-            check-cast p4, Lvc0/g;
+            check-cast p4, $icon
         """.trimIndent())
 
         val container = StockCandidateContainer.method
@@ -255,24 +274,33 @@ val swiftKeyClipboardShortcuts = patch(
                     it is MethodReference && it.name == "setOnCheckedChangeListener"
                 }
         }.second
+        // The row's own view: the first thing the method reads from its object.
+        val row = syncRow.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            .first { it.definingClass == syncRow.definingClass }
+        check(row.type == "Ljava/lang/Object;")
         syncRow.addInstructions(drawn.index, """
-            iget-object v0, p0, Lde0/e;->c:Ljava/lang/Object;
+            iget-object v0, p0, $row
             check-cast v0, Landroid/view/View;
             invoke-static {v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->syncRowDrawn(Landroid/view/View;)V
         """.trimIndent())
 
         syncRow.addInstructions(0, """
-            iget-object v0, p0, Lde0/e;->c:Ljava/lang/Object;
+            iget-object v0, p0, $row
             check-cast v0, Landroid/view/View;
             invoke-static {v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->syncRowDrawing(Landroid/view/View;)V
         """.trimIndent())
 
         // The clipboard button vibrates through SwiftKey's own object, so its vibration settings apply.
-        StockKeyVibration.method
-        val feedback = StockKeyFeedback.method
+        val feedback = keyFeedbackConstructor()
+        check(
+            mutableClassDefBy(feedback.definingClass).methods.count {
+                it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;")
+            } == 1,
+        )
         val built = feedback.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
         feedback.addInstructions(built.index, """
-            iget-object v0, p0, Lob0/c;->a:Landroid/content/Context;
+            iget-object v0, p0, ${keyFeedbackContext(feedback)}
             invoke-static {p0, v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->keyFeedbackCreated(Ljava/lang/Object;Landroid/content/Context;)V
         """.trimIndent())
 
@@ -286,7 +314,7 @@ val swiftKeyClipboardShortcuts = patch(
         prompt.addInstructions(read.index, """
             invoke-static {v$type}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->withoutScreenshotPrompt(Ljava/lang/Enum;)Ljava/lang/Enum;
             move-result-object v$type
-            check-cast v$type, Ltd0/b;
+            check-cast v$type, ${prompt.returnType}
         """.trimIndent())
 
         // Back leaves an open panel for the keyboard. Both halves of the press are taken.
