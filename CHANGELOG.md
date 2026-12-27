@@ -1,3 +1,18 @@
+## 1.0.0-dev.15 (2026-12-27)
+
+Added:
+- SwiftKey: Undo and redo buttons on the toolbar, with a switch in Mtndale Patches, on by default.
+- SwiftKey: the toolbar holds only the buttons you leave on it. Drag one off and the rest spread out to fill the bar. What you drag off stays in the "..." grid.
+
+Changed:
+- SwiftKey: Translator, Rewards and the writing assistant are removed from the toolbar and its grid.
+- SwiftKey: the clipboard icon on the GIF tab is now off by default.
+- SwiftKey: the Mtndale Patches screens take their color from the keyboard theme.
+- SwiftKey: the patches declare the minimum Android version, 8.0.
+
+Fixed:
+- SwiftKey: the navigation bar no longer shows the plain Back arrow if the emoji panel's tab row could not be closed.
+
 ## 1.0.0-dev.14 (2026-12-26)
 
 Added:

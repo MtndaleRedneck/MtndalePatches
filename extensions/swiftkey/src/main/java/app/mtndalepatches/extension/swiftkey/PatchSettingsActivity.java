@@ -7,6 +7,8 @@ import app.mtndalepatches.extension.settings.PatchFeatures;
 import app.mtndalepatches.extension.settings.PatchSettingsBase;
 
 public final class PatchSettingsActivity extends PatchSettingsBase {
+    @Override protected Integer themeColor() { return ClipboardShortcuts.savedThemeColor(this); }
+
     @Override protected String appName() { return "SwiftKey"; }
     @Override protected SharedPreferences preferences() { return PatchPreferences.get(this); }
     @Override protected boolean darkMode() {
@@ -39,6 +41,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         String folder = folder();
         if (folder == null) {
             if (saveWord) toggle("Save word", "Hold a suggestion to save or remove the word.", PatchPreferences.SAVE_WORD, false);
+            if (panel) toggle("Undo and redo", "Two buttons in the toolbar.", PatchPreferences.UNDO_REDO, true);
             if (clipboard || password) folder(CLIPBOARD);
             if (panel) folder(PANEL);
             if (ai || telemetry) folder(AI);
@@ -46,7 +49,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             if (clipboard) {
                 toggle("Suggestion bar", "Tap the icon beside the suggestions.", PatchPreferences.SUGGESTION_CLIPBOARD, true);
                 toggle("Emoji key", "Hold the emoji key to open the clipboard.", PatchPreferences.EMOJI_HOLD, true);
-                toggle("GIF tab", "Tap the icon at the top of the GIF tab.", PatchPreferences.PANEL_CLIPBOARD, true);
+                toggle("GIF tab", "Tap the icon at the top of the GIF tab.", PatchPreferences.PANEL_CLIPBOARD, false);
                 toggle("Hide Syncing ON", "Remove the sync row at the top of the clipboard.", PatchPreferences.HIDE_SYNC_ROW, true);
                 toggle("Back to keyboard", "Back returns to the main keyboard from emoji, GIF, clipboard, and other panels.", PatchPreferences.BACK_CLOSES_CLIPBOARD, true);
             }

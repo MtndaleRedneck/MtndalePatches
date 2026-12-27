@@ -13,6 +13,7 @@ import android.widget.Button;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -106,6 +107,9 @@ public final class ClipboardShortcuts {
     private static final int SYNC_STATUS = 0x7f0a04ec;
     private static final int SYNC_ON_TEXT = 0x7f1400e6;
 
+    /** Set once the emoji panel's tab row could not be dismissed. */
+    private static boolean tabRowStuck;
+
     /** Back, while a panel is open, returns to the main keyboard. On the keyboard itself it closes as usual. */
     public static boolean backKeyDown(int code, KeyEvent event) {
         if (code != KeyEvent.KEYCODE_BACK) return false;
@@ -138,7 +142,11 @@ public final class ClipboardShortcuts {
                 if (((Enum<?>) value).name().equals("TOOLBAR_PANEL_BACK_BUTTON")) {
                     // ob0.o3 is the emoji panel. Its tab row is dismissed separately from the panel.
                     // Without that, the row would stay on top of the keyboard, so Back is left to SwiftKey.
-                    if (panel.getClass().getName().equals("ob0.o3") && !dismissTabRow(keyboard)) return false;
+                    if (panel.getClass().getName().equals("ob0.o3")) {
+                        // If the row stays, Back will close the keyboard here, so the arrow must not say otherwise.
+                        tabRowStuck = !dismissTabRow(keyboard);
+                        if (tabRowStuck) return false;
+                    }
                     controller.getClass().getMethod("c", trigger).invoke(controller, value);
                     return true;
                 }
@@ -166,7 +174,7 @@ public final class ClipboardShortcuts {
                     String name = ((Enum<?>) panel).name();
                     returns = name.equals("EMPTY") ? onSymbolsPage(keyboard) : !name.equals("LOCK_SCREEN");
                 } else {
-                    returns = panel != null;
+                    returns = panel != null && !(tabRowStuck && panel.getClass().getName().equals("ob0.o3"));
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
@@ -247,6 +255,10 @@ public final class ClipboardShortcuts {
         if (!(context instanceof Activity)) keyFeedback = feedback;
     }
 
+    static InputMethodService keyboard() {
+        return service.get();
+    }
+
     /** The vibration a key press gives, under SwiftKey's own vibration settings. */
     static void vibrateLikeAKey(View pressed) {
         Object feedback = keyFeedback;
@@ -312,6 +324,9 @@ public final class ClipboardShortcuts {
         activeInput = new WeakReference<>(keyboard);
         refreshCandidateContainers();
         watchEmojiPanel(keyboard);
+        // Keeps the color current for the settings screens, after the bar has taken the theme.
+        View window = keyboard.getWindow().getWindow().getDecorView();
+        window.postDelayed(ClipboardShortcuts::themeColor, 500);
     }
 
     public static void inputViewFinished(InputMethodService keyboard) {
@@ -341,7 +356,7 @@ public final class ClipboardShortcuts {
     private static void syncPanelSlot(View window) {
         InputMethodService keyboard = service.get();
         boolean show = emojiPanelOpen() && active(keyboard) && clipboardAllowed(keyboard, overlay.get())
-            && PatchPreferences.enabled(keyboard, PatchPreferences.PANEL_CLIPBOARD);
+            && PatchPreferences.get(keyboard).getBoolean(PatchPreferences.PANEL_CLIPBOARD, false);
         View slot = panelSlot.get();
         if (show && (slot == null || !slot.isAttachedToWindow())) {
             slot = window.findViewById(panelSlotId);
@@ -426,11 +441,24 @@ public final class ClipboardShortcuts {
         return null;
     }
 
+    /** The keyboard theme's color for the settings screens: from a live bar, or the last one seen. */
+    static Integer savedThemeColor(Context context) {
+        Integer live = themeColor();
+        if (live != null) return live;
+        SharedPreferences saved = PatchPreferences.get(context);
+        return saved.contains(THEME_COLOR) ? saved.getInt(THEME_COLOR, 0) : null;
+    }
+
+    private static final String THEME_COLOR = "theme_color";
+
     private static int themeColor(View root) throws ReflectiveOperationException {
         Object provider = field(root, "e");
         Object theme = provider.getClass().getMethod("b").invoke(provider);
         Object selector = field(field(field(theme, "a"), "k"), "f");
-        return ((Number) selector.getClass().getMethod("a").invoke(selector)).intValue();
+        int color = ((Number) selector.getClass().getMethod("a").invoke(selector)).intValue();
+        SharedPreferences saved = PatchPreferences.get(root.getContext());
+        if (saved.getInt(THEME_COLOR, 0) != color) saved.edit().putInt(THEME_COLOR, color).apply();
+        return color;
     }
 
     private static ImageButton clipboardButton(FrameLayout frame, String key) {

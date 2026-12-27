@@ -80,6 +80,8 @@ import app.mtndalepatches.patches.swiftkey.swiftKeyPasswordToolbar
 import app.mtndalepatches.patches.swiftkey.swiftKeyPatchSettings
 import app.mtndalepatches.patches.swiftkey.swiftKeySaveWord
 import app.mtndalepatches.patches.swiftkey.swiftKeyTelemetrySwitch
+import app.mtndalepatches.patches.swiftkey.swiftKeyToolbarCount
+import app.mtndalepatches.patches.swiftkey.swiftKeyUndoRedo
 
 // One patch per area, as RVX lists them. Every feature still has its own switch inside the app.
 
@@ -360,7 +362,7 @@ val swiftKeyClipboard = patch(
 @Suppress("unused")
 val swiftKeyToolbarComponents = patch(
     name = "Toolbar components",
-    description = "The toolbar in password fields, and switches for saving words, a combined emoji tab, stickers and the camera.",
+    description = "The toolbar in password fields, undo and redo buttons, a toolbar that holds only what you leave on it, and switches for saving words, a combined emoji tab, stickers and the camera.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
@@ -369,6 +371,8 @@ val swiftKeyToolbarComponents = patch(
         swiftKeyPasswordToolbar,
         swiftKeyEmojiPanel,
         swiftKeySaveWord,
+        swiftKeyUndoRedo,
+        swiftKeyToolbarCount,
     )
 }
 

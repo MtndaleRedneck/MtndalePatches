@@ -9,14 +9,18 @@ import android.content.Context;
 public final class Switches {
     private Switches() {}
 
-    private static boolean on(String key) {
+    private static Context application() {
         try {
-            Context context = (Application) Class.forName("android.app.ActivityThread")
+            return (Application) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
-            return context != null && PatchPreferences.get(context).getBoolean(key, false);
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
-            return false;
+            return null;
         }
+    }
+
+    private static boolean on(String key) {
+        Context context = application();
+        return context != null && PatchPreferences.get(context).getBoolean(key, false);
     }
 
     public static boolean toolbarInPasswordFields() { return on(PatchPreferences.PASSWORD_TOOLBAR); }
@@ -54,6 +58,16 @@ public final class Switches {
     /** Takes the Stickers button, toolbar item 5, out of the buttons the toolbar may show. */
     public static void toolbarItems(List<?> allowed) {
         if (on(PatchPreferences.HIDE_STICKERS)) allowed.remove(Integer.valueOf(5));
+        UndoRedo.filter(allowed);
+        // These three start hidden: 10 is Translator, 45 Rewards and 29 the writing assistant.
+        hide(allowed, 10, PatchPreferences.HIDE_TRANSLATOR);
+        hide(allowed, 45, PatchPreferences.HIDE_REWARDS);
+        hide(allowed, 29, PatchPreferences.HIDE_WRITING_ASSISTANT);
+    }
+
+    private static void hide(List<?> allowed, int id, String key) {
+        Context context = application();
+        if (context != null && PatchPreferences.enabled(context, key)) allowed.remove(Integer.valueOf(id));
     }
 
     /** The tab to open: the asked one, or emoji when the asked one is switched off. */

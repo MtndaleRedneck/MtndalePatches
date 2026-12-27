@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
+    @Override protected Integer themeColor() { return ClipboardShortcuts.savedThemeColor(this); }
+
     @Override protected String targetApp() { return "SwiftKey"; }
     @Override protected boolean darkMode() {
         return PatchPreferences.get(this).getBoolean(PatchPreferences.SETTINGS_DARK, super.darkMode());
@@ -17,7 +19,7 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_CLIPBOARD)) {
             defaults.put(PatchPreferences.SUGGESTION_CLIPBOARD, true);
             defaults.put(PatchPreferences.EMOJI_HOLD, true);
-            defaults.put(PatchPreferences.PANEL_CLIPBOARD, true);
+            defaults.put(PatchPreferences.PANEL_CLIPBOARD, false);
             defaults.put(PatchPreferences.HIDE_SYNC_ROW, true);
             defaults.put(PatchPreferences.BACK_CLOSES_CLIPBOARD, true);
         }

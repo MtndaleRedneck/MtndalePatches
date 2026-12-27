@@ -18,6 +18,10 @@ final class PatchPreferences {
 
     static final String COMBINED_EMOJI = "combined_emoji";
     static final String SAVE_WORD = "save_word";
+    static final String UNDO_REDO = "undo_redo";
+    static final String HIDE_TRANSLATOR = "hide_translator";
+    static final String HIDE_REWARDS = "hide_rewards";
+    static final String HIDE_WRITING_ASSISTANT = "hide_writing_assistant";
 
     private PatchPreferences() {}
 

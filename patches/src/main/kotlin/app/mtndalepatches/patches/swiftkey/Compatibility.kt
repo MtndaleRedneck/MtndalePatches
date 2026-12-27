@@ -11,7 +11,7 @@ internal val SWIFTKEY = Compatibility(
     appIconColor = 0x0078D4,
     signatures = setOf("0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"),
     // One tested universal APK, with the same code for all ABIs in the catalog.
-    targets = listOf(AppTarget("9.13.21.4", 1236598848)),
+    targets = listOf(AppTarget("9.13.21.4", 1236598848, minSdk = 26)),
 )
 
 internal const val SWIFTKEY_RUNTIME = "Lapp/mtndalepatches/extension/swiftkey"

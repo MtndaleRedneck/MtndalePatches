@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0-dev.14",
+  "version": "1.0.0-dev.15",
   "patches": [
     {
       "name": "AI and privacy",
@@ -28,7 +28,7 @@
                 "X86": 1236598848
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -62,7 +62,7 @@
                 "X86": 1236598848
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -96,7 +96,7 @@
                 "X86": 1236598848
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -404,6 +404,37 @@
     },
     {
       "name": "Mtndale Patches",
+      "description": "The Mtndale Patches screen in GitHub settings, settings import and export, and crash reports.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.github.android",
+          "name": "GitHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": [
+            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.289.1",
+              "versionCodes": {
+                "ARM64_V8A": 961
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "ARM64 build 961."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mtndale Patches",
       "description": "The Mtndale Patches screen in SwiftKey settings, and crash reports.",
       "default": true,
       "category": null,
@@ -428,39 +459,8 @@
                 "X86": 1236598848
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 26,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Mtndale Patches",
-      "description": "The Mtndale Patches screen in GitHub settings, settings import and export, and crash reports.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.github.android",
-          "name": "GitHub",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": [
-            "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.289.1",
-              "versionCodes": {
-                "ARM64_V8A": 961
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": "ARM64 build 961."
             }
           ]
         }
@@ -624,7 +624,7 @@
     },
     {
       "name": "Toolbar components",
-      "description": "The toolbar in password fields, and switches for saving words, a combined emoji tab, stickers and the camera.",
+      "description": "The toolbar in password fields, undo and redo buttons, a toolbar that holds only what you leave on it, and switches for saving words, a combined emoji tab, stickers and the camera.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -648,7 +648,7 @@
                 "X86": 1236598848
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 26,
               "description": null
             }
           ]
