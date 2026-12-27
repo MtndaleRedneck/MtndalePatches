@@ -464,7 +464,7 @@ public final class EmojiLock {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** A padlock on a 24 unit grid, shared by the popup button and the mark on a locked emoji. */
+    /** The popup button's padlock, on a 24 unit grid. */
     private static void padlock(Canvas canvas, Paint paint, boolean closed) {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(2.4f);
@@ -482,14 +482,13 @@ public final class EmojiLock {
         return Color.luminance(color | 0xFF000000) > 0.3f ? 0xFF261E16 : Color.WHITE;
     }
 
-    /** A round padlock badge in the top corner of a locked emoji. The skin tone mark sits in the bottom one. */
+    /** A small padlock in the top corner of a locked emoji. The skin tone mark sits in the bottom one. */
     private static final class LockMark extends Flat {
         private final Object button;
-        private final int color;
 
         LockMark(View view, Object button) {
             this.button = button;
-            color = ink(view) | 0xFF000000;
+            paint.setColor(ink(view) | 0xFF000000);
         }
 
         @Override public void draw(Canvas canvas) {
@@ -500,18 +499,18 @@ public final class EmojiLock {
                 Failures.log(failure);
                 return;
             }
-            float radius = Math.min(getBounds().width(), getBounds().height()) * 0.15f;
-            float x = getBounds().right - radius * 1.15f;
-            float y = getBounds().top + radius * 1.15f;
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(color);
-            canvas.drawCircle(x, y, radius, paint);
-            float unit = radius * 1.45f / 18;
-            paint.setColor(onColor(color));
+            // 18 units tall: just under a quarter of the button.
+            float unit = getBounds().height() * 0.013f;
             canvas.save();
-            canvas.translate(x - 12 * unit, y - 12 * unit);
+            canvas.translate(getBounds().right - 20 * unit, getBounds().top - 2 * unit);
             canvas.scale(unit, unit);
-            padlock(canvas, paint, true);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(2.2f);
+            canvas.drawRoundRect(new RectF(5, 10, 19, 21), 2.5f, 2.5f, paint);
+            canvas.drawArc(new RectF(8, 3, 16, 11), 180, 180, false, paint);
+            canvas.drawLine(8, 7, 8, 10, paint);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(12, 15.5f, 1.7f, paint);
             canvas.restore();
         }
     }
