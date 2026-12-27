@@ -43,7 +43,6 @@ public final class NavigationBar {
     public static final String SMALLER = "fakh_smaller_navbar";
     /** The Liquid Glass switch, on until turned off: the settings row shows it on before it is ever saved. */
     public static final String LIQUID = "fakh_liquid_glass";
-    public static final String NAV_RIGHT = "fakh_nav_right";
     /** Prefix of the switch that hides each tab, which {@link ChoiceSheets} sets from the tab sheet. */
     static final String HIDE_TAB = "fakh_hide_tab_";
     /** The tabs after Home in the order the user dragged them to, as label names joined by commas. */
@@ -429,9 +428,8 @@ public final class NavigationBar {
             if (tabs != null) TabSwipe.install(activity, tabs);
         }
         boolean glass = glass();
-        boolean right = Features.on(NAV_RIGHT);
         boolean small = smaller();
-        if (!glass && !right && !small) return;
+        if (!glass && !small) return;
         boolean portrait = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
         View bar = activity.findViewById(activity.getResources().getIdentifier(
                 "navigation_bar", "id", activity.getPackageName()));
@@ -440,7 +438,6 @@ public final class NavigationBar {
         if (!portrait) {
             slider = null;
             pillBar = null;
-            if (right) moveRight(activity, bar);
             if (glass) installLandscapeGlass(activity, bar);
             return;
         }
@@ -765,25 +762,6 @@ public final class NavigationBar {
                 padScrollers(child, host, barHeight);
             }
         }
-    }
-
-    /**
-     * Landscape: moves the rail from the left edge to the right one. The rail sits at the start of a
-     * ConstraintLayout and the nav host fills the rest, so translating the rail to the far edge and the host
-     * by the rail's width the other way swaps them without touching the (obfuscated) constraint fields.
-     */
-    private static void moveRight(Activity activity, View bar) {
-        View host = activity.findViewById(activity.getResources().getIdentifier(
-                "nav_host_fragment", "id", activity.getPackageName()));
-        if (host == null || !(bar.getParent() instanceof View)) return;
-        View parent = (View) bar.getParent();
-        View.OnLayoutChangeListener listener = (v, l, t, r, b, ol, ot, or, ob) -> {
-            int width = bar.getWidth();
-            bar.setTranslationX(parent.getWidth() - bar.getLeft() - width);
-            host.setTranslationX(-width);
-        };
-        bar.addOnLayoutChangeListener(listener);
-        host.addOnLayoutChangeListener(listener);
     }
 
     /** Landscape: the same capsule, upright around the rail's tabs. */

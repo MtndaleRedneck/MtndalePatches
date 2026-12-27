@@ -89,8 +89,7 @@ public final class PatchMenu {
                     parent = helper("fakhHeader").invoke(null, screen, I18n.tr(feature.group), !group.isEmpty());
                     group = feature.group;
                 }
-                // The saved side of the landscape bar is chosen from a sheet, not switched.
-                String key = NavigationBar.NAV_RIGHT.equals(feature.id) ? ChoiceSheets.NAV_POSITION : feature.id;
+                String key = feature.id;
                 boolean sheet = ChoiceSheets.opens(key);
                 CharSequence summary = sheet ? ChoiceSheets.summary(key)
                         : feature.description.isEmpty() ? null : I18n.tr(feature.description);

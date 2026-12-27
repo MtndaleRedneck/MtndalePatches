@@ -11,7 +11,6 @@ import app.fakh.patches.github.shared.Constants.BACKGROUND_BLUR
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.GLASS_NAVBAR
 import app.fakh.patches.github.shared.Constants.HIDE_NAV_BAR_LABELS
-import app.fakh.patches.github.shared.Constants.NAV_RIGHT
 import app.fakh.patches.github.shared.Constants.SMALLER_NAVBAR
 import app.fakh.patches.github.shared.Constants.SWIPE_TABS
 import app.fakh.patches.shared.methodsWith
@@ -650,21 +649,6 @@ val smallerNavigationBarPatch = patch(
 
     execute {
         register(SMALLER_NAVBAR)
-    }
-}
-
-@Suppress("unused")
-val navigationBarRightPatch = patch(
-    description = "Lets you put the navigation bar on the left or right edge in landscape.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GITHUB)
-    dependsOn(githubSettingsPatch)
-    extendWith("extensions/github.mpe")
-
-    execute {
-        watchActivities()
-        register(NAV_RIGHT)
     }
 }
 

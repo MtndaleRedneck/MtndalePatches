@@ -58,9 +58,10 @@ public final class LocalOptions {
         for (Features.Feature feature : Features.all()) {
             if (!MaterialYou.chooses(feature.id)) options.put(feature.id, false);
         }
-        if (!home) return new BackupOptions(store, options);
+        // Files saved while the landscape bar position existed still import.
+        if (!home) return new BackupOptions(store, options).removed("fakh_nav_right");
         return new BackupOptions(store, options, java.util.Collections.singleton(HIDE_HOME))
-                .retired(HIDE_HOME, HOME_LAYOUT, HomeLayout.HIDDEN);
+                .retired(HIDE_HOME, HOME_LAYOUT, HomeLayout.HIDDEN).removed("fakh_nav_right");
     }
 
     private static final String BOLD = "\u2063";

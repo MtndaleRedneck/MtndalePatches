@@ -48,7 +48,6 @@ object Constants {
         "fakh_swipe_tabs", "Swipe between tabs", "Navigation bar", restart = false, default = false,
         description = "Swipe sideways to open the next tab. Not on Inbox or in landscape.",
     )
-    val NAV_RIGHT = Feature("fakh_nav_right", "Landscape navigation bar position", "Navigation bar", default = false)
     val SMALLER_NAVBAR = Feature("fakh_smaller_navbar", "Smaller navigation bar", "Navigation bar")
 
     val CONVENTIONAL_COMMITS = Feature(

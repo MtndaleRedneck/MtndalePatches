@@ -32,7 +32,6 @@ import app.fakh.patches.github.linkifyCodePatch
 import app.fakh.patches.github.linkifyLocationPatch
 import app.fakh.patches.github.liquidGlassNavigationBarPatch
 import app.fakh.patches.github.materialYouPatch
-import app.fakh.patches.github.navigationBarRightPatch
 import app.fakh.patches.github.navigationBarTabsPatch
 import app.fakh.patches.github.openImagesPatch
 import app.fakh.patches.github.openPullRequestFromReviewPatch
@@ -136,7 +135,7 @@ val githubHomeComponents = patch(
 @Suppress("unused")
 val githubNavigationComponents = patch(
     name = "Navigation bar components",
-    description = "Tabs, swiping between them, labels, the glass bar, bar size, and landscape position.",
+    description = "Tabs, swiping between them, labels, the glass bar, and bar size.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -146,7 +145,6 @@ val githubNavigationComponents = patch(
         hideNavigationBarLabelsPatch,
         liquidGlassNavigationBarPatch,
         smallerNavigationBarPatch,
-        navigationBarRightPatch,
         swipeNavigationTabsPatch,
     )
 }

@@ -469,7 +469,7 @@
     },
     {
       "name": "Navigation bar components",
-      "description": "Tabs, swiping between them, labels, the glass bar, bar size, and landscape position.",
+      "description": "Tabs, swiping between them, labels, the glass bar, and bar size.",
       "default": true,
       "category": null,
       "compatiblePackages": [

@@ -52,7 +52,6 @@ import app.fakh.extension.shared.TabSheet;
 final class ChoiceSheets {
     /** Keys of the rows that open a sheet. */
     static final String NAV_TABS = "fakh_nav_tabs";
-    static final String NAV_POSITION = "fakh_nav_position";
     static final String DOWNLOAD_LOCATION = NativeAssetDownload.FOLDER_KEY;
     static final String OVERRIDE_TAB_WIDTH = "fakh_tab_width";
     static final String HOME_HEADER_TEXT = HomeHeaderText.KEY;
@@ -86,7 +85,7 @@ final class ChoiceSheets {
 
     /** Whether the row with this key opens a sheet instead of being a switch. */
     static boolean opens(String key) {
-        return NAV_TABS.equals(key) || NAV_POSITION.equals(key) || DOWNLOAD_LOCATION.equals(key)
+        return NAV_TABS.equals(key) || DOWNLOAD_LOCATION.equals(key)
                 || OVERRIDE_TAB_WIDTH.equals(key) || HOME_HEADER_TEXT.equals(key) || PIN_RECENT_BRANCHES.equals(key)
                 || THEME.equals(key) || START_PAGE.equals(key) || SEARCH_DEFAULT.equals(key) || FONT_SIZE.equals(key)
                 || FONT_STYLE.equals(key) || REPOSITORY_MENU.equals(key);
@@ -114,7 +113,6 @@ final class ChoiceSheets {
             else if (FONT_STYLE.equals(key)) openFontStyle();
             else if (REPOSITORY_MENU.equals(key)) openRepositoryMenu();
             else if (THEME.equals(key)) PatchMenu.openPage(from, THEME_PAGE);
-            else openPosition();
         } catch (RuntimeException error) {
             Failures.log(error);
         }
@@ -224,26 +222,6 @@ final class ChoiceSheets {
         TabSheet.show(from, from.findViewById(android.R.id.content), I18n.tr("Repository menu"),
                 I18n.tr("Unchecked items are hidden from the repository screen."), colors[0], colors[1], colors[2], rows,
                 () -> refreshSummary(REPOSITORY_MENU));
-    }
-
-    /** The sheet of the landscape bar position: left or right, chosen with a tap, which also closes it. */
-    private static void openPosition() {
-        Activity from = activity.get();
-        if (from == null) return;
-        int[] colors = colors(from);
-        TabSheet[] sheet = new TabSheet[1];
-        View rows = TabSheet.radioRows(from, new String[] {I18n.tr("Left"), I18n.tr("Right")},
-                Features.saved(NavigationBar.NAV_RIGHT) ? 1 : 0, colors[1], colors[3], colors[2], index -> {
-                    boolean right = index == 1;
-                    boolean moved = right != Features.saved(NavigationBar.NAV_RIGHT);
-                    Features.set(NavigationBar.NAV_RIGHT, right);
-                    if (sheet[0] != null) sheet[0].close();
-                    if (!moved) return;
-                    refreshSummary(NAV_POSITION);
-                    MaterialYou.showRestartBar(from);
-                });
-        sheet[0] = TabSheet.show(from, from.findViewById(android.R.id.content),
-                I18n.tr("Landscape navigation bar position"), null, colors[0], colors[1], colors[2], rows, null);
     }
 
     /** The sheet of the tab width in code, chosen with a tap, which also closes it. */
@@ -1107,7 +1085,6 @@ final class ChoiceSheets {
 
     /** What a row shows under its title, such as the position or the number of shown tabs; null while unknown. */
     static String summary(String key) {
-        if (NAV_POSITION.equals(key)) return I18n.tr(Features.saved(NavigationBar.NAV_RIGHT) ? "Right" : "Left");
         if (DOWNLOAD_LOCATION.equals(key)) return NativeAssetDownload.location();
         if (OVERRIDE_TAB_WIDTH.equals(key)) return spaces(MarkdownSettings.pickedTabWidth());
         if (PIN_RECENT_BRANCHES.equals(key)) return recent(BranchOrder.recentCount());
