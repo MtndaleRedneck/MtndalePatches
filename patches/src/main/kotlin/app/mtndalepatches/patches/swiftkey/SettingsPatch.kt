@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.fillNames
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction

@@ -189,9 +189,9 @@ public final class ExtraTab {
         Activity activity = front.get();
         if (activity == null) return false;
         try {
-            Object host = primary(activity.getClass().getMethod("u").invoke(activity));
+            Object host = primary(activity.getClass().getMethod(activityManagerName()).invoke(activity));
             if (host == null) return false;
-            Object screen = primary(host.getClass().getMethod("v2").invoke(host));
+            Object screen = primary(host.getClass().getMethod(childManagerName()).invoke(host));
             return screen != null && screen.getClass().getName().endsWith(".ViewerProfileComposeFragment");
         } catch (ReflectiveOperationException | RuntimeException error) {
             Log.w(TAG, "Screen", error);
@@ -199,17 +199,22 @@ public final class ExtraTab {
         }
     }
 
+    // The patch writes the app's scrambled names into these.
+    private static String activityManagerName() { return ""; }
+    private static String childManagerName() { return ""; }
+    private static String primaryFieldName() { return ""; }
+
     /** A fragment manager's primary navigation fragment, or null. */
     private static Object primary(Object manager) throws ReflectiveOperationException {
         for (Class<?> type = manager.getClass(); type != null; type = type.getSuperclass()) {
             try {
-                Field field = type.getDeclaredField("A");
+                Field field = type.getDeclaredField(primaryFieldName());
                 field.setAccessible(true);
                 return field.get(manager);
             } catch (NoSuchFieldException ignored) {
             }
         }
-        throw new NoSuchFieldException("A");
+        throw new NoSuchFieldException(primaryFieldName());
     }
 
     @Override

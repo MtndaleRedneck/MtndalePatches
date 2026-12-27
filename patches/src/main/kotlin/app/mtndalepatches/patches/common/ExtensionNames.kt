@@ -1,10 +1,10 @@
-package app.mtndalepatches.patches.swiftkey
+package app.mtndalepatches.patches.common
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 
 /**
- * The extension cannot name SwiftKey's scrambled classes and members, so it asks through methods that return an empty
+ * The extension cannot name the app's scrambled classes and members, so it asks through methods that return an empty
  * string until the patch writes the name it found into them.
  */
 internal fun MutableClass.fillNames(names: Map<String, String>) {

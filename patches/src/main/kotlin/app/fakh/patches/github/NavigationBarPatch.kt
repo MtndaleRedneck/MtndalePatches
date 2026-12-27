@@ -21,6 +21,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.string
+import app.mtndalepatches.patches.common.fillNames
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
@@ -28,6 +30,7 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -142,6 +145,45 @@ private fun railCall(portrait: RangeCall): Pair<MutableMethod, RangeCall>? {
  * The app's own code knows only its four tabs and throws for any other where it switches over them; those places are
  * patched below.
  */
+private fun fillFragmentNames() {
+    // Making a fragment the primary one is refused, in words, for a fragment of another manager.
+    val setPrimary = Fingerprint(
+        returnType = "V",
+        filters = listOf(string(" is not an active fragment of FragmentManager ")),
+        custom = { method, classDef ->
+            method.parameterTypes.size == 1 && method.implementation!!.instructions.any {
+                val field = (it as? ReferenceInstruction)?.reference as? FieldReference
+                it.opcode == Opcode.IPUT_OBJECT && field?.definingClass == classDef.type &&
+                    field.type == method.parameterTypes.first().toString()
+            }
+        },
+    ).method
+    val manager = setPrimary.definingClass
+    val fragment = setPrimary.parameterTypes.first().toString()
+    val primary = setPrimary.implementation!!.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
+        .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
+        .first { it.definingClass == manager && it.type == fragment }
+    val childManager = Fingerprint(
+        definingClass = fragment,
+        returnType = manager,
+        parameters = emptyList(),
+        filters = listOf(string(" has not been attached yet.")),
+    ).method
+    // The activity's own manager is handed out by one of the classes the main screen is built on.
+    val activityManager = generateSequence(classDefBy("Lcom/github/android/main/MainActivity;")) {
+        it.superclass?.let(::classDefByOrNull)
+    }.firstNotNullOf { type ->
+        type.methods.filter { it.returnType == manager && it.parameterTypes.isEmpty() }.takeIf { it.isNotEmpty() }
+    }.single()
+    mutableClassDefBy(EXTRA_TAB).fillNames(
+        mapOf(
+            "activityManagerName" to activityManager.name,
+            "childManagerName" to childManager.name,
+            "primaryFieldName" to primary.name,
+        ),
+    )
+}
+
 private fun addExtraTabs(tabType: String) {
     val routeMethod = classDefBy(tabType).methods.singleOrNull {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Ljava/lang/Object;" &&
@@ -444,6 +486,7 @@ val navigationBarTabsPatch = patch(
             )
         }
         addExtraTabs(tabType)
+        fillFragmentNames()
         shortenTabTitle()
 
         register(NAV_TABS)

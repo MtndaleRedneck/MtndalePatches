@@ -67,19 +67,19 @@ public final class HomeLayout {
         String name = null;
         for (Object row : rows) {
             String type = row.getClass().getName();
-            if (type.equals("nrl")) {
+            if (type.equals(dividerRowName())) {
                 dividers.add(row);
                 current = null;
                 continue;
             }
-            if (type.equals("orl")) {
+            if (type.equals(headerRowName())) {
                 name = section(row);
                 current = sections.get(name);
                 if (current == null) sections.put(name, current = new ArrayList<>());
             }
             if (current == null) banners.add(row);
             else current.add(row);
-            if (type.equals("yql") || type.equals("zql")) empty.add(name);
+            if (type.equals(emptyFavoritesRowName()) || type.equals(emptyShortcutsRowName())) empty.add(name);
         }
         if (sections.isEmpty()) return rows;
         // My Work with every link turned off is a heading alone; Recent with nothing in it is not listed at all.
@@ -100,6 +100,18 @@ public final class HomeLayout {
         }
         return result;
     }
+
+    // The patch writes the app's scrambled names into these.
+    private static String dividerRowName() { return ""; }
+    private static String headerRowName() { return ""; }
+    private static String emptyFavoritesRowName() { return ""; }
+    private static String emptyShortcutsRowName() { return ""; }
+    private static String favoritesPickerName() { return ""; }
+    private static String shortcutsPickerName() { return ""; }
+    private static String navClassName() { return ""; }
+    private static String navFindName() { return ""; }
+    private static String navigateClassName() { return ""; }
+    private static String navigateName() { return ""; }
 
     private static String section(Object header) throws ReflectiveOperationException {
         for (Field field : header.getClass().getDeclaredFields()) {
@@ -387,14 +399,14 @@ public final class HomeLayout {
         private void pick(String name) {
             try {
                 if (name.equals("FAVORITES")) {
-                    fragment.getClass().getMethod("L3").invoke(fragment);
+                    fragment.getClass().getMethod(favoritesPickerName()).invoke(fragment);
                 } else if (name.equals("SHORTCUTS")) {
-                    fragment.getClass().getMethod("K3").invoke(fragment);
+                    fragment.getClass().getMethod(shortcutsPickerName()).invoke(fragment);
                 } else {
-                    Object navigator = call("gka", "G", 1, fragment);
+                    Object navigator = call(navClassName(), navFindName(), 1, fragment);
                     Class<?> route = Class.forName("com.github.android.home.navigation.EditMyWorkRoute", false,
                             fragment.getClass().getClassLoader());
-                    call("u12", "E", 4, navigator, route.getField("INSTANCE").get(null), null, 6);
+                    call(navigateClassName(), navigateName(), 4, navigator, route.getField("INSTANCE").get(null), null, 6);
                 }
             } catch (ReflectiveOperationException | RuntimeException unexpected) {
                 android.util.Log.w("MtndalePatches", "Home layout picker", unexpected);

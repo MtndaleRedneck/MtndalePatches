@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.fillNames
 import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference

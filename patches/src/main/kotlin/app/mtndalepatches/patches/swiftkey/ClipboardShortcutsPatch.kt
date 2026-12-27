@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.fillNames
 import app.mtndalepatches.patches.common.SWIFTKEY_CLIPBOARD_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint

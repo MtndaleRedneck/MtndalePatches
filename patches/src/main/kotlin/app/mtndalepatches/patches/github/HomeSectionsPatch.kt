@@ -1,6 +1,9 @@
 package app.mtndalepatches.patches.github
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
+import app.mtndalepatches.patches.common.fillNames
 import app.mtndalepatches.patches.common.GITHUB_HOME_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -9,6 +12,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -27,6 +34,10 @@ private object HomeViewCreated : Fingerprint(
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
     returnType = "V",
 )
+
+private fun String.dotted() = removePrefix("L").removeSuffix(";").replace('/', '.')
+
+private const val HOME_FRAGMENT = "Lcom/github/android/home/HomeFragment;"
 
 private const val HOME_LAYOUT = "Lapp/mtndalepatches/extension/github/HomeLayout;"
 
@@ -71,5 +82,58 @@ val githubHideHomeSections = patch(
         """.trimIndent())
         HomeViewCreated.method.addInstructions(0,
             "invoke-static/range { p0 .. p1 }, $HOME_LAYOUT->attach(Ljava/lang/Object;Landroid/view/View;)V")
+
+        // The screens GitHub opens to choose favorites and shortcuts, known by where each one leads.
+        val favorites = Fingerprint(
+            definingClass = HOME_FRAGMENT,
+            returnType = "V",
+            parameters = emptyList(),
+            filters = listOf(methodCall(definingClass = "Lcom/github/android/home/navigation/FavoritesRoute;",
+                name = "<init>")),
+        ).method
+        val shortcuts = Fingerprint(
+            definingClass = HOME_FRAGMENT,
+            returnType = "V",
+            parameters = emptyList(),
+            filters = listOf(fieldAccess(
+                definingClass = "Lcom/github/android/shortcuts/navigation/ShortcutsEntryPointRoute;",
+                name = "INSTANCE")),
+        ).method
+        // The shortcuts screen is opened with the two calls any screen needs: find the navigator, then navigate.
+        val calls = shortcuts.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_STATIC }
+            .mapNotNull { it.reference as? MethodReference }
+        val navigate = calls.single { it.parameterTypes.size == 4 && it.parameterTypes[3].toString() == "I" }
+        val find = calls.single {
+            it.parameterTypes.size == 1 && it.returnType == navigate.parameterTypes[0].toString()
+        }
+        // The rows are whatever the list builder makes or reuses, told apart by how each one describes itself.
+        val rows = code.mapNotNull {
+            when (val reference = it.reference) {
+                is TypeReference -> reference.type
+                is FieldReference -> reference.definingClass
+                else -> null
+            }
+        }.distinct().mapNotNull(::classDefByOrNull)
+        fun rowClass(text: String, maker: String = "toString") = rows.single { row ->
+            row.methods.any { candidate ->
+                candidate.name == maker && candidate.implementation?.instructions?.any {
+                    (it.reference as? StringReference)?.string == text
+                } == true
+            }
+        }.type.dotted()
+        mutableClassDefBy(HOME_LAYOUT).fillNames(
+            mapOf(
+                "dividerRowName" to rowClass("SectionDividerItem(id="),
+                "headerRowName" to rowClass("SectionHeaderItem(titleRes="),
+                "emptyFavoritesRowName" to rowClass("EmptyFavorites", "<clinit>"),
+                "emptyShortcutsRowName" to rowClass("EmptyShortcuts", "<clinit>"),
+                "favoritesPickerName" to favorites.name,
+                "shortcutsPickerName" to shortcuts.name,
+                "navClassName" to find.definingClass.dotted(),
+                "navFindName" to find.name,
+                "navigateClassName" to navigate.definingClass.dotted(),
+                "navigateName" to navigate.name,
+            ),
+        )
     }
 }
