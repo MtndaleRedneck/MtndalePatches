@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.inputmethodservice.InputMethodService;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.RippleDrawable;
@@ -140,6 +141,7 @@ public final class ClipboardShortcuts {
             controller.getClass().getMethod(openName(), String.class).invoke(controller, (Object) null);
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             return false;
         }
     }
@@ -152,6 +154,7 @@ public final class ClipboardShortcuts {
             // Match the same deny predicate that protects the stock clipboard command.
             return Boolean.FALSE.equals(stockRestriction.getClass().getMethod(restrictionName()).invoke(stockRestriction));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             return false;
         }
     }
@@ -207,6 +210,7 @@ public final class ClipboardShortcuts {
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             // Leave back to SwiftKey.
         }
         return false;
@@ -233,6 +237,7 @@ public final class ClipboardShortcuts {
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             returns = false;
         }
         int wanted = returns ? InputMethodService.BACK_DISPOSITION_ADJUST_NOTHING
@@ -283,6 +288,7 @@ public final class ClipboardShortcuts {
                 .invoke(switcher, breadcrumb.getConstructor().newInstance(), letters);
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             return false;
         }
     }
@@ -299,6 +305,7 @@ public final class ClipboardShortcuts {
             rowState.getClass().getMethod(dismissName(), int.class).invoke(rowState, 3);
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             return false;
         }
     }
@@ -330,6 +337,7 @@ public final class ClipboardShortcuts {
         try {
             feedback.getClass().getMethod(buzzName(), View.class).invoke(feedback, pressed);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             // The tap still opens the clipboard.
         }
     }
@@ -349,6 +357,7 @@ public final class ClipboardShortcuts {
                 HIDDEN_SYNC_ROWS.put(row, Boolean.TRUE);
             }
         } catch (RuntimeException ignored) {
+            Failures.log(ignored);
             // Leave the row as SwiftKey drew it.
         }
     }
@@ -462,6 +471,7 @@ public final class ClipboardShortcuts {
             Object tab = field(field(hub, hubTabFieldName()), tabIdFieldName());
             return Integer.valueOf(4).equals(tab);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             return false;
         }
     }
@@ -489,6 +499,7 @@ public final class ClipboardShortcuts {
             current.setAccessible(true);
             return current.get(panels);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             return null;
         }
     }
@@ -499,6 +510,7 @@ public final class ClipboardShortcuts {
             try {
                 return themeColor(root);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                Failures.log(ignored);
                 // Try another bar.
             }
         }
@@ -590,6 +602,7 @@ public final class ClipboardShortcuts {
             }
             tint(button, color);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             if (button != null && button.getParent() == frame) frame.removeView(button);
             frame.setVisibility(View.GONE);
         }
@@ -662,6 +675,7 @@ public final class ClipboardShortcuts {
                 .getConstructor(part, part, float.class, int.class, placement, boolean.class)
                 .newInstance(hint, content, 0.65f, 1, smileyPlacement, false);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             return content;
         }
     }
@@ -673,6 +687,7 @@ public final class ClipboardShortcuts {
             registerEmojiHold(delegate.getClass().getField(delegateFactoryFieldName()).get(delegate),
                 delegate.getClass().getField(delegateStateFieldName()).get(delegate), builder);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             // Skip any unknown key delegate.
         }
     }
@@ -683,6 +698,7 @@ public final class ClipboardShortcuts {
             return keyboard == service.get() && active(keyboard)
                 && clipboardAllowed(keyboard, overlay.get()) && PatchPreferences.enabled(keyboard, PatchPreferences.EMOJI_HOLD);
         } catch (RuntimeException | LinkageError unavailable) {
+            Failures.log(unavailable);
             return false;
         }
     }
@@ -728,6 +744,7 @@ public final class ClipboardShortcuts {
             // The callback rechecks the current editor and stock clipboard block after the hold delay.
             register.invoke(factory, actionBuilder, live, keyboard.getString(CLIPBOARD_LABEL), actors);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             // If stock internals are unavailable, no replacement gesture is installed.
         }
     }

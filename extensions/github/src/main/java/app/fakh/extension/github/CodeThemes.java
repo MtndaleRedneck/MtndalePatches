@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -161,6 +162,7 @@ public final class CodeThemes {
             JSONArray saved = new JSONArray(text(new File(dir, THEMES_FILE)));
             for (int i = 0; i < saved.length(); i++) themes.add(new Theme(dir, meta, saved.getJSONObject(i)));
         } catch (IOException | JSONException e) {
+            Failures.log(e);
             themes.clear();
         }
         return themes;
@@ -225,6 +227,7 @@ public final class CodeThemes {
                     name = resources.getResourcePackageName(id).equals(context.getPackageName())
                             ? resources.getResourceEntryName(id) : "";
                 } catch (Resources.NotFoundException e) {
+                    Failures.log(e);
                     name = "";
                 }
                 NAMES.put(id, name);
@@ -249,6 +252,7 @@ public final class CodeThemes {
         try {
             theme = chosen(dark);
         } catch (RuntimeException e) {
+            Failures.log(e);
             theme = null;
         }
         colors = theme == null ? new HashMap<>() : theme.colors;
@@ -289,6 +293,7 @@ public final class CodeThemes {
                 try {
                     load(zip, path, colors, rules, 0);
                 } catch (IOException | JSONException e) {
+                    Failures.log(e);
                     // A theme in another format, such as a .tmTheme file, is left out.
                     continue;
                 }

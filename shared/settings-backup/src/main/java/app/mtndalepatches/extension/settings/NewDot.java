@@ -38,6 +38,7 @@ final class NewDot {
                 for (String path : paths) editor.putBoolean(path, true);
             }
         } catch (PackageManager.NameNotFoundException ignored) {
+            Failures.log(ignored);
             // Without the install times the settings stay marked as new.
         }
         editor.apply();

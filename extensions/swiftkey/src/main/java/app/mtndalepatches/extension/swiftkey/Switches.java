@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import app.mtndalepatches.extension.settings.Failures;
 import java.util.ArrayList;
 import java.util.List;
 import android.app.Application;
@@ -14,6 +15,7 @@ public final class Switches {
             return (Application) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            Failures.log(unavailable);
             return null;
         }
     }

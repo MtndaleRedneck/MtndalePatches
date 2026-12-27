@@ -4,6 +4,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -77,6 +78,7 @@ final class TabSwipe {
                         try {
                             kept = swipe.onTouch((MotionEvent) args[0], inner);
                         } catch (Throwable failure) {
+                            Failures.log(failure);
                             swipe.state = IDLE;
                             kept = false;
                         }

@@ -5,6 +5,7 @@
 
 package app.fakh.extension.shared;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
@@ -92,6 +93,7 @@ final class LiquidGlass {
             canvas.restoreToCount(saved);
             return true;
         } catch (Throwable failure) {
+            Failures.log(failure);
             blurBroken = true;
             return false;
         } finally {

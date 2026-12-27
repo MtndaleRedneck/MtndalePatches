@@ -335,6 +335,7 @@ public abstract class PatchSettingsBase extends Activity {
             return android.os.Build.VERSION.SDK_INT >= 28
                 ? Long.toString(installed.getLongVersionCode()) : Integer.toString(installed.versionCode);
         } catch (PackageManager.NameNotFoundException unavailable) {
+            Failures.log(unavailable);
             return "Unavailable";
         }
     }
@@ -344,6 +345,7 @@ public abstract class PatchSettingsBase extends Activity {
             .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(ReleaseCheck.MANAGER_PACKAGE);
         try { startActivity(source); }
         catch (ActivityNotFoundException | SecurityException unavailable) {
+            Failures.log(unavailable);
             openLink(ReleaseCheck.MANAGER_SOURCE, "the Morphe Manager source link");
         }
     }

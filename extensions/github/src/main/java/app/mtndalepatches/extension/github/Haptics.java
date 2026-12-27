@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
@@ -29,6 +30,7 @@ public final class Haptics {
             Activity activity = front.get();
             if (activity != null && LocalOptions.haptics()) buzz(activity.getWindow().getDecorView());
         } catch (RuntimeException unavailable) {
+            Failures.log(unavailable);
             // A missed vibration is better than a lost tap.
         }
     }
@@ -82,6 +84,7 @@ public final class Haptics {
                             try {
                                 if (clickableView(decor, event.getRawX(), event.getRawY())) buzz(decor);
                             } catch (RuntimeException unavailable) {
+                                Failures.log(unavailable);
                                 // The touch still goes through below.
                             }
                         }

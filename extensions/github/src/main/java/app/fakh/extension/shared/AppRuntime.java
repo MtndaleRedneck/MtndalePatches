@@ -5,6 +5,7 @@
 
 package app.fakh.extension.shared;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
@@ -24,6 +25,7 @@ public final class AppRuntime {
         try {
             return (Application) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
         } catch (ReflectiveOperationException e) {
+            Failures.log(e);
             return null;
         }
     }

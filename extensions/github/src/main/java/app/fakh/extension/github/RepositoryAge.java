@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -94,6 +95,7 @@ public final class RepositoryAge {
             LocalDate day = created.atZone(ZoneId.systemDefault()).toLocalDate();
             return "Created " + ago(Period.between(day, LocalDate.now()));
         } catch (DateTimeParseException e) {
+            Failures.log(e);
             return null;
         }
     }

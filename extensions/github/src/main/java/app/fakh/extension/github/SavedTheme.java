@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -80,6 +81,7 @@ public final class SavedTheme {
             return new SavedTheme(dir, new JSONObject(new String(
                     Files.readAllBytes(new File(dir, META_FILE).toPath()), StandardCharsets.UTF_8)));
         } catch (IOException | JSONException e) {
+            Failures.log(e);
             return null;
         }
     }

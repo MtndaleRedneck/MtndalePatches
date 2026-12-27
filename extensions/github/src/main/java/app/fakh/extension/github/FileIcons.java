@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -74,6 +75,7 @@ public final class FileIcons {
                         Files.readAllBytes(new File(dir, themePath).toPath()), StandardCharsets.UTF_8));
                 return new Loaded(dir, themePath.substring(0, themePath.lastIndexOf('/') + 1), theme);
             } catch (IOException | JSONException e) {
+                Failures.log(e);
                 return null;
             }
         }
@@ -91,6 +93,7 @@ public final class FileIcons {
                             new File(dir, IconThemeInstaller.normalize(themeDir + path)).toPath());
                     bitmap = path.toLowerCase(Locale.ROOT).endsWith(".svg") ? render(data, size) : decode(data, size);
                 } catch (IOException e) {
+                    Failures.log(e);
                     return null;
                 }
                 if (bitmap != null) CACHE.put(key, bitmap);
@@ -222,6 +225,7 @@ public final class FileIcons {
             parsed.renderToCanvas(new Canvas(bitmap));
             return bitmap;
         } catch (SVGParseException e) {
+            Failures.log(e);
             return null;
         }
     }

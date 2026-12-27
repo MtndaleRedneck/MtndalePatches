@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -200,6 +201,7 @@ public final class MaterialYou {
                 SCHEMES.add(new Scheme(light, dark, fields.toArray(new Field[0])));
             }
         } catch (ReflectiveOperationException ignored) {
+            Failures.log(ignored);
         }
         for (Field field : fields) remap(context, light, field, dark, field, black, lightAccent, darkAccent);
     }
@@ -230,6 +232,7 @@ public final class MaterialYou {
                         scheme.fields[i].setLong(scheme.dark, scheme.darkOriginal[i]);
                     }
                 } catch (ReflectiveOperationException ignored) {
+                    Failures.log(ignored);
                 }
                 for (Field field : scheme.fields) {
                     remap(context, scheme.light, field, scheme.dark, field, black, lightAccent, darkAccent);
@@ -294,6 +297,7 @@ public final class MaterialYou {
             accent = accent(context, darkArgb, darkAccent, true);
             if (accent != null) darkField.setLong(dark, pack(accent));
         } catch (ReflectiveOperationException ignored) {
+            Failures.log(ignored);
         }
     }
 
@@ -489,6 +493,7 @@ public final class MaterialYou {
                 try {
                     entry.field.setLong(entry.scheme, on ? pack(0xFF000000) : entry.normal);
                 } catch (ReflectiveOperationException ignored) {
+                    Failures.log(ignored);
                 }
             }
         }

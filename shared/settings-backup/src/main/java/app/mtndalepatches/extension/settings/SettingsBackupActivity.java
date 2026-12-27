@@ -57,7 +57,10 @@ public abstract class SettingsBackupActivity extends Activity {
             abandoned = true;
             // Cancellation can call into a document provider. Never do that from the UI thread.
             try { CANCEL.execute(signal::cancel); }
-            catch (RejectedExecutionException unavailable) { /* Abandoned work still drops its result. */ }
+            catch (RejectedExecutionException unavailable) {
+                Failures.log(unavailable);
+                /* Abandoned work still drops its result. */
+            }
         }
     }
     private BackupOptions options;
@@ -293,6 +296,7 @@ public abstract class SettingsBackupActivity extends Activity {
             work.refresh();
             startActivityForResult(intent, requestCode);
         } catch (ActivityNotFoundException | SecurityException unavailable) {
+            Failures.log(unavailable);
             work.picker.clear();
             work.exportSnapshot = null;
             work.finish("The Android file picker is unavailable.");
@@ -339,11 +343,13 @@ public abstract class SettingsBackupActivity extends Activity {
                         });
                     }
                 } catch (IOException | RuntimeException failure) {
+                    Failures.log(failure);
                     finishFile(pending, job, job.operation == EXPORT ? "Couldn't save the settings file."
                         : "Couldn't read supported " + app + " patch settings from that file. Nothing was changed.");
                 }
             });
         } catch (RejectedExecutionException busyProvider) {
+            Failures.log(busyProvider);
             if (acceptFileResult(pending, job)) pending.finish("The file picker is busy. Try again.");
         }
     }
@@ -385,7 +391,10 @@ public abstract class SettingsBackupActivity extends Activity {
         RESTORES.execute(() -> {
             boolean successFlag;
             try { successFlag = allowlist.apply(changes); }
-            catch (RuntimeException failure) { successFlag = false; }
+            catch (RuntimeException failure) {
+                Failures.log(failure);
+                successFlag = false;
+            }
             if (!successFlag) { complete(pending, "Couldn't confirm the settings were saved. Reopen settings to check."); return; }
             MAIN.post(() -> { pending.changed = true; pending.finish(success); });
         });

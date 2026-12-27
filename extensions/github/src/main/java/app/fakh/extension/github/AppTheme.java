@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -72,6 +73,7 @@ public final class AppTheme {
                 try {
                     themes[mode] = CodeThemes.chosen(mode == 1);
                 } catch (RuntimeException e) {
+                    Failures.log(e);
                     themes[mode] = null;
                 }
             }
@@ -175,6 +177,7 @@ public final class AppTheme {
                 round.getValue(type | entry, value, false);
                 misses = 0;
             } catch (Resources.NotFoundException e) {
+                Failures.log(e);
                 misses++;
                 continue;
             }
@@ -183,6 +186,7 @@ public final class AppTheme {
             try {
                 name = round.getResourceEntryName(value.data);
             } catch (Resources.NotFoundException e) {
+                Failures.log(e);
                 continue;
             }
             Integer tone = tone(theme, name);
@@ -219,6 +223,7 @@ public final class AppTheme {
         try {
             return tone(theme, context.getResources().getResourceEntryName(id));
         } catch (Resources.NotFoundException e) {
+            Failures.log(e);
             return null;
         }
     }

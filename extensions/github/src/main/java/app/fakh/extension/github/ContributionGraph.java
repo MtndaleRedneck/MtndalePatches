@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -382,6 +383,7 @@ final class ContributionGraph {
         try {
             return new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date);
         } catch (java.text.ParseException error) {
+            Failures.log(error);
             return new Date();
         }
     }
@@ -399,6 +401,7 @@ final class ContributionGraph {
         try {
             return context.getResources().getFont(id);
         } catch (RuntimeException error) {
+            Failures.log(error);
             return null;
         }
     }

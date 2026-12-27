@@ -5,6 +5,7 @@
 
 package app.fakh.extension.shared;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -115,6 +116,7 @@ public final class Features {
             Feature feature = byId.get(id);
             return feature != null && saved(id) && (feature.dependsOn.isEmpty() || on(feature.dependsOn));
         } catch (RuntimeException failure) {
+            Failures.log(failure);
             return false;
         }
     }
@@ -136,6 +138,7 @@ public final class Features {
         try {
             return store.getBoolean(id, defaultOn);
         } catch (ClassCastException otherType) {
+            Failures.log(otherType);
             // A feature that keeps a chosen text under its id, such as the icon theme, is on while one is chosen.
             Object chosen = store.getAll().get(id);
             return chosen instanceof String && !((String) chosen).isEmpty()
@@ -155,6 +158,7 @@ public final class Features {
         try {
             return store.getBoolean(key, fallback);
         } catch (ClassCastException otherType) {
+            Failures.log(otherType);
             return fallback;
         }
     }
@@ -171,6 +175,7 @@ public final class Features {
         try {
             return store.getString(key, fallback);
         } catch (ClassCastException otherType) {
+            Failures.log(otherType);
             // An imported backup file can put a switch under this key.
             return fallback;
         }

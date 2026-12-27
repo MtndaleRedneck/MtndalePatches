@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.content.Context;
 import android.inputmethodservice.InputMethodService;
 import android.util.Log;
@@ -54,6 +55,7 @@ public final class UndoRedo {
             return (Context) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            Failures.log(unavailable);
             return null;
         }
     }

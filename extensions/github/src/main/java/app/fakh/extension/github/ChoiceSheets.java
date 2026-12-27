@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -512,6 +513,7 @@ final class ChoiceSheets {
                 try {
                     id = installer.install(link);
                 } catch (java.io.IOException | RuntimeException e) {
+                    Failures.log(e);
                     error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 }
                 String failure = error;

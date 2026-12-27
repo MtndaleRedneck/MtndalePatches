@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -201,6 +202,7 @@ public final class IssueForm {
                     ours |= field.getType() == String.class && sheetSubjectId != null
                             && sheetSubjectId.equals(field.get(subject));
                 } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    Failures.log(ignored);
                     // Not readable: not the subject's id.
                 }
             }
@@ -223,6 +225,7 @@ public final class IssueForm {
                             return;
                         }
                     } catch (ReflectiveOperationException | RuntimeException ignored) {
+                        Failures.log(ignored);
                         // Not the dialog.
                     }
                 }

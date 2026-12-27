@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
@@ -93,6 +94,7 @@ public final class FindOnPage {
                 add(menu, application, name.equals("menu_share"));
             }
         } catch (RuntimeException error) {
+            Failures.log(error);
             // The menu is left as the app built it.
         }
         inflater.inflate(resource, menu);
@@ -126,6 +128,7 @@ public final class FindOnPage {
                 top = new WeakReference<>((Activity) activity.get(record));
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
+            Failures.log(ignored);
             // The next resumed screen is tracked by the callbacks.
         }
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -257,6 +260,7 @@ public final class FindOnPage {
                 }
                 connection.disconnect();
             } catch (IOException error) {
+                Failures.log(error);
                 // Reported below as a file that could not be loaded.
             }
             String body = text == null ? null : "<pre>" + TextUtils.htmlEncode(text) + "</pre>";
@@ -274,6 +278,7 @@ public final class FindOnPage {
             Object text = new JSONTokener(value).nextValue();
             return text instanceof String ? (String) text : "";
         } catch (Exception error) {
+            Failures.log(error);
             return "";
         }
     }

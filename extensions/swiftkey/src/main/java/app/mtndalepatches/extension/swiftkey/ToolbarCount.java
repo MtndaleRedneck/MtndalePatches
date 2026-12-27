@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
@@ -129,6 +130,7 @@ public final class ToolbarCount {
             return (Context) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            Failures.log(unavailable);
             return null;
         }
     }

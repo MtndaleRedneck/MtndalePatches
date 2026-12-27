@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -76,6 +77,7 @@ public final class EmojiLock {
             return (Application) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
         } catch (ReflectiveOperationException unavailable) {
+            Failures.log(unavailable);
             return null;
         }
     }
@@ -272,6 +274,7 @@ public final class EmojiLock {
         try {
             return Boolean.TRUE.equals(((View) call(button, "getView")).getTag(ACTION));
         } catch (ReflectiveOperationException | RuntimeException failure) {
+            Failures.log(failure);
             return false;
         }
     }
@@ -296,6 +299,7 @@ public final class EmojiLock {
             held = lockable(button) ? (String) call(button, "getContent") : null;
             heldView = new WeakReference<>(held == null ? null : (View) call(button, "getView"));
         } catch (ReflectiveOperationException | RuntimeException failure) {
+            Failures.log(failure);
             held = null;
         }
     }
@@ -320,6 +324,7 @@ public final class EmojiLock {
             if (heldVariants != null && field(state, stateVariantsName()) == heldVariants) popupEmoji = held;
             ownAction = field(state, stateActionName()) != null;
         } catch (ReflectiveOperationException | RuntimeException failure) {
+            Failures.log(failure);
             ownAction = true;
         }
     }
@@ -492,6 +497,7 @@ public final class EmojiLock {
                 Object emoji = call(button, "getContent");
                 if (emoji == null || !locked().contains(emoji)) return;
             } catch (ReflectiveOperationException | RuntimeException failure) {
+                Failures.log(failure);
                 return;
             }
             float radius = Math.min(getBounds().width(), getBounds().height()) * 0.15f;

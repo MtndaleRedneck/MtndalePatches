@@ -45,6 +45,7 @@ public final class BackupOptions {
             try {
                 data.put(key, preferences.getBoolean(key, fallback));
             } catch (ClassCastException wrongType) {
+                Failures.log(wrongType);
                 data.put(key, fallback);
             }
         }

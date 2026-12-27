@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
 import android.app.UiModeManager;
@@ -83,6 +84,7 @@ public final class SettingsHooks {
             }));
             screen.getClass().getMethod(addName(), pref).invoke(screen, row);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Failures.log(ignored);
             // Do not add a broken row on an unexpected settings screen.
         }
     }

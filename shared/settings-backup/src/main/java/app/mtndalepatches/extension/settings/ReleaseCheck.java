@@ -84,7 +84,10 @@ public final class ReleaseCheck {
 
     private static BundleVersion readFeedOrNull(String branch) {
         try { return readManifest(branch); }
-        catch (Exception unavailable) { return null; }
+        catch (Exception unavailable) {
+            Failures.log(unavailable);
+            return null;
+        }
     }
 
     private static BundleVersion readManifest(String branch) throws Exception {

@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.os.Build;
 import android.app.Application;
@@ -193,6 +194,7 @@ public final class NavigationBar {
                 int index = shownTabs.indexOf(field.get(onClick));
                 if (index >= 0) return index;
             } catch (IllegalAccessException ignored) {
+                Failures.log(ignored);
             }
         }
         return -1;
@@ -326,6 +328,7 @@ public final class NavigationBar {
                     invoke.setAccessible(true);
                     invoke.invoke(click);
                 } catch (ReflectiveOperationException ignored) {
+                    Failures.log(ignored);
                 }
                 return;
             }
@@ -654,6 +657,7 @@ public final class NavigationBar {
                         else screen.setTag(FILLED, null);
                     }, screen.getHandler());
         } catch (RuntimeException e) {
+            Failures.log(e);
             screen.setTag(FILLED, null);
         }
     }
@@ -858,6 +862,7 @@ public final class NavigationBar {
                 }
             }, host.getHandler());
         } catch (IllegalArgumentException noSurface) {
+            Failures.log(noSurface);
             // The window shows nothing yet, as when a theme change rebuilds a screen behind another one. Read the
             // color once the screen is in front.
             host.getViewTreeObserver().addOnWindowFocusChangeListener(new android.view.ViewTreeObserver.OnWindowFocusChangeListener() {
@@ -943,6 +948,7 @@ public final class NavigationBar {
                     int id = field.getInt(tab);
                     if (id != 0 && "string".equals(context.getResources().getResourceTypeName(id))) return id;
                 } catch (ReflectiveOperationException | Resources.NotFoundException ignored) {
+                    Failures.log(ignored);
                 }
             }
         }
@@ -961,6 +967,7 @@ public final class NavigationBar {
                     int id = field.getInt(tab);
                     if (id != 0 && "drawable".equals(context.getResources().getResourceTypeName(id))) return id;
                 } catch (ReflectiveOperationException | Resources.NotFoundException ignored) {
+                    Failures.log(ignored);
                 }
             }
         }

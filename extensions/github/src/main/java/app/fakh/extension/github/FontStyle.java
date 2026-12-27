@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Fragment;
 import android.content.Context;
@@ -371,6 +372,7 @@ public final class FontStyle {
             try (Cursor cursor = context.getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
                 if (cursor != null && cursor.moveToFirst() && cursor.getString(0) != null) return cursor.getString(0);
             } catch (RuntimeException ignored) {
+                Failures.log(ignored);
                 // The font is kept under a generic name.
             }
             return I18n.tr("Font file");

@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -117,6 +118,7 @@ public final class IconThemeInstaller {
                 try {
                     logo = get(icon, MAX_LOGO);
                 } catch (IOException e) {
+                    Failures.log(e);
                     // A theme without its logo is still a theme.
                 }
             }
@@ -128,6 +130,7 @@ public final class IconThemeInstaller {
                             match.group(1) + "/" + match.group(2), displayName);
                     saved = true;
                 } catch (IOException e) {
+                    Failures.log(e);
                     if (missing == null) missing = e;
                 }
             }

@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -79,6 +80,7 @@ public final class LocalOptions {
         try {
             return preferences.getBoolean(DIM_READ, false);
         } catch (ClassCastException badStoredType) {
+            Failures.log(badStoredType);
             return false;
         }
     }
@@ -90,6 +92,7 @@ public final class LocalOptions {
         try {
             return preferences.getBoolean(HOME_LAYOUT, preferences.getBoolean(HIDE_HOME, false));
         } catch (ClassCastException badStoredType) {
+            Failures.log(badStoredType);
             return false;
         }
     }
@@ -106,6 +109,7 @@ public final class LocalOptions {
         try {
             return preferences.getBoolean(key, false);
         } catch (ClassCastException badStoredType) {
+            Failures.log(badStoredType);
             return false;
         }
     }

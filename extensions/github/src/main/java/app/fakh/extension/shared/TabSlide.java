@@ -5,6 +5,7 @@
 
 package app.fakh.extension.shared;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -120,6 +121,7 @@ public final class TabSlide {
                         try {
                             kept = holder[0].onTouch((MotionEvent) args[0], inner);
                         } catch (Throwable failure) {
+                            Failures.log(failure);
                             holder[0].giveUp();
                             kept = false;
                         }
