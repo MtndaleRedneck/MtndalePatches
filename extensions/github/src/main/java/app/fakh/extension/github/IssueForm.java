@@ -870,7 +870,7 @@ public final class IssueForm {
                 try {
                     context.startActivity(open);
                 } catch (ActivityNotFoundException ignored) {
-                    Log.w(TAG, address);
+                    Log.w(TAG, "No app opens the link");
                 }
             }
         }

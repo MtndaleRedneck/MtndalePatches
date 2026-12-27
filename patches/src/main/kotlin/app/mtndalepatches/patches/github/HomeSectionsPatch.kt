@@ -3,7 +3,8 @@ package app.mtndalepatches.patches.github
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.mtndalepatches.patches.common.fillNames
+import app.mtndalepatches.patches.common.addMethod
+import app.mtndalepatches.patches.common.implement
 import app.mtndalepatches.patches.common.GITHUB_HOME_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -34,8 +35,6 @@ private object HomeViewCreated : Fingerprint(
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
     returnType = "V",
 )
-
-private fun String.dotted() = removePrefix("L").removeSuffix(";").replace('/', '.')
 
 private const val HOME_FRAGMENT = "Lcom/github/android/home/HomeFragment;"
 
@@ -120,20 +119,36 @@ val githubHideHomeSections = patch(
                     (it.reference as? StringReference)?.string == text
                 } == true
             }
-        }.type.dotted()
-        mutableClassDefBy(HOME_LAYOUT).fillNames(
-            mapOf(
-                "dividerRowName" to rowClass("SectionDividerItem(id="),
-                "headerRowName" to rowClass("SectionHeaderItem(titleRes="),
-                "emptyFavoritesRowName" to rowClass("EmptyFavorites", "<clinit>"),
-                "emptyShortcutsRowName" to rowClass("EmptyShortcuts", "<clinit>"),
-                "favoritesPickerName" to favorites.name,
-                "shortcutsPickerName" to shortcuts.name,
-                "navClassName" to find.definingClass.dotted(),
-                "navFindName" to find.name,
-                "navigateClassName" to navigate.definingClass.dotted(),
-                "navigateName" to navigate.name,
-            ),
-        )
+        }.type
+        // The app's own classes take the extension's interfaces.
+        val layout = HOME_LAYOUT.removeSuffix(";")
+        mapOf(
+            rowClass("SectionDividerItem(id=") to "Divider",
+            rowClass("SectionHeaderItem(titleRes=") to "Header",
+            rowClass("EmptyFavorites", "<clinit>") to "Empty",
+            rowClass("EmptyShortcuts", "<clinit>") to "Empty",
+        ).forEach { (row, role) -> mutableClassDefBy(row).implement("$layout\$$role;") }
+        val route = "Lcom/github/android/home/navigation/EditMyWorkRoute;"
+        val instance = classDefByOrNull(route)!!.fields.single { it.name == "INSTANCE" }.type
+        fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+        check(navigate.parameterTypes[2].toString().startsWith("L"))
+        mutableClassDefBy(HOME_FRAGMENT).apply {
+            implement("$layout\$Screens;")
+            fun opens(name: String, picker: String) = addMethod(name, emptyList(), "V", 0, """
+                invoke-virtual {p0}, $HOME_FRAGMENT->$picker()V
+                return-void
+            """)
+            opens("mtndalePickFavorites", favorites.name)
+            opens("mtndalePickShortcuts", shortcuts.name)
+            addMethod("mtndaleEditMyWork", emptyList(), "V", 4, """
+                invoke-static {p0}, ${find.smali()}
+                move-result-object v0
+                sget-object v1, $route->INSTANCE:$instance
+                const/4 v2, 0x0
+                const/4 v3, 0x6
+                invoke-static {v0, v1, v2, v3}, ${navigate.smali()}
+                return-void
+            """)
+        }
     }
 }

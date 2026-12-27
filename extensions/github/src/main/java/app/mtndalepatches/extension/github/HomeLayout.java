@@ -22,7 +22,6 @@ import android.widget.TextView;
 import app.fakh.extension.shared.Features;
 import app.fakh.extension.shared.RowDrag;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -44,6 +43,24 @@ public final class HomeLayout {
     private static volatile String applied;
 
     private HomeLayout() {}
+
+    // The patch makes the app's own classes implement these, so nothing here depends on their scrambled names.
+
+    /** The Home list's divider rows, section headings and "nothing here" rows. */
+    public interface Divider {}
+
+    public interface Header {}
+
+    public interface Empty {}
+
+    /** The Home screen: GitHub's own screens for choosing what a section lists. */
+    public interface Screens {
+        void mtndalePickFavorites();
+
+        void mtndalePickShortcuts();
+
+        void mtndaleEditMyWork();
+    }
 
     /** Called with the finished list of Home rows. Returns it unchanged when the switch is off. */
     public static List<Object> apply(List<Object> rows) {
@@ -67,20 +84,19 @@ public final class HomeLayout {
         List<Object> current = null;
         String name = null;
         for (Object row : rows) {
-            String type = row.getClass().getName();
-            if (type.equals(dividerRowName())) {
+            if (row instanceof Divider) {
                 dividers.add(row);
                 current = null;
                 continue;
             }
-            if (type.equals(headerRowName())) {
+            if (row instanceof Header) {
                 name = section(row);
                 current = sections.get(name);
                 if (current == null) sections.put(name, current = new ArrayList<>());
             }
             if (current == null) banners.add(row);
             else current.add(row);
-            if (type.equals(emptyFavoritesRowName()) || type.equals(emptyShortcutsRowName())) empty.add(name);
+            if (row instanceof Empty) empty.add(name);
         }
         if (sections.isEmpty()) return rows;
         // My Work with every link turned off is a heading alone; Recent with nothing in it is not listed at all.
@@ -101,18 +117,6 @@ public final class HomeLayout {
         }
         return result;
     }
-
-    // The patch writes the app's scrambled names into these.
-    private static String dividerRowName() { return ""; }
-    private static String headerRowName() { return ""; }
-    private static String emptyFavoritesRowName() { return ""; }
-    private static String emptyShortcutsRowName() { return ""; }
-    private static String favoritesPickerName() { return ""; }
-    private static String shortcutsPickerName() { return ""; }
-    private static String navClassName() { return ""; }
-    private static String navFindName() { return ""; }
-    private static String navigateClassName() { return ""; }
-    private static String navigateName() { return ""; }
 
     private static String section(Object header) throws ReflectiveOperationException {
         for (Field field : header.getClass().getDeclaredFields()) {
@@ -387,37 +391,13 @@ public final class HomeLayout {
         /** Opens GitHub's own screen for choosing what a section lists. */
         private void pick(String name) {
             try {
-                if (name.equals("FAVORITES")) {
-                    fragment.getClass().getMethod(favoritesPickerName()).invoke(fragment);
-                } else if (name.equals("SHORTCUTS")) {
-                    fragment.getClass().getMethod(shortcutsPickerName()).invoke(fragment);
-                } else {
-                    Object navigator = call(navClassName(), navFindName(), 1, fragment);
-                    Class<?> route = Class.forName("com.github.android.home.navigation.EditMyWorkRoute", false,
-                            fragment.getClass().getClassLoader());
-                    call(navigateClassName(), navigateName(), 4, navigator, route.getField("INSTANCE").get(null), null, 6);
-                }
-            } catch (ReflectiveOperationException | RuntimeException unexpected) {
+                Screens screens = (Screens) fragment;
+                if (name.equals("FAVORITES")) screens.mtndalePickFavorites();
+                else if (name.equals("SHORTCUTS")) screens.mtndalePickShortcuts();
+                else screens.mtndaleEditMyWork();
+            } catch (RuntimeException unexpected) {
                 Failures.log(unexpected);
             }
-        }
-
-        private Object call(String type, String method, int count, Object... arguments)
-                throws ReflectiveOperationException {
-            Class<?> owner = Class.forName(type, false, fragment.getClass().getClassLoader());
-            next:
-            for (Method candidate : owner.getDeclaredMethods()) {
-                Class<?>[] types = candidate.getParameterTypes();
-                if (!candidate.getName().equals(method) || types.length != count
-                        || !Modifier.isStatic(candidate.getModifiers())) continue;
-                for (int i = 0; i < count; i++) {
-                    if (types[i] == int.class ? !(arguments[i] instanceof Integer)
-                            : arguments[i] != null && !types[i].isInstance(arguments[i])) continue next;
-                }
-                candidate.setAccessible(true);
-                return candidate.invoke(null, arguments);
-            }
-            throw new NoSuchMethodException(type + "." + method);
         }
 
         private LinearLayout column() {
