@@ -13,6 +13,7 @@ import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.Method
@@ -224,6 +225,12 @@ private object KeyboardDelegate : Fingerprint(strings = listOf("FullKeyboardServ
 /** A keyboard layout. */
 private object Layout : Fingerprint(name = "<clinit>", strings = listOf("NULL_LAYOUT", "null_layout"))
 
+/** The content of a key that shows an icon. */
+private object KeyIcon : Fingerprint(name = "toString", strings = listOf("IconId: "))
+
+/** A key face made of two parts, one above the other. */
+private object StackedContent : Fingerprint(name = "toString", strings = listOf("{Bottom: ", ", Top: "))
+
 private val Instruction.field get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private val Instruction.method get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun String.dotted() = removePrefix("L").removeSuffix(";").replace('/', '.')
@@ -427,6 +434,70 @@ val swiftKeyClipboardShortcuts = patch(
                 ?.let { field.name to it.name }
         }
 
+        // The clipboard hint on the emoji key is built the way the microphone hint above the comma is.
+        val iconType = KeyIcon.method.definingClass
+        val iconClass = classDefBy(iconType)
+        val iconMaker = iconClass.methods.single { it.name == "<init>" && it.types().size == 8 }
+        val part = iconClass.interfaces.single()
+        val stacked = StackedContent.method.definingClass
+        val stack = classDefBy(stacked).methods.single { it.name == "<init>" && it.types().size == 6 }
+        val placement = stack.types()[4]
+        // The comma's face has two such hints, placed apart; the microphone's has larger ones.
+        val hinted = Fingerprint(
+            filters = listOf(methodCall(definingClass = stacked, name = "<init>")),
+            custom = { method, _ ->
+                val numbers = method.implementation?.instructions?.mapNotNull {
+                    (it as? NarrowLiteralInstruction)?.narrowLiteral
+                }.orEmpty()
+                0.65f.toRawBits() in numbers && 0.4f.toRawBits() in numbers
+            },
+        ).method.implementation!!.instructions.toList()
+        // Only the larger hint names its placement right before its size.
+        val smiley = hinted.indices.mapNotNull { index ->
+            val field = hinted[index].field ?: return@mapNotNull null
+            val next = hinted.subList(index + 1, minOf(index + 4, hinted.size))
+            field.takeIf {
+                next.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 0.65f.toRawBits() } &&
+                    classDefByOrNull(field.type)?.let { placement in it.interfaces } == true
+            }
+        }.single()
+
+        // Holding a key: its action builder registers a condition and what to do, as the other held keys do.
+        val register = Fingerprint(
+            returnType = "V",
+            custom = { method, classDef ->
+                val types = method.parameterTypes.map(CharSequence::toString)
+                types.size == 4 && types[2] == "Ljava/lang/String;" && types[3].startsWith("[") &&
+                    classDef.fields.any { it.type == "Lcom/touchtype/KeyboardService;" }
+            },
+        ).method
+        val factoryType = register.definingClass
+        val holdDelegate = Fingerprint(
+            name = "invoke",
+            custom = { method, classDef ->
+                classDef.fields.any { it.type == factoryType } && classDef.fields.any { it.type == "I" } &&
+                    // One class shared by several keys, none of which needs a text of its own.
+                    classDef.fields.none { it.type == "Ljava/lang/String;" } &&
+                    method.implementation?.instructions?.any { it.opcode == Opcode.PACKED_SWITCH } == true &&
+                    method.implementation?.instructions?.any {
+                        it.method?.let { call -> call.definingClass == factoryType && call.name == register.name &&
+                            call.parameterTypes.size == 4 } == true
+                    } == true
+            },
+        ).method
+        val delegateClass = classDefBy(holdDelegate.definingClass)
+        val delegateCode = holdDelegate.implementation!!.instructions.toList()
+        // Before the hold is registered, the key is told to let go of its pressed state.
+        val letGo = delegateCode.indexOfFirst {
+            it.method?.let { call -> call.name == "<init>" && call.parameterTypes.size == 2 &&
+                call.parameterTypes[0].toString() == "I" } == true
+        }
+        val release = delegateCode[letGo].method!!
+        val pressed = (delegateCode[letGo] as Instruction35c).registerE
+        val stateRead = delegateCode.take(letGo).last {
+            it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerA == pressed
+        }.field!!
+
         mutableClassDefBy("$SWIFTKEY_RUNTIME/ClipboardShortcuts;").fillNames(
             mapOf(
                 "openName" to open,
@@ -443,6 +514,26 @@ val swiftKeyClipboardShortcuts = patch(
                 "rowStateFieldName" to rowState,
                 "dismissName" to dismiss,
                 "buzzName" to buzz,
+                "iconClassName" to iconType.dotted(),
+                "iconIdFieldName" to iconClass.fields.single { it.type == "I" }.name,
+                "partClassName" to part.dotted(),
+                "keyStateClassName" to iconMaker.types()[1].dotted(),
+                "alignmentClassName" to iconMaker.types()[7].dotted(),
+                "placementClassName" to placement.dotted(),
+                "smileyPlacementClassName" to smiley.definingClass.dotted(),
+                "smileyPlacementFieldName" to smiley.name,
+                "stackedClassName" to stacked.dotted(),
+                "delegateClassName" to holdDelegate.definingClass.dotted(),
+                "delegateCaseFieldName" to delegateClass.fields.single { it.type == "I" }.name,
+                "delegateFactoryFieldName" to delegateClass.fields.single { it.type == factoryType }.name,
+                "delegateStateFieldName" to stateRead.name,
+                "factoryKeyboardFieldName" to
+                    classDefBy(factoryType).fields.single { it.type == "Lcom/touchtype/KeyboardService;" }.name,
+                "actorClassName" to register.parameterTypes[3].toString().removePrefix("[").dotted(),
+                "conditionClassName" to register.parameterTypes[1].toString().dotted(),
+                "releaseClassName" to release.definingClass.dotted(),
+                "pressStateClassName" to release.parameterTypes[1].toString().dotted(),
+                "registerName" to register.name,
                 "delegateFieldName" to serviceField,
                 "keyboardFieldName" to keyboardField,
                 "switcherFieldName" to delegate.fields.single { it.type == switcher.type }.name,

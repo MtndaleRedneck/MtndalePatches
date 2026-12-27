@@ -88,6 +88,25 @@ public final class ClipboardShortcuts {
     private static String rowStateFieldName() { return ""; }
     private static String dismissName() { return ""; }
     private static String buzzName() { return ""; }
+    private static String iconClassName() { return ""; }
+    private static String iconIdFieldName() { return ""; }
+    private static String partClassName() { return ""; }
+    private static String keyStateClassName() { return ""; }
+    private static String alignmentClassName() { return ""; }
+    private static String placementClassName() { return ""; }
+    private static String smileyPlacementClassName() { return ""; }
+    private static String smileyPlacementFieldName() { return ""; }
+    private static String stackedClassName() { return ""; }
+    private static String delegateClassName() { return ""; }
+    private static String delegateCaseFieldName() { return ""; }
+    private static String delegateFactoryFieldName() { return ""; }
+    private static String delegateStateFieldName() { return ""; }
+    private static String factoryKeyboardFieldName() { return ""; }
+    private static String actorClassName() { return ""; }
+    private static String conditionClassName() { return ""; }
+    private static String releaseClassName() { return ""; }
+    private static String pressStateClassName() { return ""; }
+    private static String registerName() { return ""; }
     private static String delegateFieldName() { return ""; }
     private static String keyboardFieldName() { return ""; }
     private static String switcherFieldName() { return ""; }
@@ -620,8 +639,8 @@ public final class ClipboardShortcuts {
      */
     public static Object emojiKeyIcon(Object content) {
         try {
-            if (content == null || !content.getClass().getName().equals("vc0.f")
-                    || content.getClass().getField("a").getInt(content) != SMILEY_KEY_ICON) return content;
+            if (content == null || !content.getClass().getName().equals(iconClassName())
+                    || content.getClass().getField(iconIdFieldName()).getInt(content) != SMILEY_KEY_ICON) return content;
             Context context = (Context) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
             if (context == null || !PatchPreferences.enabled(context, PatchPreferences.EMOJI_HOLD)) return content;
@@ -629,15 +648,15 @@ public final class ClipboardShortcuts {
             InputMethodService keyboard = service.get();
             if (keyboard != null && !inOrdinaryField(keyboard)) return content;
             ClassLoader loader = content.getClass().getClassLoader();
-            Class<?> part = Class.forName("vc0.g", false, loader);
-            Class<?> state = Class.forName("oc0.l1", false, loader);
-            Class<?> alignment = Class.forName("md0.t", false, loader);
+            Class<?> part = Class.forName(partClassName(), false, loader);
+            Class<?> state = Class.forName(keyStateClassName(), false, loader);
+            Class<?> alignment = Class.forName(alignmentClassName(), false, loader);
             Object hint = content.getClass().getConstructor(int.class, state, float.class, boolean.class,
                     boolean.class, boolean.class, int[].class, alignment)
                 .newInstance(CLIPBOARD_KEY_ICON, state.getEnumConstants()[1], 1.0f, true, false, false, new int[0], null);
-            Class<?> placement = Class.forName("sd0.d", false, loader);
-            Object smileyPlacement = Class.forName("sd0.b", false, loader).getField("a").get(null);
-            return Class.forName("vc0.c", false, loader)
+            Class<?> placement = Class.forName(placementClassName(), false, loader);
+            Object smileyPlacement = Class.forName(smileyPlacementClassName(), false, loader).getField(smileyPlacementFieldName()).get(null);
+            return Class.forName(stackedClassName(), false, loader)
                 .getConstructor(part, part, float.class, int.class, placement, boolean.class)
                 .newInstance(hint, content, 0.65f, 1, smileyPlacement, false);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
@@ -646,11 +665,11 @@ public final class ClipboardShortcuts {
     }
 
     public static void registerFromDelegate(Object delegate, Object builder) {
-        if (delegate == null || !delegate.getClass().getName().equals("oc0.f")) return;
+        if (delegate == null || !delegate.getClass().getName().equals(delegateClassName())) return;
         try {
-            if (delegate.getClass().getField("a").getInt(delegate) != 0) return;
-            registerEmojiHold(delegate.getClass().getField("b").get(delegate),
-                delegate.getClass().getField("c").get(delegate), builder);
+            if (delegate.getClass().getField(delegateCaseFieldName()).getInt(delegate) != 0) return;
+            registerEmojiHold(delegate.getClass().getField(delegateFactoryFieldName()).get(delegate),
+                delegate.getClass().getField(delegateStateFieldName()).get(delegate), builder);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             // Skip any unknown key delegate.
         }
@@ -668,13 +687,13 @@ public final class ClipboardShortcuts {
 
     private static void registerEmojiHold(Object factory, Object keyState, Object actionBuilder) {
         try {
-            Object keyboardInstance = field(factory, "a");
+            Object keyboardInstance = field(factory, factoryKeyboardFieldName());
             if (!(keyboardInstance instanceof InputMethodService)) return;
             InputMethodService keyboard = (InputMethodService) keyboardInstance;
             WeakReference<InputMethodService> owner = new WeakReference<>(keyboard);
             ClassLoader loader = factory.getClass().getClassLoader();
-            Class<?> actor = Class.forName("rc0.a", false, loader);
-            Class<?> condition = Class.forName("nm0.d", false, loader);
+            Class<?> actor = Class.forName(actorClassName(), false, loader);
+            Class<?> condition = Class.forName(conditionClassName(), false, loader);
             InvocationHandler gate = (proxy, method, args) -> {
                 switch (method.getName()) {
                     case "equals": return args != null && proxy == args[0];
@@ -696,12 +715,12 @@ public final class ClipboardShortcuts {
             };
             Object live = Proxy.newProxyInstance(loader, new Class<?>[]{condition}, gate);
             // Holding the mic first lets go of the key's pressed state, then acts. The emoji key does the same.
-            Object release = Class.forName("rc0.g", false, loader)
-                .getConstructor(int.class, Class.forName("oc0.m1", false, loader)).newInstance(0, keyState);
+            Object release = Class.forName(releaseClassName(), false, loader)
+                .getConstructor(int.class, Class.forName(pressStateClassName(), false, loader)).newInstance(0, keyState);
             Object actors = Array.newInstance(actor, 2);
             Array.set(actors, 0, release);
             Array.set(actors, 1, Proxy.newProxyInstance(loader, new Class<?>[]{actor}, callback));
-            Method register = factory.getClass().getMethod("a", actionBuilder.getClass(), condition,
+            Method register = factory.getClass().getMethod(registerName(), actionBuilder.getClass(), condition,
                 String.class, actors.getClass());
             // The native action holds this condition and checks it at dispatch, even on a reused key builder.
             // The callback rechecks the current editor and stock clipboard block after the hold delay.
