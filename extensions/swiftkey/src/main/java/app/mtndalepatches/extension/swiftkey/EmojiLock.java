@@ -10,7 +10,6 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 import android.view.View;
@@ -348,16 +347,20 @@ public final class EmojiLock {
             size.width = pill.getIntrinsicWidth();
             action.setLayoutParams(size);
             // SwiftKey squeezes its six columns into what its button leaves. The wider button needs them sized to
-            // the emoji there are, each as big as SwiftKey's button was.
+            // the emoji there are, each as big as SwiftKey's button was, or smaller where the screen is narrow.
             Stock stock = (Stock) action.getTag();
             int columns = Math.max(1, Math.min(6, heldVariants.size()));
-            grid.setNumColumns(columns);
-            width(grid, columns * stock.width);
-            // The card was sized for SwiftKey's button: fit it to what it holds now.
             // With room on both sides of the emoji.
-            int needed = columns * stock.width + pill.getIntrinsicWidth()
-                    + popup.findViewById(DIVIDER).getLayoutParams().width
+            int around = pill.getIntrinsicWidth() + popup.findViewById(DIVIDER).getLayoutParams().width
                     + (int) (16 * popup.getResources().getDisplayMetrics().density);
+            View host = (View) popup.getParent();
+            int screen = host != null && host.getWidth() > 0
+                    ? host.getWidth() : popup.getResources().getDisplayMetrics().widthPixels;
+            int cell = Math.min(stock.width, (screen - around) / columns);
+            grid.setNumColumns(columns);
+            width(grid, columns * cell);
+            // The card was sized for SwiftKey's button: fit it to what it holds now.
+            int needed = columns * cell + around;
             View anchor = heldView.get();
             // Posted: SwiftKey sizes and places the card after it has drawn what is in it.
             popup.post(() -> {
@@ -374,7 +377,7 @@ public final class EmojiLock {
         }
     }
 
-    /** What SwiftKey's action button looked like before it became the Lock button. */
+    /** What SwiftKey's action button looked like before it became the lock button. */
     private static final class Stock {
         final Drawable image;
         final Drawable background;
@@ -516,50 +519,38 @@ public final class EmojiLock {
     }
 
     /**
-     * The popup's button: a filled "Lock" with a closed padlock, or an outlined "Unlock" with an open one, in the
-     * theme's color.
+     * The popup's button: a round one in the theme's color, filled with a closed padlock to lock, outlined with an open
+     * one to unlock.
      */
     private static final class Pill extends Flat {
         private final boolean locked;
         private final int color;
         private final float density;
-        private final String label;
-        private final int width;
 
         Pill(View view, boolean locked) {
             this.locked = locked;
             color = ink(view) | 0xFF000000;
             density = view.getResources().getDisplayMetrics().density;
-            label = locked ? "Unlock" : "Lock";
-            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            paint.setTextSize(15 * density);
-            // Outside margin 6, padding 14, padlock 18, gap 6.
-            width = (int) Math.ceil(paint.measureText(label) + 64 * density);
         }
 
-        @Override public int getIntrinsicWidth() { return width; }
+        // A 36 circle with 6 of margin on each side.
+        @Override public int getIntrinsicWidth() { return (int) (48 * density); }
         @Override public int getIntrinsicHeight() { return (int) (36 * density); }
 
         @Override public void draw(Canvas canvas) {
-            float height = 36 * density;
-            float left = getBounds().exactCenterX() - width / 2f + 6 * density;
-            float top = getBounds().exactCenterY() - height / 2;
-            RectF pill = new RectF(left, top, left + width - 12 * density, top + height);
+            float x = getBounds().exactCenterX();
+            float y = getBounds().exactCenterY();
             paint.setColor(color);
             paint.setStrokeWidth(1.5f * density);
             paint.setStyle(locked ? Paint.Style.STROKE : Paint.Style.FILL);
-            canvas.drawRoundRect(pill, height / 2, height / 2, paint);
+            canvas.drawCircle(x, y, 17.25f * density, paint);
             paint.setColor(locked ? color : onColor(color));
-            float unit = 18 * density / 18;
             canvas.save();
-            canvas.translate(left + 14 * density - 3 * unit, top + height / 2 - 12 * unit);
-            canvas.scale(unit, unit);
+            // The padlock reaches further down than up on its grid, and further up when open.
+            canvas.translate(x - 12 * density, y - (locked ? 11.4f : 12.6f) * density);
+            canvas.scale(density, density);
             padlock(canvas, paint, !locked);
             canvas.restore();
-            paint.setStyle(Paint.Style.FILL);
-            Paint.FontMetrics metrics = paint.getFontMetrics();
-            canvas.drawText(label, left + 34 * density, top + height / 2 - (metrics.ascent + metrics.descent) / 2,
-                    paint);
         }
     }
 }
