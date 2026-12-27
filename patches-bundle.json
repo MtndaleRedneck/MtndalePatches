@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-27T22:58:11",
-  "description": "MtndalePatches 1.0-dev.24\nDecember 27, 2026\n\nAdded:\n- **GitHub:** a switch that hides the Organizations row on your own profile, on by default.\n\nFixed:\n- **GitHub:** the ring around the selected Profile picture in the bottom bar is the same color as the other selected tabs.\n\nChanged:\n- **SwiftKey:** the Mtndale Patches row in settings holds up better against SwiftKey updates.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.24/patches-1.0.0-dev.24.mpp",
+  "created_at": "2026-12-27T23:47:18",
+  "description": "MtndalePatches 1.0-dev.25\nDecember 27, 2026\n\nChanged:\n- **GitHub:** Home page layout holds up better against GitHub updates.\n\nFixed:\n- **GitHub:** a link that no app can open is no longer written to the Android log.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.25/patches-1.0.0-dev.25.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.24"
+  "version": "1.0.0-dev.25"
 }
