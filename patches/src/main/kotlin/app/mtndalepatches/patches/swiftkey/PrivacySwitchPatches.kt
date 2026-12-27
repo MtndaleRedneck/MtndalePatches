@@ -14,6 +14,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.resourceLiteral
+import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -54,6 +56,20 @@ private object AdjustStart : Fingerprint(
     filters = listOf(methodCall(definingClass = "Lcom/adjust/sdk/Adjust;", name = "initSdk")),
 )
 
+/** The clipboard suggestion's Translate action, known by its icon. */
+private object TranslateClipAction : Fingerprint(
+    returnType = "I",
+    parameters = emptyList(),
+    filters = listOf(resourceLiteral(ResourceType.DRAWABLE, "ic_translator")),
+)
+
+/** Says whether an action of the clipboard suggestion is offered. */
+private object ClipActionOffered : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("L"),
+    strings = listOf("EntitySmartClipActions are not feature actions"),
+)
+
 private val passwordMarker = featureMarker(SWIFTKEY_PASSWORD_CONFIG)
 private val telemetryMarker = featureMarker(SWIFTKEY_TELEMETRY_CONFIG)
 
@@ -84,6 +100,35 @@ val swiftKeyPasswordToolbar = patch(
                 iput-boolean v0, p0, $suppressed
             """,
             ExternalLabel("stock", method.getInstruction(0)),
+        )
+    }
+}
+
+@Suppress("unused")
+val swiftKeyHideTranslateChip = patch(
+    description = "Hides the Translate button that shows next to the paste suggestion.",
+    default = true,
+) {
+    compatibleWith(SWIFTKEY)
+
+    execute {
+        val translate = TranslateClipAction.originalClassDef.type
+        val offered = ClipActionOffered.method
+        // The method names each action it asks about, so the one found by its icon must be among them.
+        check(offered.implementation!!.instructions.any {
+            it.opcode == Opcode.SGET_OBJECT &&
+                ((it as ReferenceInstruction).reference as FieldReference).definingClass == translate
+        })
+        check(offered.implementation!!.registerCount - 2 in 1..15)
+        offered.addInstructionsWithLabels(
+            0,
+            """
+                instance-of v0, p1, $translate
+                if-eqz v0, :stock
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("stock", offered.getInstruction(0)),
         )
     }
 }

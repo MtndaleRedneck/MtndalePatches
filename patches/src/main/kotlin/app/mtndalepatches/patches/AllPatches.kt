@@ -75,6 +75,7 @@ import app.mtndalepatches.patches.github.githubSettingsBackup
 import app.mtndalepatches.patches.swiftkey.SWIFTKEY
 import app.mtndalepatches.patches.swiftkey.swiftKeyClipboardShortcuts
 import app.mtndalepatches.patches.swiftkey.swiftKeyHideAiExtras
+import app.mtndalepatches.patches.swiftkey.swiftKeyHideTranslateChip
 import app.mtndalepatches.patches.swiftkey.swiftKeyEmojiPanel
 import app.mtndalepatches.patches.swiftkey.swiftKeyPasswordToolbar
 import app.mtndalepatches.patches.swiftkey.swiftKeyPatchSettings
@@ -362,7 +363,7 @@ val swiftKeyClipboard = patch(
 @Suppress("unused")
 val swiftKeyToolbarComponents = patch(
     name = "Toolbar components",
-    description = "The toolbar in password fields, undo and redo buttons, a toolbar that holds only what you leave on it, and switches for saving words, a combined emoji tab, stickers and the camera.",
+    description = "The toolbar in password fields, undo and redo buttons, a toolbar that holds only what you leave on it, and switches for saving words, a combined emoji tab, stickers and the camera. Also hides the Translate button next to the paste suggestion.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
@@ -373,6 +374,7 @@ val swiftKeyToolbarComponents = patch(
         swiftKeySaveWord,
         swiftKeyUndoRedo,
         swiftKeyToolbarCount,
+        swiftKeyHideTranslateChip,
     )
 }
 
