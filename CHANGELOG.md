@@ -1,5 +1,8 @@
 ## 1.0.0-dev.22 (2026-12-27)
 
+Fixed:
+- **GitHub:** tapping Profile, Repositories or Stars a second time no longer jumps to Home.
+
 Changed:
 - **SwiftKey / GitHub:** the Mtndale Patches row in settings has a puzzle piece icon.
 - **GitHub:** the full-screen patch pages have the same top bar as the settings pages.

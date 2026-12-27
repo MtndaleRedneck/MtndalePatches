@@ -215,7 +215,22 @@ public final class ExtraTab {
      * @return true when the app said so, or one of these tabs is drawn as selected
      */
     public static boolean opened(Object tab, boolean open) {
-        return open || tab instanceof ExtraTab && NavigationBar.drawnSelected(tab);
+        boolean opened = open || tab instanceof ExtraTab && NavigationBar.drawnSelected(tab);
+        reselected = opened && tab instanceof ExtraTab;
+        return opened;
+    }
+
+    /** Whether the last tap was a second one on one of these tabs. */
+    private static boolean reselected;
+
+    /**
+     * Called where the app leaves a list that a second tap found already at its top: it goes back to Home, as these
+     * screens are opened from there. A tab of its own stays on its screen.
+     *
+     * @return true when the tap was on one of these tabs
+     */
+    public static boolean stays() {
+        return reselected;
     }
 
     @Override

@@ -104,6 +104,49 @@ private fun shortenTabTitle() {
     )
 }
 
+private const val MAIN_ACTIVITY = "Lcom/github/android/main/MainActivity;"
+
+/**
+ * A second tap on the open tab scrolls its list to the top, and goes back to Home when the list is already there:
+ * one method does it for a RecyclerView and one beside it for a Compose list. For the added tabs the way back is
+ * skipped.
+ */
+private fun keepExtraTabsOnSecondTap() {
+    fun Method.parameters() = parameterTypes.map(CharSequence::toString)
+    val views = methodsWith(methodCall(definingClass = "Landroidx/recyclerview/widget/LinearLayoutManager;")) { method, _ ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.parameters().let {
+            it.size == 3 && it[0] == "Landroidx/recyclerview/widget/LinearLayoutManager;" && it[2] == MAIN_ACTIVITY
+        }
+    }.singleOrNull() ?: throw PatchException("Scroll to top of a list not found")
+    val owner = mutableClassDefBy(views.first.type)
+    val compose = owner.methods.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.parameters().let { types -> types.size == 4 && types[2] == MAIN_ACTIVITY }
+    } ?: throw PatchException("Scroll to top of a Compose list not found")
+    val recycler = owner.methods.single { it.name == views.second.name && it.parameters() == views.second.parameters() }
+
+    listOf(recycler, compose).forEach { method ->
+        val instructions = method.implementation!!.instructions.toList()
+        // The way back is a coroutine that holds the activity: skip from where it is made to past its launch.
+        val made = instructions.indices.single { index ->
+            instructions[index].opcode == Opcode.NEW_INSTANCE && instructions.drop(index + 1).take(3).any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.parameterTypes
+                    ?.map(CharSequence::toString)?.firstOrNull() == MAIN_ACTIVITY
+            }
+        }
+        val launch = (made until instructions.size).first { instructions[it].opcode == Opcode.INVOKE_STATIC }
+        val register = (instructions[made] as OneRegisterInstruction).registerA
+        method.addInstructionsWithLabels(
+            made,
+            """
+                invoke-static {}, $EXTRA_TAB->stays()Z
+                move-result v$register
+                if-nez v$register, :stay
+            """,
+            ExternalLabel("stay", method.getInstruction(launch + 1)),
+        )
+    }
+}
+
 /**
  * The landscape bar, a NavigationRail whose composable has the very same parameter types as the portrait
  * NavigationBar (modifier, containerColor, contentColor, windowInsets, content, composer, changed) but lives in
@@ -273,6 +316,8 @@ private fun addExtraTabs(tabType: String) {
                 """,
             )
         }
+
+    keepExtraTabsOnSecondTap()
 
     // Elsewhere a `when` over the tabs ends in a call that throws when the tab is none of the app's own: where the tab
     // is saved as the one to start on, and where a tap is logged. That call becomes a nop, so the code after it, a
