@@ -29,6 +29,7 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
             defaults.put(PatchPreferences.HIDE_STICKERS, false);
             defaults.put(PatchPreferences.HIDE_CAMERA, false);
         }
+        if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_SAVE_WORD)) defaults.put(PatchPreferences.SAVE_WORD, false);
         defaults.put(PatchPreferences.SETTINGS_DARK, super.darkMode());
         return new BackupOptions(PatchPreferences.get(this), defaults, Collections.singleton(PatchPreferences.SETTINGS_DARK));
     }
@@ -41,6 +42,7 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
             case PatchPreferences.HIDE_AI_EXTRAS: return "Hide AI extras";
             case PatchPreferences.BACK_CLOSES_CLIPBOARD: return "Back to keyboard";
             case PatchPreferences.COMBINED_EMOJI: return "Combined emoji tab";
+            case PatchPreferences.SAVE_WORD: return "Save word";
             case PatchPreferences.HIDE_STICKERS: return "Hide stickers";
             case PatchPreferences.HIDE_CAMERA: return "Hide camera";
             case PatchPreferences.PASSWORD_TOOLBAR: return "Toolbar in password fields";

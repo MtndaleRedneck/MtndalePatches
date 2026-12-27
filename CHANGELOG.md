@@ -1,3 +1,12 @@
+## 1.0.0-dev.14 (2026-12-26)
+
+Added:
+- SwiftKey: Save word, a switch in Mtndale Patches, off by default. Hold a word in the suggestion bar to Save it to your learned words, Remove it, or Cancel. Saving also brings back a word you removed earlier. Not offered in password fields or incognito.
+
+Fixed:
+- SwiftKey: holding the emoji key for the clipboard now lets go of the key the way holding the mic does.
+- SwiftKey: the navigation bar shows the plain Back arrow while Back would return to the keyboard. Gesture navigation may not show a difference.
+
 ## 1.0.0-dev.13 (2026-12-26)
 
 Added:

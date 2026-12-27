@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.11** (`dev`) · **19 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.14** (`main`) · **20 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -14,7 +14,7 @@
 | **Comment components** | Bot and low-quality comments, hidden comment previews, mentions, short links, collapsible sections, and tables. |
 | **Copilot and analytics** | Hide the Copilot button and disclaimer, and turn off analytics. |
 | **Downloads** | Download any file or release asset, with download counts. |
-| **File viewer components** | HTML preview, image zoom, full-screen images, and Mermaid diagrams. |
+| **File viewer components** | HTML and SVG preview, image zoom, full-screen images, and Mermaid diagrams. |
 | **Haptic feedback** | Vibrate lightly on taps. |
 | **Home components** | Home page layout, header text, start page, and default search category. |
 | **Issue and pull request components** | Conventional commits, header labels, sorting, base branch, exact time, and issue forms. |
@@ -36,7 +36,8 @@
 |---|---|
 | **AI and privacy** | Hide AI extras and turn off usage telemetry. |
 | **Clipboard shortcuts** | Clipboard shortcuts on the keyboard. |
+| **Clone** | Installs SwiftKey as a second copy next to the original. A clone cannot sign in to a Microsoft or Google account. The only way to sign in is to delete the original SwiftKey and patch without Clone.<br><sub>Options: Clone ID, App name</sub> |
 | **Mtndale Patches** | The Mtndale Patches screen in SwiftKey settings, and crash reports. |
-| **Toolbar components** | The toolbar in password fields, and switches for stickers and the camera. |
+| **Toolbar components** | The toolbar in password fields, and switches for saving words, a combined emoji tab, stickers and the camera. |
 
 ---

@@ -150,6 +150,44 @@ public final class ClipboardShortcuts {
     }
 
     /**
+     * While Back would return to the keyboard rather than close it, Android is asked to draw its plain Back arrow
+     * in the navigation bar instead of the one that hides the keyboard.
+     */
+    private static void syncBackArrow() {
+        InputMethodService keyboard = service.get();
+        Object controller = overlay.get();
+        if (keyboard == null || controller == null) return;
+        boolean returns = false;
+        try {
+            if (active(keyboard) && keyboard.isInputViewShown()
+                && PatchPreferences.enabled(keyboard, PatchPreferences.BACK_CLOSES_CLIPBOARD)) {
+                Object panel = currentPanel(controller);
+                if (panel instanceof Enum) {
+                    String name = ((Enum<?>) panel).name();
+                    returns = name.equals("EMPTY") ? onSymbolsPage(keyboard) : !name.equals("LOCK_SCREEN");
+                } else {
+                    returns = panel != null;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            returns = false;
+        }
+        int wanted = returns ? InputMethodService.BACK_DISPOSITION_ADJUST_NOTHING
+            : InputMethodService.BACK_DISPOSITION_DEFAULT;
+        if (keyboard.getBackDisposition() != wanted) keyboard.setBackDisposition(wanted);
+    }
+
+    private static boolean onSymbolsPage(InputMethodService keyboard) throws ReflectiveOperationException {
+        EditorInfo editor = keyboard.getCurrentInputEditorInfo();
+        if (editor == null || (editor.inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false;
+        Object switcher = field(field(field(keyboard, "j"), "e"), "z");
+        Object type = field(field(field(field(switcher, "a"), "d"), "m"), "y");
+        if (type == null) return false;
+        String name = ((Enum<?>) type).name();
+        return name.startsWith("SYMBOLS") || name.equals("PIN") || name.equals("PHONE");
+    }
+
+    /**
      * The numbers and symbols pages are keyboard layouts, not panels. In a text field, Back returns from them to
      * letters. A number field keeps its own layout, so Back closes the keyboard there.
      */
@@ -210,7 +248,7 @@ public final class ClipboardShortcuts {
     }
 
     /** The vibration a key press gives, under SwiftKey's own vibration settings. */
-    private static void vibrateLikeAKey(View pressed) {
+    static void vibrateLikeAKey(View pressed) {
         Object feedback = keyFeedback;
         if (feedback == null) return;
         try {
@@ -289,8 +327,13 @@ public final class ClipboardShortcuts {
         if (PANEL_WATCHED.put(window, Boolean.TRUE) != null) return;
         panelSlotId = keyboard.getResources().getIdentifier(PANEL_SLOT, "id", keyboard.getPackageName());
         if (panelSlotId == 0) return;
+        // A layout switch settles after the frame that shows it, so the arrow is checked again shortly after.
+        Runnable settled = ClipboardShortcuts::syncBackArrow;
         window.getViewTreeObserver().addOnPreDrawListener(() -> {
             syncPanelSlot(window);
+            syncBackArrow();
+            window.removeCallbacks(settled);
+            window.postDelayed(settled, 150);
             return true;
         });
     }
@@ -535,7 +578,8 @@ public final class ClipboardShortcuts {
         if (delegate == null || !delegate.getClass().getName().equals("oc0.f")) return;
         try {
             if (delegate.getClass().getField("a").getInt(delegate) != 0) return;
-            registerEmojiHold(delegate.getClass().getField("b").get(delegate), builder);
+            registerEmojiHold(delegate.getClass().getField("b").get(delegate),
+                delegate.getClass().getField("c").get(delegate), builder);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             // Skip any unknown key delegate.
         }
@@ -551,7 +595,7 @@ public final class ClipboardShortcuts {
         }
     }
 
-    private static void registerEmojiHold(Object factory, Object actionBuilder) {
+    private static void registerEmojiHold(Object factory, Object keyState, Object actionBuilder) {
         try {
             Object keyboardInstance = field(factory, "a");
             if (!(keyboardInstance instanceof InputMethodService)) return;
@@ -580,8 +624,12 @@ public final class ClipboardShortcuts {
                 }
             };
             Object live = Proxy.newProxyInstance(loader, new Class<?>[]{condition}, gate);
-            Object actors = Array.newInstance(actor, 1);
-            Array.set(actors, 0, Proxy.newProxyInstance(loader, new Class<?>[]{actor}, callback));
+            // Holding the mic first lets go of the key's pressed state, then acts. The emoji key does the same.
+            Object release = Class.forName("rc0.g", false, loader)
+                .getConstructor(int.class, Class.forName("oc0.m1", false, loader)).newInstance(0, keyState);
+            Object actors = Array.newInstance(actor, 2);
+            Array.set(actors, 0, release);
+            Array.set(actors, 1, Proxy.newProxyInstance(loader, new Class<?>[]{actor}, callback));
             Method register = factory.getClass().getMethod("a", actionBuilder.getClass(), condition,
                 String.class, actors.getClass());
             // The native action holds this condition and checks it at dispatch, even on a reused key builder.

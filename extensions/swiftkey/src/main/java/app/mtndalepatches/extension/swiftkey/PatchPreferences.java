@@ -17,6 +17,7 @@ final class PatchPreferences {
     static final String HIDE_CAMERA = "hide_camera";
 
     static final String COMBINED_EMOJI = "combined_emoji";
+    static final String SAVE_WORD = "save_word";
 
     private PatchPreferences() {}
 

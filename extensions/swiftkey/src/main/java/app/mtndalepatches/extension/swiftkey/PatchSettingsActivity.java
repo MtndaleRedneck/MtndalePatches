@@ -35,8 +35,10 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         boolean ai = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_AI);
         boolean telemetry = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_TELEMETRY);
         boolean panel = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PANEL);
+        boolean saveWord = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_SAVE_WORD);
         String folder = folder();
         if (folder == null) {
+            if (saveWord) toggle("Save word", "Hold a suggestion to save or remove the word.", PatchPreferences.SAVE_WORD, false);
             if (clipboard || password) folder(CLIPBOARD);
             if (panel) folder(PANEL);
             if (ai || telemetry) folder(AI);
