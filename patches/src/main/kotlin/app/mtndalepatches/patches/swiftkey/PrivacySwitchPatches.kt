@@ -11,26 +11,47 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val SWITCHES = "$SWIFTKEY_RUNTIME/Switches;"
 
-/** The toolbar model's method that shows or hides the toolbar. Field i is set where predictions are off. */
-private object ToolbarVisibility : Fingerprint(definingClass = "Ltd0/b0;", name = "o", parameters = emptyList(), returnType = "V")
+/** The toolbar model's only method that knows about first time device setup. */
+private object ToolbarModel : Fingerprint(returnType = "V", parameters = emptyList(), strings = listOf("device_provisioned"))
+
+/**
+ * The toolbar model's method that shows or hides the toolbar: it combines three of the model's flags, the middle one
+ * negated, which is the flag set where predictions are off.
+ */
+private object ToolbarVisibility : Fingerprint(
+    classFingerprint = ToolbarModel,
+    returnType = "V",
+    parameters = emptyList(),
+    custom = { method, classDef ->
+        method.implementation?.instructions?.count {
+            it.opcode == Opcode.IGET_BOOLEAN &&
+                ((it as ReferenceInstruction).reference as FieldReference).definingClass == classDef.type
+        } == 3
+    },
+)
 
 /** Every usage event goes through here into the upload queue. */
 private object TelemetryQueue : Fingerprint(
-    definingClass = "Lao0/i;",
-    name = "u",
     parameters = listOf("Lorg/apache/avro/generic/GenericRecord;"),
     returnType = "V",
     strings = listOf("writing", "staging"),
 )
 
-private object AdjustStart : Fingerprint(definingClass = "Lp70/g;", name = "a", parameters = listOf("Z"), returnType = "V")
+private object AdjustStart : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Z"),
+    filters = listOf(methodCall(definingClass = "Lcom/adjust/sdk/Adjust;", name = "initSdk")),
+)
 
 private val passwordMarker = featureMarker(SWIFTKEY_PASSWORD_CONFIG)
 private val telemetryMarker = featureMarker(SWIFTKEY_TELEMETRY_CONFIG)
@@ -47,6 +68,11 @@ val swiftKeyPasswordToolbar = patch(
     execute {
         val method = ToolbarVisibility.method
         check(method.implementation!!.registerCount in 2..16)
+        val code = method.implementation!!.instructions.toList()
+        // The flag read right before the one test for "not zero".
+        val suppressed = (code[code.indexOfFirst { it.opcode == Opcode.IF_NEZ } - 1] as ReferenceInstruction)
+            .reference as FieldReference
+        check(suppressed.definingClass == method.definingClass && suppressed.type == "Z")
         method.addInstructionsWithLabels(
             0,
             """
@@ -54,7 +80,7 @@ val swiftKeyPasswordToolbar = patch(
                 move-result v0
                 if-eqz v0, :stock
                 const/4 v0, 0x0
-                iput-boolean v0, p0, Ltd0/b0;->i:Z
+                iput-boolean v0, p0, $suppressed
             """,
             ExternalLabel("stock", method.getInstruction(0)),
         )
