@@ -1,12 +1,12 @@
 ## 1.0.0-dev.17 (2026-12-27)
 
 Changed:
-- SwiftKey: the Lock and Unlock button is now a padlock alone, and its pop-up stays on the screen.
-- SwiftKey: locked emoji carry the small outline padlock again.
-- SwiftKey: the Mtndale Patches screens use plain light and dark again.
-- SwiftKey: undo and redo also work when Clipboard shortcuts is left out.
-- SwiftKey and GitHub: the patches find the apps' scrambled names when they run, instead of having them written in.
-- SwiftKey and GitHub: failures the patches carry on from are written to the Android log.
+- **SwiftKey:** the Lock and Unlock button is now a padlock alone, and its pop-up stays on the screen.
+- **SwiftKey:** locked emoji carry the small outline padlock again.
+- **SwiftKey:** the Mtndale Patches screens use plain light and dark again.
+- **SwiftKey:** undo and redo also work when Clipboard shortcuts is left out.
+- **SwiftKey / GitHub:** the patches find the apps' scrambled names when they run, instead of having them written in.
+- **SwiftKey / GitHub:** failures the patches carry on from are written to the Android log.
 
 ## 1.0.0-dev.16 (2026-12-27)
 
