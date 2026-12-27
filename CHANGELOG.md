@@ -1,3 +1,17 @@
+## 1.0.0-dev.20 (2026-12-27)
+
+Added:
+- **GitHub:** Inbox can be chosen as the Start page.
+
+Changed:
+- **GitHub:** the settings from the Experimental folder are now in folders by topic.
+- **SwiftKey:** the Translate button no longer shows next to the paste suggestion.
+- **SwiftKey:** patching is a little faster.
+
+Fixed:
+- **GitHub:** a second tap on the Profile, Repositories or Stars tab should no longer jump to Home.
+- **GitHub:** no part of the person icon shows around your Profile picture.
+
 ## 1.0.0-dev.19 (2026-12-27)
 
 Changed:
