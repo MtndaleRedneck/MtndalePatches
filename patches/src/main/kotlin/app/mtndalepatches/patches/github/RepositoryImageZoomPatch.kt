@@ -16,8 +16,8 @@ private const val ORIGINAL_VIEW = "Landroid/widget/ImageView;"
 private const val ZOOM_VIEW = "Lapp/mtndalepatches/extension/github/RepositoryZoomView;"
 private object RepositoryImage : Fingerprint(
     definingClass = "Lcom/github/android/repository/file/RepositoryFileFragment;",
-    name = "F3",
-    parameters = listOf("Llkv;"),
+    // The fragment's one method that makes an image view from one of GitHub's objects.
+    parameters = listOf("L"),
     returnType = ORIGINAL_VIEW,
 )
 

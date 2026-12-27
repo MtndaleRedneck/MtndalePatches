@@ -16,15 +16,14 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private object HomeRows : Fingerprint(
-    definingClass = "Lulh;",
-    name = "h",
+    // Builds the Home list; its divider ids are the only stable thing about it.
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
+    strings = listOf("divider:recent", "divider:favorites"),
 )
 
 private object HomeViewCreated : Fingerprint(
     definingClass = "Lcom/github/android/home/HomeFragment;",
-    name = "a3",
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
     returnType = "V",
 )
