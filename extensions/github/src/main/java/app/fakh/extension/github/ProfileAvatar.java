@@ -52,9 +52,6 @@ public final class ProfileAvatar {
     public static void watch(Application application) {
         if (watching) return;
         watching = true;
-        // The last picture, so that the Profile tab can be built without the person icon under it.
-        bitmap = BitmapFactory.decodeFile(cache(application).getPath());
-        bitmapFor = owner(application).getString("login", null);
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity activity) {
                 View root = activity.getWindow().getDecorView();
@@ -80,8 +77,7 @@ public final class ProfileAvatar {
 
     /** Whether the picture is drawn as the Profile tab's icon: it is loaded, on the portrait bar. */
     static boolean covers(Context context) {
-        String login = ExtraTab.login();
-        return bitmap != null && (login == null || login.equals(bitmapFor))
+        return bitmap != null
                 && context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
     }
 
@@ -108,12 +104,17 @@ public final class ProfileAvatar {
 
     private static void load(Activity activity, View bar) {
         String login = ExtraTab.login();
-        if (login == null || !login.matches("[A-Za-z0-9-]+")) return;
-        if (bitmap != null && !login.equals(bitmapFor)) {
-            // Another account: its own picture, or until it has loaded the person icon.
-            bitmap = null;
-            ExtraTab.refreshProfileIcon();
-            bar.invalidate();
+        if (login == null || !login.matches("[A-Za-z0-9-]+")) {
+            // No account: forget the picture and turn away one still loading.
+            loadedFor = null;
+            show(null, null, bar);
+            return;
+        }
+        // Another account gets its own picture, or until it has loaded the person icon.
+        if (!login.equals(bitmapFor)) show(null, null, bar);
+        // The saved picture, only once it is known to be this account's.
+        if (bitmap == null && login.equals(owner(activity).getString("login", null))) {
+            show(BitmapFactory.decodeFile(cache(activity).getPath()), login, bar);
         }
         if (login.equals(loadedFor)) return;
         loadedFor = login;
@@ -135,10 +136,7 @@ public final class ProfileAvatar {
                         } catch (Exception failure) {
                             Failures.log(failure);
                         }
-                        bitmap = loaded;
-                        bitmapFor = login;
-                        ExtraTab.refreshProfileIcon();
-                        bar.invalidate();
+                        show(loaded, login, bar);
                     });
                 } finally {
                     connection.disconnect();
@@ -148,6 +146,14 @@ public final class ProfileAvatar {
                 Failures.log(failure);
             }
         }).start();
+    }
+
+    private static void show(Bitmap picture, String login, View bar) {
+        if (picture == null && bitmap == null) return;
+        bitmap = picture;
+        bitmapFor = picture == null ? null : login;
+        ExtraTab.refreshProfileIcon();
+        bar.invalidate();
     }
 
     private static final class Picture extends Drawable {
