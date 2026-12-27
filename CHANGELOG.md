@@ -1,3 +1,14 @@
+## 1.0.0-dev.24 (2026-12-27)
+
+Added:
+- **GitHub:** a switch that hides the Organizations row on your own profile, on by default.
+
+Fixed:
+- **GitHub:** the ring around the selected Profile picture in the bottom bar is the same color as the other selected tabs.
+
+Changed:
+- **SwiftKey:** the Mtndale Patches row in settings holds up better against SwiftKey updates.
+
 ## 1.0.0-dev.23 (2026-12-27)
 
 Fixed:
