@@ -959,7 +959,7 @@ public final class NavigationBar {
                 try {
                     field.setAccessible(true);
                     int id = field.getInt(tab);
-                    if (id != 0 && "string".equals(context.getResources().getResourceTypeName(id))) return id;
+                    if ((id >>> 24) != 0 && "string".equals(context.getResources().getResourceTypeName(id))) return id;
                 } catch (ReflectiveOperationException | Resources.NotFoundException ignored) {
                     Failures.log(ignored);
                 }
@@ -978,7 +978,7 @@ public final class NavigationBar {
                 try {
                     field.setAccessible(true);
                     int id = field.getInt(tab);
-                    if (id == 0 || !"drawable".equals(context.getResources().getResourceTypeName(id))) continue;
+                    if ((id >>> 24) == 0 || !"drawable".equals(context.getResources().getResourceTypeName(id))) continue;
                     // The Profile tab's empty icon, under the picture: elsewhere it shows as the person.
                     if (!context.getResources().getResourceEntryName(id).startsWith("fakh_ic_blank")) return id;
                     return context.getResources().getIdentifier("ic_person_24", "drawable", context.getPackageName());
