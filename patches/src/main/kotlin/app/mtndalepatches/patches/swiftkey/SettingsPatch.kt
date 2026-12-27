@@ -78,7 +78,7 @@ val swiftKeyPatchSettings = patch(
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(settingsActivity)
+    dependsOn(settingsActivity, swiftKeyKeyFeedback)
     extendWith("extensions/swiftkey.mpe")
 
     execute {

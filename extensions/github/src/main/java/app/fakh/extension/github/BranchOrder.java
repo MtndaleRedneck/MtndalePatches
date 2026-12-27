@@ -376,7 +376,7 @@ public final class BranchOrder {
             }
             int code = connection.getResponseCode();
             if (code != HttpURLConnection.HTTP_OK) {
-                Log.w(TAG, "HTTP " + code + " for " + connection.getURL().getPath());
+                Log.w(TAG, "Branch list answered HTTP " + code);
                 return null;
             }
             try (InputStream in = connection.getInputStream()) {

@@ -244,7 +244,7 @@ public final class ReleaseSwipe {
                 if (token != null) connection.setRequestProperty("Authorization", "token " + token);
                 int status = connection.getResponseCode();
                 if (status != 200) {
-                    Log.w("FakhPatches", "Release swipe: " + key + " answered " + status);
+                    Log.w("FakhPatches", "Release swipe answered " + status);
                     return;
                 }
                 StringBuilder body = new StringBuilder();

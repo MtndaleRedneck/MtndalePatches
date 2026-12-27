@@ -82,6 +82,8 @@ public final class ToolbarCount {
      * @return the divider's place afterwards.
      */
     public static int move(List<Object> items, int from, int to, int divider) {
+        // Each step of the drag moves a button, so each one vibrates.
+        if (from != to) ClipboardShortcuts.vibrateLikeAKey(null);
         int after = divider;
         if (from < divider && to >= divider) after--;
         else if (from > divider && to <= divider) after++;

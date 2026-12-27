@@ -61,6 +61,7 @@ val swiftKeyToolbarCount = patch(
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
+    dependsOn(swiftKeyKeyFeedback)
     extendWith("extensions/swiftkey.mpe")
 
     execute {

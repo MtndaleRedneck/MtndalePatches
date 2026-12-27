@@ -79,7 +79,10 @@ public final class SettingsHooks {
                     case "equals": return args != null && proxy == args[0];
                     case "hashCode": return System.identityHashCode(proxy);
                     case "toString": return "MtndaleSettingsEntry";
-                    default: activity.startActivity(new Intent(activity, PatchSettingsActivity.class)); return null;
+                    default:
+                        ClipboardShortcuts.vibrateLikeAKey(activity.getWindow().getDecorView());
+                        activity.startActivity(new Intent(activity, PatchSettingsActivity.class));
+                        return null;
                 }
             }));
             screen.getClass().getMethod(addName(), pref).invoke(screen, row);
@@ -129,6 +132,7 @@ public final class SettingsHooks {
             Math.round(24 * activity.getResources().getDisplayMetrics().density)));
         item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         item.setOnMenuItemClickListener(clicked -> {
+            ClipboardShortcuts.vibrateLikeAKey(activity.getWindow().getDecorView());
             PatchPreferences.get(activity).edit().putBoolean(PatchPreferences.SETTINGS_DARK, !dark).apply();
             applyNightMode(activity, !dark);
             activity.recreate();

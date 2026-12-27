@@ -227,6 +227,9 @@ public abstract class SettingsBackupActivity extends Activity {
         return values;
     }
 
+    /** The vibration a touch on this screen gives. None unless the app's screen supplies one. */
+    protected void buzz(View pressed) {}
+
     private void render() {
         LinearLayout full = column();
         full.setBackgroundColor(surface);
@@ -236,7 +239,7 @@ public abstract class SettingsBackupActivity extends Activity {
         back.setMinHeight(dp(54));
         back.setGravity(Gravity.CENTER);
         back.setContentDescription("Back");
-        back.setOnClickListener(v -> handleBack());
+        back.setOnClickListener(v -> { buzz(v); handleBack(); });
         back.setFocusable(true);
         bar.addView(back, new LinearLayout.LayoutParams(dp(52), -2));
         TextView title = text("Import / export settings", 20, ink, true);
@@ -372,8 +375,14 @@ public abstract class SettingsBackupActivity extends Activity {
             preview.append(optionLabel(entry.getKey())).append(": ").append(entry.getValue() ? "On" : "Off");
         }
         restoreDialog = new AlertDialog.Builder(this).setTitle("Restore patch settings?").setMessage(preview)
-            .setNegativeButton("Cancel", (dialog, which) -> work.preview = null)
-            .setPositiveButton("Restore", (dialog, which) -> commit(changes)).create();
+            .setNegativeButton("Cancel", (dialog, which) -> {
+                buzz(((AlertDialog) dialog).getButton(which));
+                work.preview = null;
+            })
+            .setPositiveButton("Restore", (dialog, which) -> {
+                buzz(((AlertDialog) dialog).getButton(which));
+                commit(changes);
+            }).create();
         restoreDialog.setOnCancelListener(ignored -> work.preview = null);
         restoreDialog.setOnDismissListener(ignored -> restoreDialog = null);
         restoreDialog.show();
@@ -420,7 +429,7 @@ public abstract class SettingsBackupActivity extends Activity {
         marker.setMarginStart(dp(8));
         row.addView(new SettingsChevron(this, ink), marker);
         row.setContentDescription(title);
-        row.setOnClickListener(listener);
+        row.setOnClickListener(v -> { buzz(v); listener.onClick(v); });
         row.setFocusable(true);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.bottomMargin = dp(8);

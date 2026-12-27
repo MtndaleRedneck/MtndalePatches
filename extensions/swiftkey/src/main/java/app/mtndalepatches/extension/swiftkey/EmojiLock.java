@@ -317,7 +317,10 @@ public final class EmojiLock {
         heldVariants = null;
         try {
             held = lockable(button) ? (String) call(button, "getContent") : null;
-            heldView = new WeakReference<>(held == null ? null : (View) call(button, "getView"));
+            View view = held == null ? null : (View) call(button, "getView");
+            heldView = new WeakReference<>(view);
+            // SwiftKey gives no vibration when an emoji is held.
+            if (view != null) ClipboardShortcuts.vibrateLikeAKey(view);
         } catch (ReflectiveOperationException | RuntimeException failure) {
             Failures.log(failure);
             held = null;

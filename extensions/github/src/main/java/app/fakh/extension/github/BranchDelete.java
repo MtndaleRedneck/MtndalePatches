@@ -469,7 +469,7 @@ public final class BranchDelete {
         connection.setRequestProperty("Accept", "application/vnd.github+json");
         try {
             int code = connection.getResponseCode();
-            if (code != HttpURLConnection.HTTP_NO_CONTENT) android.util.Log.w(TAG, "HTTP " + code + " for " + branch);
+            if (code != HttpURLConnection.HTTP_NO_CONTENT) android.util.Log.w(TAG, "Branch delete answered HTTP " + code);
             return code == HttpURLConnection.HTTP_NO_CONTENT;
         } finally {
             connection.disconnect();

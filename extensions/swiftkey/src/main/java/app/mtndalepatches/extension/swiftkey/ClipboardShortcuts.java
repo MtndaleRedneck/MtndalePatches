@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import app.mtndalepatches.extension.settings.CrashReporter;
 import app.mtndalepatches.extension.settings.Failures;
 import android.inputmethodservice.InputMethodService;
 import android.content.res.ColorStateList;
@@ -324,6 +325,7 @@ public final class ClipboardShortcuts {
     /** SwiftKey's own key feedback object. Settings screens build one too, which is not kept. */
     public static void keyFeedbackCreated(Object feedback, Context context) {
         if (!(context instanceof Activity)) keyFeedback = feedback;
+        CrashReporter.touched = ClipboardShortcuts::vibrateLikeAKey;
     }
 
     /** The vibration a key press gives, under SwiftKey's own vibration settings. */

@@ -120,7 +120,7 @@ public final class CodeLineView extends TextView {
                     getContext().startActivity(new Intent(intent).setPackage(getContext().getPackageName()));
                     return;
                 } catch (ActivityNotFoundException notInApp) {
-                    Log.i(TAG, "The app does not open " + uri.getPath());
+                    Log.i(TAG, "The app does not open a link");
                 }
             }
             getContext().startActivity(intent);

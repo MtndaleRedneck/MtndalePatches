@@ -32,7 +32,8 @@ inline fun <T> Iterable<T>.lastOf(expected: Int = 1, test: (T) -> Boolean): T {
 
 inline fun <T> Iterable<T>.indexOfFirstOf(expected: Int = 1, test: (T) -> Boolean): Int {
     val index = indexOfFirst(test)
-    if (index >= 0) requireMatches(filter { runCatching { test(it) }.getOrDefault(false) }, expected)
+    // No match fails here too: a returned -1 would read on from the wrong place.
+    requireMatches(filter { runCatching { test(it) }.getOrDefault(false) }, expected)
     return index
 }
 

@@ -1,3 +1,10 @@
+## 1.0.0-dev.18 (2026-12-27)
+
+Changed:
+- **SwiftKey:** holding an emoji to lock it now vibrates, following SwiftKey's vibration setting.
+- **SwiftKey:** the Mtndale Patches screens, the crash report and toolbar dragging vibrate the same way.
+- **GitHub:** some log messages no longer include branch names or addresses.
+
 ## 1.0.0-dev.17 (2026-12-27)
 
 Changed:

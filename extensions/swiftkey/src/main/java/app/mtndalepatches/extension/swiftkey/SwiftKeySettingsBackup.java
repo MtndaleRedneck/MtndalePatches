@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import android.view.View;
 import app.mtndalepatches.extension.settings.BackupOptions;
 import app.mtndalepatches.extension.settings.PatchFeatures;
 import java.util.Collections;
@@ -9,6 +10,7 @@ import java.util.Map;
 
 public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
     @Override protected String targetApp() { return "SwiftKey"; }
+    @Override protected void buzz(View pressed) { ClipboardShortcuts.vibrateLikeAKey(pressed); }
     @Override protected boolean darkMode() {
         return PatchPreferences.get(this).getBoolean(PatchPreferences.SETTINGS_DARK, super.darkMode());
     }

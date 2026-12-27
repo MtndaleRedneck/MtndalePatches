@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.util.Log;
 
 import java.lang.reflect.Constructor;
@@ -55,7 +56,7 @@ public final class RepositoryBackStack {
             combined.addAll(routes);
             return combined;
         } catch (Throwable t) {
-            Log.w(TAG, "Failed to prepend repository route", t);
+            Failures.log(t);
             return routes;
         }
     }
@@ -97,7 +98,7 @@ public final class RepositoryBackStack {
             }
             Log.w(TAG, "DefaultRepositoryDetailRoute constructor not found");
         } catch (Throwable t) {
-            Log.w(TAG, "DefaultRepositoryDetailRoute lookup failed", t);
+            Failures.log(t);
         }
         return false;
     }

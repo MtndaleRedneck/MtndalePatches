@@ -152,6 +152,8 @@ public abstract class PatchSettingsBase extends Activity {
     }
 
     protected String title() { return TITLE; }
+    /** The vibration a touch on this screen gives. None unless the app's screen supplies one. */
+    protected void buzz(View pressed) {}
     /** Null when the screen has no search. Opened, it shows the search screen. */
     protected Intent searchIntent() { return null; }
     protected boolean searching() { return false; }
@@ -303,12 +305,16 @@ public abstract class PatchSettingsBase extends Activity {
         if (updateStatus != null) updateStatus.setVisibility(updateAvailable ? View.VISIBLE : View.GONE);
     }
 
+    private View.OnClickListener buzzing(View.OnClickListener listener) {
+        return pressed -> { buzz(pressed); listener.onClick(pressed); };
+    }
+
     private void action(View view, View.OnClickListener listener, GradientDrawable fill) {
         if (fill == null) fill = solid(Color.TRANSPARENT, 8);
         int[][] states = {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}};
         ColorStateList highlight = new ColorStateList(states, new int[]{0x402B83D2, 0x302B83D2, 0x202B83D2});
         view.setBackground(new RippleDrawable(highlight, fill, solid(Color.WHITE, 8)));
-        view.setOnClickListener(listener);
+        view.setOnClickListener(buzzing(listener));
         view.setFocusable(true);
     }
 
@@ -371,7 +377,7 @@ public abstract class PatchSettingsBase extends Activity {
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setContentDescription(title); toggle.setChecked(preferences().getBoolean(key, fallback));
         blue(toggle, dark);
-        toggle.setOnCheckedChangeListener((view, on) -> preferences().edit().putBoolean(key, on).apply());
+        toggle.setOnCheckedChangeListener((view, on) -> { buzz(view); preferences().edit().putBoolean(key, on).apply(); });
         row.addView(toggle, lp(52, 48)); row.setOnClickListener(v -> toggle.toggle()); content.addView(row);
     }
     /** GitHub blue when on, gray when off, in place of the app theme's switch color. */
@@ -389,7 +395,7 @@ public abstract class PatchSettingsBase extends Activity {
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setContentDescription(title); toggle.setChecked(checked);
         blue(toggle, dark);
-        toggle.setOnCheckedChangeListener((view, on) -> change.set(on));
+        toggle.setOnCheckedChangeListener((view, on) -> { buzz(view); change.set(on); });
         row.addView(toggle, lp(52, 48)); row.setOnClickListener(v -> toggle.toggle()); content.addView(row);
     }
     protected void choiceRow(String title, String subtitle, Runnable open) {
@@ -486,7 +492,7 @@ public abstract class PatchSettingsBase extends Activity {
         return background;
     }
     private TextView glyph(String text, String description, View.OnClickListener listener) {
-        TextView view = label(text, 28, ink, false); view.setGravity(Gravity.CENTER); view.setContentDescription(description); view.setOnClickListener(listener); return view;
+        TextView view = label(text, 28, ink, false); view.setGravity(Gravity.CENTER); view.setContentDescription(description); view.setOnClickListener(buzzing(listener)); return view;
     }
     private TextView label(String text, float size, int color, boolean bold) {
         TextView v = new TextView(this); v.setText(text); v.setTextSize(size); v.setTextColor(color); v.setGravity(Gravity.CENTER_VERTICAL);

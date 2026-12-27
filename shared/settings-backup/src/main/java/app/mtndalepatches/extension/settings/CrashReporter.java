@@ -9,6 +9,7 @@ import android.content.ClipboardManager;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
@@ -22,6 +23,7 @@ import android.widget.Toast;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.function.Consumer;
 
 /**
  * Keeps the last crash on the phone and offers it the next time a screen of the app opens. Nothing is sent by itself.
@@ -112,6 +114,14 @@ public final class CrashReporter extends ContentProvider {
         });
     }
 
+    /** The vibration a touch on the report gives. None unless the app supplies one. */
+    public static volatile Consumer<View> touched;
+
+    private static void buzz(DialogInterface dialog, int which) {
+        Consumer<View> vibrate = touched;
+        if (vibrate != null) vibrate.accept(((AlertDialog) dialog).getButton(which));
+    }
+
     private static void show(Activity activity) {
         File file = new File(activity.getFilesDir(), FILE);
         if (showing || !file.exists()) return;
@@ -122,12 +132,17 @@ public final class CrashReporter extends ContentProvider {
             AlertDialog dialog = builder
                     .setTitle(appName(activity) + " closed unexpectedly")
                     .setView(details(builder.getContext(), report))
-                    .setNeutralButton("Close", (d, which) -> file.delete())
+                    .setNeutralButton("Close", (d, which) -> {
+                        buzz(d, which);
+                        file.delete();
+                    })
                     .setNegativeButton("Copy", (d, which) -> {
+                        buzz(d, which);
                         copy(activity, report);
                         file.delete();
                     })
                     .setPositiveButton("Report on GitHub", (d, which) -> {
+                        buzz(d, which);
                         report(activity, report);
                         file.delete();
                     })

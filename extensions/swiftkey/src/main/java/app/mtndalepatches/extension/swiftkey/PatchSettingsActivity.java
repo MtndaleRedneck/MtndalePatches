@@ -3,11 +3,13 @@ package app.mtndalepatches.extension.swiftkey;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.view.View;
 import app.mtndalepatches.extension.settings.PatchFeatures;
 import app.mtndalepatches.extension.settings.PatchSettingsBase;
 
 public final class PatchSettingsActivity extends PatchSettingsBase {
     @Override protected String appName() { return "SwiftKey"; }
+    @Override protected void buzz(View pressed) { ClipboardShortcuts.vibrateLikeAKey(pressed); }
     @Override protected SharedPreferences preferences() { return PatchPreferences.get(this); }
     @Override protected boolean darkMode() {
         return PatchPreferences.get(this).getBoolean(PatchPreferences.SETTINGS_DARK,
