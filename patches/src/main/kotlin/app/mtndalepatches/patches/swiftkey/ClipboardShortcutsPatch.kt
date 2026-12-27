@@ -208,6 +208,22 @@ private object ExpandButtonTheme : Fingerprint(
     name = "onThemeChanged",
 )
 
+/** Switches the keyboard between layouts; it also follows the number row setting. */
+private object LayoutSwitcher : Fingerprint(name = "onSharedPreferenceChanged", strings = listOf("pref_number_display_key"))
+
+/** Holds the layout on screen; remembers the last symbols layout for each language. */
+private object LayoutState : Fingerprint(
+    returnType = "V",
+    parameters = emptyList(),
+    strings = listOf("pref_last_used_symbols_layout_key_"),
+)
+
+/** The part of the keyboard service that runs the full keyboard. */
+private object KeyboardDelegate : Fingerprint(strings = listOf("FullKeyboardServiceDelegate"))
+
+/** A keyboard layout. */
+private object Layout : Fingerprint(name = "<clinit>", strings = listOf("NULL_LAYOUT", "null_layout"))
+
 private val Instruction.field get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private val Instruction.method get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun String.dotted() = removePrefix("L").removeSuffix(";").replace('/', '.')
@@ -375,6 +391,42 @@ val swiftKeyClipboardShortcuts = patch(
         }.name
         val bar = classDefBy(StockCandidateContainer.method.definingClass)
 
+        // Back from a symbols page: from the service to what switches layouts, then to the layout on screen.
+        val switcher = classDefBy(LayoutSwitcher.method.definingClass)
+        val layout = Layout.method.definingClass
+        val holderType = LayoutState.method.definingClass
+        val switch = switcher.methods.single { method ->
+            method.returnType == "V" && method.types().size == 2 && method.types()[1] == layout &&
+                method.implementation?.instructions?.any { it.method?.definingClass == holderType } == true
+        }
+        val switcherState = switcher.fields.single()
+        val layouts = classDefBy(LayoutState.method.definingClass)
+        val layoutsField = classDefBy(switcherState.type).fields.single { it.type == layouts.type }.name
+        val breadcrumb = switch.types()[0]
+        // The switch passes on to the holder, which records the new layout as the one on screen.
+        val show = switch.implementation!!.instructions.mapNotNull { it.method }
+            .single { it.definingClass == layouts.type }
+        val current = layouts.methods.single { it.name == show.name && it.types() == show.parameterTypes.map(CharSequence::toString) }
+            .implementation!!.instructions.single { it.opcode == Opcode.IPUT_OBJECT && it.field?.type == layout }.field!!.name
+        val layoutType = classDefBy(layout).fields.single { field ->
+            !AccessFlags.STATIC.isSet(field.accessFlags) && field.type != layout && classDefByOrNull(field.type)?.methods?.any { enum ->
+                enum.name == "<clinit>" && enum.implementation!!.instructions.mapNotNull {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
+                }.containsAll(listOf("PIN", "PHONE"))
+            } == true
+        }.name
+        val (pages, letters) = layouts.fields.firstNotNullOf { field ->
+            classDefByOrNull(field.type)?.methods?.singleOrNull { it.returnType == layout && it.types().isEmpty() }
+                ?.let { field.name to it.name }
+        }
+        val delegate = classDefBy(KeyboardDelegate.matchAll().map { it.originalMethod.definingClass }.distinct()
+            .single { type -> classDefBy(type).fields.any { it.type == switcher.type } })
+        // The service reaches the running keyboard through a stand-in that shares its interface.
+        val (serviceField, keyboardField) = classDefBy("Lcom/touchtype/KeyboardService;").fields.firstNotNullOf { field ->
+            classDefByOrNull(field.type)?.fields?.singleOrNull { it.type in delegate.interfaces }
+                ?.let { field.name to it.name }
+        }
+
         mutableClassDefBy("$SWIFTKEY_RUNTIME/ClipboardShortcuts;").fillNames(
             mapOf(
                 "openName" to open,
@@ -391,6 +443,18 @@ val swiftKeyClipboardShortcuts = patch(
                 "rowStateFieldName" to rowState,
                 "dismissName" to dismiss,
                 "buzzName" to buzz,
+                "delegateFieldName" to serviceField,
+                "keyboardFieldName" to keyboardField,
+                "switcherFieldName" to delegate.fields.single { it.type == switcher.type }.name,
+                "switcherStateFieldName" to switcherState.name,
+                "layoutsFieldName" to layoutsField,
+                "layoutFieldName" to current,
+                "layoutTypeFieldName" to layoutType,
+                "pagesFieldName" to pages,
+                "lettersName" to letters,
+                "breadcrumbClassName" to breadcrumb.dotted(),
+                "layoutClassName" to layout.dotted(),
+                "switchName" to switch.name,
                 "themeSourceFieldName" to bar.fields.single { it.type == themeSource }.name,
                 "currentThemeName" to currentTheme,
                 "themeStylesFieldName" to styles.name,

@@ -88,6 +88,18 @@ public final class ClipboardShortcuts {
     private static String rowStateFieldName() { return ""; }
     private static String dismissName() { return ""; }
     private static String buzzName() { return ""; }
+    private static String delegateFieldName() { return ""; }
+    private static String keyboardFieldName() { return ""; }
+    private static String switcherFieldName() { return ""; }
+    private static String switcherStateFieldName() { return ""; }
+    private static String layoutsFieldName() { return ""; }
+    private static String layoutFieldName() { return ""; }
+    private static String layoutTypeFieldName() { return ""; }
+    private static String pagesFieldName() { return ""; }
+    private static String lettersName() { return ""; }
+    private static String breadcrumbClassName() { return ""; }
+    private static String layoutClassName() { return ""; }
+    private static String switchName() { return ""; }
     private static String themeSourceFieldName() { return ""; }
     private static String currentThemeName() { return ""; }
     private static String themeStylesFieldName() { return ""; }
@@ -210,11 +222,21 @@ public final class ClipboardShortcuts {
     private static boolean onSymbolsPage(InputMethodService keyboard) throws ReflectiveOperationException {
         EditorInfo editor = keyboard.getCurrentInputEditorInfo();
         if (editor == null || (editor.inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false;
-        Object switcher = field(field(field(keyboard, "j"), "e"), "z");
-        Object type = field(field(field(field(switcher, "a"), "d"), "m"), "y");
+        Object switcher = switcher(keyboard);
+        Object type = field(field(layouts(switcher), layoutFieldName()), layoutTypeFieldName());
         if (type == null) return false;
         String name = ((Enum<?>) type).name();
         return name.startsWith("SYMBOLS") || name.equals("PIN") || name.equals("PHONE");
+    }
+
+    /** What switches the running keyboard between its layouts. */
+    private static Object switcher(InputMethodService keyboard) throws ReflectiveOperationException {
+        return field(field(field(keyboard, delegateFieldName()), keyboardFieldName()), switcherFieldName());
+    }
+
+    /** What holds the layout on screen and the pages of the current language. */
+    private static Object layouts(Object switcher) throws ReflectiveOperationException {
+        return field(field(switcher, switcherStateFieldName()), layoutsFieldName());
     }
 
     /**
@@ -225,19 +247,18 @@ public final class ClipboardShortcuts {
         EditorInfo editor = keyboard.getCurrentInputEditorInfo();
         if (editor == null || (editor.inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false;
         try {
-            // KeyboardService.j.e is the running keyboard; its z switches layouts, a.d holds the one on screen (m).
-            Object switcher = field(field(field(keyboard, "j"), "e"), "z");
-            Object layouts = field(field(switcher, "a"), "d");
-            Object type = field(field(layouts, "m"), "y");
+            Object switcher = switcher(keyboard);
+            Object layouts = layouts(switcher);
+            Object type = field(field(layouts, layoutFieldName()), layoutTypeFieldName());
             if (type == null) return false;
             String name = ((Enum<?>) type).name();
             if (!name.startsWith("SYMBOLS") && !name.equals("PIN") && !name.equals("PHONE")) return false;
-            // E.e() is the letters layout of the current language.
-            Object list = field(layouts, "E");
-            Object letters = list.getClass().getMethod("e").invoke(list);
+            // The letters layout of the current language.
+            Object list = field(layouts, pagesFieldName());
+            Object letters = list.getClass().getMethod(lettersName()).invoke(list);
             ClassLoader loader = switcher.getClass().getClassLoader();
-            Class<?> breadcrumb = Class.forName("wh0.a", false, loader);
-            switcher.getClass().getMethod("c", breadcrumb, Class.forName("ak0.m", false, loader))
+            Class<?> breadcrumb = Class.forName(breadcrumbClassName(), false, loader);
+            switcher.getClass().getMethod(switchName(), breadcrumb, Class.forName(layoutClassName(), false, loader))
                 .invoke(switcher, breadcrumb.getConstructor().newInstance(), letters);
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
