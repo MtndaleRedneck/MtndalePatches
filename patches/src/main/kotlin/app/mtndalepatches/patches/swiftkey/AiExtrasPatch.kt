@@ -5,15 +5,20 @@ import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.literal
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 
 private object AppContext : Fingerprint(
     definingClass = "Lcom/touchtype/SwiftKeyApplication;",
@@ -22,58 +27,68 @@ private object AppContext : Fingerprint(
     returnType = "V",
 )
 
+// Nothing below names a scrambled class or member: targets are found by their text and the calls they make, the
+// remote settings models by what their toString() says, and the names the patched code needs are read from the match.
+
+private fun Method.calls(definingClass: String, name: String) = implementation?.instructions?.any {
+    val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+    call?.definingClass == definingClass && call.name == name
+} == true
+
+/** Whether this phone may show Copilot: by country. */
 private object CopilotVisibility : Fingerprint(
-    definingClass = "Lu20/a;",
-    name = "b",
     parameters = emptyList(),
     returnType = "Z",
-)
-
-private object ImageCreatorConsumer : Fingerprint(
-    definingClass = "Lbb0/a0;",
-    name = "invoke",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/Object;",
-)
-
-private object CameraRemixConsumer : Fingerprint(
-    definingClass = "Lb80/a;",
-    name = "a",
+    custom = { method, _ ->
+        method.calls("Ljava/util/Locale;", "getCountry") && method.calls("Ljava/util/Set;", "contains")
+    },
 )
 
 private object BingBarModel : Fingerprint(
-    definingClass = "Led0/v;",
-    name = "a",
-    parameters = listOf("Led0/v;", "Landroid/view/inputmethod/EditorInfo;", "Lem0/c;"),
     returnType = "Ljava/lang/Object;",
+    strings = listOf("preference_bing_suggestions_bar_enabled", "pref_bing_recommender_last_autosuggestions_query"),
+    custom = { method, _ -> method.parameterTypes.any { it.toString() == "Landroid/view/inputmethod/EditorInfo;" } },
 )
 
 private object HomeHiddenPreferences : Fingerprint(
     definingClass = "Lcom/touchtype/materialsettingsx/HomeScreenFragment;",
-    name = "B",
     parameters = emptyList(),
     returnType = "Ljava/util/List;",
+    strings = listOf("rewardsUpsellConfigRepository"),
 )
 
+/** The Rewards card of the account page. The number is Compose's key for this piece of screen. */
 private object RewardsAccountCard : Fingerprint(
-    definingClass = "Lyf0/m;",
-    name = "g",
-    parameters = listOf("I", "Lj3/t;", "Lnm0/a;", "Lv2/q;"),
     returnType = "V",
+    strings = listOf("onClick"),
+    filters = listOf(literal(-926252137)),
+    custom = { method, _ -> method.parameterTypes.size == 4 && method.parameterTypes[0].toString() == "I" },
 )
 
-private object ClipboardItemMenu : Fingerprint(
-    definingClass = "Lmb0/s;",
-    name = "invoke",
-    parameters = listOf("Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;",
+/** A remote settings model, known by the start of its toString(). */
+private class ModelDescription(start: String) : Fingerprint(
+    name = "toString",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    strings = listOf(start),
 )
+
+/** The model's "enabled" flag: the first one its toString() reads. */
+private fun enabledFlag(start: String): FieldReference =
+    ModelDescription(start).method.implementation!!.instructions
+        .first { it.opcode == Opcode.IGET_BOOLEAN }
+        .let { (it as ReferenceInstruction).reference as FieldReference }
 
 private object RichInputSettingsVisibility : Fingerprint(
     definingClass = "Lcom/touchtype/materialsettingsx/richinputsettings/RichInputPreferencesFragment;",
     name = "onCreateView",
     parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
     returnType = "Landroid/view/View;",
+    filters = listOf(
+        resourceLiteral(ResourceType.STRING, "pref_bing_suggestions_bar_enabled_key"),
+        methodCall(parameters = emptyList(), returnType = "Z", opcode = Opcode.INVOKE_VIRTUAL),
+        resourceLiteral(ResourceType.STRING, "pref_compact_mode_enabled"),
+    ),
 )
 
 private val installedConfig = featureMarker(SWIFTKEY_AI_CONFIG)
@@ -120,12 +135,17 @@ val swiftKeyHideAiExtras = patch(
         // Add a veto to the stock UI-only Rewards row check, not to the Rewards or account repository.
         val settingsHome = HomeHiddenPreferences.method
         val homeInstructions = settingsHome.implementation!!.instructions
-        val sentinel = homeInstructions.withIndex().single { (_, inst) ->
+        // "Is the Rewards row's setting the Disabled object?"
+        val sentinel = homeInstructions.withIndex().single { (index, inst) ->
             val f = (inst as? ReferenceInstruction)?.reference as? FieldReference
-            inst.opcode == Opcode.SGET_OBJECT && f?.definingClass == "Ld90/e;" && f.name == "INSTANCE"
+            inst.opcode == Opcode.SGET_OBJECT && f?.name == "INSTANCE" &&
+                homeInstructions.getOrNull(index + 3)?.opcode == Opcode.IF_EQZ
         }.index
         val equal = (homeInstructions[sentinel + 1] as ReferenceInstruction).reference as MethodReference
-        check(equal.definingClass == "Lkotlin/jvm/internal/o;" && equal.name == "b" && equal.returnType == "Z")
+        check(
+            equal.definingClass.startsWith("Lkotlin/jvm/internal/") && equal.returnType == "Z" &&
+                equal.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+        )
         val hidden = homeInstructions[sentinel + 2] as OneRegisterInstruction
         check(hidden.opcode == Opcode.MOVE_RESULT && homeInstructions[sentinel + 3].opcode == Opcode.IF_EQZ)
         val hiddenReg = hidden.registerA
@@ -138,60 +158,88 @@ val swiftKeyHideAiExtras = patch(
         // restart group when emitting no Rewards card, rather than jumping into its skip branch.
         val card = RewardsAccountCard.method
         val cardCode = card.implementation!!.instructions
-        fun callIs(index: Int, expected: String) =
-            ((cardCode[index] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == expected
-        check(card.implementation!!.registerCount == 14)
-        check(callIs(3, "Lv2/q;->Z(I)Lv2/q;") && callIs(4, "Lv2/q;->h(Ljava/lang/Object;)Z"))
-        check(callIs(68, "Lv2/q;->R()V") && callIs(70, "Lv2/q;->r()Lv2/x1;"))
-        check(cardCode[69].opcode == Opcode.MOVE_OBJECT && cardCode[77].opcode == Opcode.RETURN_VOID)
-        card.addInstructionsWithLabels(4, """
+        val composer = card.parameterTypes[3].toString()
+        fun composerCall(index: Int) = ((cardCode[index] as? ReferenceInstruction)?.reference as? MethodReference)
+            ?.takeIf { it.definingClass == composer }
+        // startRestartGroup(key) opens the card; endRestartGroup() closes it, right before the method returns.
+        val start = cardCode.indices.first { index ->
+            composerCall(index)?.let {
+                it.returnType == composer && it.parameterTypes.map(CharSequence::toString) == listOf("I")
+            } == true
+        }
+        val end = cardCode.indices.single { index ->
+            composerCall(index)?.let {
+                it.parameterTypes.isEmpty() && it.returnType.startsWith("L") &&
+                    it.returnType != composer && it.returnType != "Ljava/lang/Object;"
+            } == true
+        }
+        check(cardCode[end - 1].opcode == Opcode.MOVE_OBJECT && card.implementation!!.registerCount in 2..16)
+        card.addInstructionsWithLabels(start + 1, """
             invoke-static {}, $SWIFTKEY_RUNTIME/AiVisibility;->hideExtras()Z
             move-result v0
             if-nez v0, :finish_rewards_group
-        """.trimIndent(), ExternalLabel("finish_rewards_group", cardCode[69]))
+        """.trimIndent(), ExternalLabel("finish_rewards_group", cardCode[end - 1]))
 
         // Hide the Bing feature switch, not the separate Compact Mode or history deletion options.
         val richSettings = RichInputSettingsVisibility.method
         val richCode = richSettings.implementation!!.instructions
-        val visibilityChecks = richCode.withIndex().filter { (_, inst) ->
-            val call = (inst as? ReferenceInstruction)?.reference as? MethodReference
-            inst.opcode == Opcode.INVOKE_VIRTUAL && call?.definingClass == "La60/c;" && call.name == "a" && call.returnType == "Z"
-        }
-        check(visibilityChecks.size == 4)
-        val bingSwitchId = richCode.withIndex().first { (_, inst) ->
-            (inst as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f140856
-        }.index
-        val compactId = richCode.withIndex().first { (_, inst) ->
-            (inst as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f140868
-        }.index
-        val bingVisibility = visibilityChecks.first().index
-        check(bingVisibility in (bingSwitchId + 1) until compactId)
+        // The first "may it show" question after the Bing switch's key.
+        val bingVisibility = RichInputSettingsVisibility.instructionMatches[1].index
         val bingShown = richCode[bingVisibility + 1] as OneRegisterInstruction
         check(bingShown.opcode == Opcode.MOVE_RESULT)
         richSettings.addInstructions(bingVisibility + 2, gateRegister(bingShown.registerA))
 
         // In the clipboard item's own UI binder, veto only text search and visual search. The
         // existing hidden branch clears the listener and leaves Paste, Pin, and Delete unchanged.
-        val clipboardActions = ClipboardItemMenu.method
+        val textSearch = enabledFlag("ClipboardTextSearch(enabled=")
+        val imageSearch = enabledFlag("ClipboardImageSearch(enabled=")
+        val clipboardActions = Fingerprint(
+            name = "invoke",
+            parameters = listOf("Ljava/lang/Object;"),
+            returnType = "Ljava/lang/Object;",
+            filters = listOf(fieldAccess(definingClass = textSearch.definingClass, type = "Z")),
+            custom = { method, _ ->
+                method.implementation!!.instructions.any {
+                    ((it as? ReferenceInstruction)?.reference as? FieldReference)?.definingClass ==
+                        imageSearch.definingClass
+                }
+            },
+        ).method
         val clipboardCode = clipboardActions.implementation!!.instructions
+        val flags = listOf(textSearch.toString(), imageSearch.toString())
         val searchToggles = clipboardCode.withIndex().filter { (_, instruction) ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.IGET_BOOLEAN && field?.name == "a" &&
-                field.definingClass in setOf("Lc80/g;", "Lc80/d;")
+            instruction.opcode == Opcode.IGET_BOOLEAN &&
+                (instruction as ReferenceInstruction).reference.toString() in flags
         }
-        check(searchToggles.map { ((it.value as ReferenceInstruction).reference as FieldReference).definingClass } ==
-            listOf("Lc80/g;", "Lc80/d;"))
+        check(searchToggles.map { (it.value as ReferenceInstruction).reference.toString() } == flags)
         for ((index, instruction) in searchToggles.asReversed()) {
             val previous = (clipboardCode[index - 1] as ReferenceInstruction).reference as FieldReference
-            check(previous.definingClass == "Lc80/u;" && previous.name in setOf("b", "c"))
+            val flag = (instruction as ReferenceInstruction).reference as FieldReference
+            // The model holding the flag was just read from the growth settings.
+            check(previous.type == flag.definingClass)
             clipboardActions.addInstructions(index + 1, gateRegister((instruction as TwoRegisterInstruction).registerA))
         }
 
         // Change only the two UI reads. Keep the data models, serializers and stock account paths unchanged.
-        for ((consumer, owner) in listOf(ImageCreatorConsumer.method to "Ld80/c;", CameraRemixConsumer.method to "Lf80/c;")) {
+        val imageCreator = enabledFlag("BingImageCreatorParametersModel(enabled=")
+        val cameraRemix = enabledFlag("CameraRemixModel(enabled=")
+        val consumers = listOf(
+            Fingerprint(
+                name = "invoke",
+                parameters = emptyList(),
+                returnType = "Ljava/lang/Object;",
+                filters = listOf(fieldAccess(definingClass = imageCreator.definingClass, name = imageCreator.name)),
+            ).method to imageCreator,
+            Fingerprint(
+                parameters = listOf("Ljava/io/FileInputStream;"),
+                returnType = "Z",
+                filters = listOf(fieldAccess(definingClass = cameraRemix.definingClass, name = cameraRemix.name)),
+            ).method to cameraRemix,
+        )
+        for ((consumer, flag) in consumers) {
             val read = consumer.implementation!!.instructions.withIndex().single { (_, instruction) ->
-                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                instruction.opcode == Opcode.IGET_BOOLEAN && field?.definingClass == owner && field.name == "a"
+                instruction.opcode == Opcode.IGET_BOOLEAN &&
+                    (instruction as ReferenceInstruction).reference.toString() == flag.toString()
             }
             consumer.addInstructions(read.index + 1, gateRegister((read.value as TwoRegisterInstruction).registerA))
         }
