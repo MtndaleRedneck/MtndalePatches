@@ -1,3 +1,11 @@
+## 1.0.0-dev.26 (2026-12-27)
+
+Added:
+- **SwiftKey:** offline voice typing, on by default. The microphone types on the phone with the free Mtndale Voice app, adds punctuation, leaves out um and uh, and listens out for names SwiftKey has learned. No Google voice. Install [Mtndale Voice](https://github.com/MtndaleRedneck/MtndaleVoice/releases/latest), then set it up under Voice typing on the Mtndale Patches screen.
+
+Changed:
+- **GitHub:** rebuilt with an updated shared settings file; nothing works differently.
+
 ## 1.0.0-dev.25 (2026-12-27)
 
 Changed:
