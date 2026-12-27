@@ -1,3 +1,14 @@
+## 1.0.0-dev.22 (2026-12-27)
+
+Changed:
+- **SwiftKey / GitHub:** the Mtndale Patches row in settings has a puzzle piece icon.
+- **GitHub:** the full-screen patch pages have the same top bar as the settings pages.
+- **GitHub:** the Profile, Repositories and Stars tab switches are gone, as Navigation bar tabs does the same.
+
+Removed:
+- **GitHub:** the Landscape navigation bar position setting.
+- **SwiftKey:** the GIF tab clipboard icon and its setting.
+
 ## 1.0.0-dev.21 (2026-12-27)
 
 Fixed:
