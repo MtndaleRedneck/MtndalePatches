@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-27T19:40:35",
-  "description": "MtndalePatches 1.0-dev.21\nDecember 27, 2026\n\nFixed:\n- **GitHub:** an extra \"GitHub\" bar no longer shows above every screen when the Start page is Inbox.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.21/patches-1.0.0-dev.21.mpp",
+  "created_at": "2026-12-27T20:42:09",
+  "description": "MtndalePatches 1.0-dev.22\nDecember 27, 2026\n\nFixed:\n- **GitHub:** tapping Profile, Repositories or Stars a second time no longer jumps to Home.\n\nChanged:\n- **SwiftKey / GitHub:** the Mtndale Patches row in settings has a puzzle piece icon.\n- **GitHub:** the full-screen patch pages have the same top bar as the settings pages.\n- **GitHub:** the Profile, Repositories and Stars tab switches are gone, as Navigation bar tabs does the same.\n\nRemoved:\n- **GitHub:** the Landscape navigation bar position setting.\n- **SwiftKey:** the GIF tab clipboard icon and its setting.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.22/patches-1.0.0-dev.22.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.21"
+  "version": "1.0.0-dev.22"
 }
