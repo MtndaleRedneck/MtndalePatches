@@ -512,6 +512,7 @@ public final class EmojiLock {
             canvas.drawRoundRect(new RectF(5, 10, 19, 21), 2.5f, 2.5f, paint);
             canvas.drawArc(new RectF(8, 3, 16, 11), 180, 180, false, paint);
             canvas.drawLine(8, 7, 8, 10, paint);
+            canvas.drawLine(16, 7, 16, 10, paint);
             paint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(12, 15.5f, 1.7f, paint);
             canvas.restore();
