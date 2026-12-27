@@ -41,6 +41,8 @@ public final class ExtraTab {
     private static final String[] ICONS = {"ic_repo_24", "ic_star_24", "ic_person_24"};
     /** The filled icons the patch adds, as GitHub has none at this size. */
     private static final String[] SELECTED_ICONS = {"fakh_ic_repo_fill_24", "fakh_ic_star_fill_24", "ic_person_fill_24"};
+    /** Empty icons the patch adds, for under the profile picture: outline and selected, told apart by their ids. */
+    private static final String[] BLANK_ICONS = {"fakh_ic_blank_24", "fakh_ic_blank_fill_24"};
     /** The start of the routes of each kind's screen: its entry route and the route of the screen it opens. */
     private static final String[] SCREEN_ROUTES = {"com.github.android.repository.navigation.Repositories",
             "com.github.android.starredreposandlists.navigation.StarredReposAndLists",
@@ -57,6 +59,33 @@ public final class ExtraTab {
 
     /** Which tab this is; set by the patched constructor. */
     private int kind;
+
+    private static boolean pictureCovers() {
+        Context context = front.get() != null ? front.get() : AppRuntime.application();
+        return context != null && ProfileAvatar.covers(context);
+    }
+
+    /** Swaps the Profile tab between the person icons and the empty ones, after the picture or the turn changed. */
+    static void refreshProfileIcon() {
+        if (tabs == null) return;
+        Object tab = tabs.get(PROFILE);
+        String[] person = {ICONS[PROFILE], SELECTED_ICONS[PROFILE]};
+        boolean covered = pictureCovers();
+        for (Field field : tab.getClass().getSuperclass().getDeclaredFields()) {
+            if (field.getType() != int.class || Modifier.isStatic(field.getModifiers())) continue;
+            try {
+                field.setAccessible(true);
+                int id = field.getInt(tab);
+                for (int i = 0; i < 2; i++) {
+                    int from = resource((covered ? person : BLANK_ICONS)[i], "drawable");
+                    int to = resource((covered ? BLANK_ICONS : person)[i], "drawable");
+                    if (from != 0 && to != 0 && id == from) field.setInt(tab, to);
+                }
+            } catch (IllegalAccessException error) {
+                Failures.log(error);
+            }
+        }
+    }
 
     /** The tabs, made on first use. */
     static List<Object> all() {
@@ -89,6 +118,7 @@ public final class ExtraTab {
      * @return the id of its outline icon
      */
     public static int icon(int kind) {
+        if (kind == PROFILE && pictureCovers()) return resource(BLANK_ICONS[0], "drawable");
         return resource(ICONS[kind], "drawable");
     }
 
@@ -99,6 +129,7 @@ public final class ExtraTab {
      * @return the id of its filled icon, or the outline one when it is missing
      */
     public static int selectedIcon(int kind) {
+        if (kind == PROFILE && pictureCovers()) return resource(BLANK_ICONS[1], "drawable");
         int id = resource(SELECTED_ICONS[kind], "drawable");
         return id == 0 ? icon(kind) : id;
     }

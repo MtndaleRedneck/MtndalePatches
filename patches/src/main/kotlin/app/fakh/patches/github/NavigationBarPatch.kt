@@ -441,6 +441,17 @@ val navigationBarTabsPatch = patch(
                 """.trimIndent(),
             )
         }
+        // Under the profile picture: nothing, so no part of the person icon shows around it.
+        listOf("blank", "blank_fill").forEach { name ->
+            resourceFile("res").resolve("drawable/fakh_ic_${name}_24.xml").writeText(
+                """
+                    <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp"
+                        android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+                        <path android:fillColor="#00000000" android:pathData="M0,0h1v1h-1z" />
+                    </vector>
+                """.trimIndent(),
+            )
+        }
         addExtraTabs(tabType)
         shortenTabTitle()
 

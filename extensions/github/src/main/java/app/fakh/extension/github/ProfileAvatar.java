@@ -6,6 +6,7 @@ package app.fakh.extension.github;
 import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -22,15 +23,19 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.List;
 import java.util.WeakHashMap;
 
 /**
- * Draws the signed-in user's picture over the icon of the Profile tab. The bar takes only icon resources, so the
- * picture is laid over it. Until the picture has loaded, the person icon shows. Portrait bar only.
+ * Draws the signed-in user's picture as the icon of the Profile tab. The bar takes only icon resources, so the tab
+ * is given an empty one and the picture is laid over it. Until the picture has loaded, the person icon shows.
+ * Portrait bar only.
  */
 public final class ProfileAvatar {
     private static final WeakHashMap<View, Picture> BARS = new WeakHashMap<>();
@@ -44,19 +49,31 @@ public final class ProfileAvatar {
     public static void watch(Application application) {
         if (watching) return;
         watching = true;
+        // The last picture, so that the Profile tab can be built without the person icon under it.
+        bitmap = BitmapFactory.decodeFile(cache(application).getPath());
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity activity) {
                 View root = activity.getWindow().getDecorView();
                 root.post(() -> attach(activity));
                 root.postDelayed(() -> attach(activity), 1500);
             }
-            @Override public void onActivityCreated(Activity a, Bundle b) { }
+            @Override public void onActivityCreated(Activity a, Bundle b) { ExtraTab.refreshProfileIcon(); }
             @Override public void onActivityStarted(Activity a) { }
             @Override public void onActivityPaused(Activity a) { }
             @Override public void onActivityStopped(Activity a) { }
             @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
             @Override public void onActivityDestroyed(Activity a) { }
         });
+    }
+
+    private static File cache(Context context) {
+        return new File(context.getFilesDir(), "fakh_profile_avatar.png");
+    }
+
+    /** Whether the picture is drawn as the Profile tab's icon: it is loaded, on the portrait bar. */
+    static boolean covers(Context context) {
+        return bitmap != null
+                && context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
     }
 
     private static void attach(Activity activity) {
@@ -84,7 +101,6 @@ public final class ProfileAvatar {
         String login = ExtraTab.login();
         if (login == null || !login.matches("[A-Za-z0-9-]+") || login.equals(loadedFor)) return;
         loadedFor = login;
-        bitmap = null;
         new Thread(() -> {
             try {
                 HttpURLConnection connection = (HttpURLConnection) new URL(
@@ -93,8 +109,13 @@ public final class ProfileAvatar {
                 connection.setReadTimeout(10000);
                 try (InputStream in = connection.getInputStream()) {
                     Bitmap loaded = BitmapFactory.decodeStream(in);
+                    if (loaded == null) return;
+                    try (OutputStream out = new FileOutputStream(cache(activity))) {
+                        loaded.compress(Bitmap.CompressFormat.PNG, 100, out);
+                    }
                     activity.runOnUiThread(() -> {
                         bitmap = loaded;
+                        ExtraTab.refreshProfileIcon();
                         bar.invalidate();
                     });
                 } finally {
@@ -134,7 +155,8 @@ public final class ProfileAvatar {
             float x = bar.getPaddingLeft() + index * (item + gap) + item / 2;
             if (bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) x = bar.getWidth() - x;
             float y = bar.getPaddingTop() + NavigationBar.iconCenterDp(bar) * density;
-            float radius = 12 * density;
+            // The other icons are about 20dp across inside their 24dp box.
+            float radius = 10 * density;
             BitmapShader shader = new BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             Matrix matrix = new Matrix();
             float scale = 2 * radius / Math.min(picture.getWidth(), picture.getHeight());
