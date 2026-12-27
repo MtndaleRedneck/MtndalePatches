@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-27T16:47:35",
-  "description": "MtndalePatches 1.0-dev.19\nDecember 27, 2026\n\nChanged:\n- **GitHub:** patching is a little faster (about a tenth in our test). The patched app is the same.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.19/patches-1.0.0-dev.19.mpp",
+  "created_at": "2026-12-27T18:55:29",
+  "description": "MtndalePatches 1.0-dev.20\nDecember 27, 2026\n\nAdded:\n- **GitHub:** Inbox can be chosen as the Start page.\n\nChanged:\n- **GitHub:** the settings from the Experimental folder are now in folders by topic.\n- **SwiftKey:** the Translate button no longer shows next to the paste suggestion.\n- **SwiftKey:** patching is a little faster.\n\nFixed:\n- **GitHub:** a second tap on the Profile, Repositories or Stars tab should no longer jump to Home.\n- **GitHub:** no part of the person icon shows around your Profile picture.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.20/patches-1.0.0-dev.20.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.19"
+  "version": "1.0.0-dev.20"
 }
