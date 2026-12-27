@@ -57,6 +57,8 @@ public final class SettingsHooks {
     private static String listenerFieldName() { return ""; }
 
     public static void installSettingsEntry(Object fragment) {
+        // The crash report is offered over these screens, possibly before the keyboard has built its feedback.
+        app.mtndalepatches.extension.settings.CrashReporter.touched = ClipboardShortcuts::vibrateLikeAKey;
         try {
             ClassLoader loader = fragment.getClass().getClassLoader();
             Class<?> pref = Class.forName("androidx.preference.Preference", false, loader);

@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.View;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,14 +78,28 @@ public final class ToolbarCount {
         return String.valueOf(method.invoke(item));
     }
 
+    /** The reorder screen's grid, as last picked up from. */
+    private static WeakReference<View> grid = new WeakReference<>(null);
+
+    /**
+     * A button on the reorder screen is about to be picked up. Android buzzes the grid for that whatever SwiftKey's
+     * vibration switch says; SwiftKey buzzes the button itself under the switch, so the grid's own buzz is turned off.
+     */
+    public static void picking(View view) {
+        view.setHapticFeedbackEnabled(false);
+        grid = new WeakReference<>(view);
+    }
+
     /**
      * One step of dragging on the reorder screen, where the items before the divider are the bar.
      *
      * @return the divider's place afterwards.
      */
     public static int move(List<Object> items, int from, int to, int divider) {
-        // Each step of the drag moves a button, so each one vibrates.
-        if (from != to) ClipboardShortcuts.vibrateLikeAKey(null);
+        // Each step of the drag moves a button, so each one vibrates. The grid itself is kept silent, so the screen
+        // around it gives the vibration.
+        View shown = grid.get();
+        if (from != to && shown != null) ClipboardShortcuts.vibrateLikeAKey(shown.getRootView());
         int after = divider;
         if (from < divider && to >= divider) after--;
         else if (from > divider && to <= divider) after++;

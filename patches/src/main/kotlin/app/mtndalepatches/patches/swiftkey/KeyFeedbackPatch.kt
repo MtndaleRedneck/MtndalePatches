@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefBy
@@ -20,7 +21,21 @@ internal val swiftKeyKeyFeedback = bytecodePatch {
         val buzz = classDefBy(feedback.definingClass).methods.single {
             it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;")
         }.name
-        mutableClassDefBy(RUNTIME).fillNames(mapOf("buzzName" to buzz))
+        // Its second parameter is SwiftKey's settings, which one class gives from the application alone.
+        val options = feedback.parameterTypes[1].toString()
+        val settings = Fingerprint(
+            name = "<init>",
+            parameters = listOf("Landroid/app/Application;"),
+            custom = { _, type -> options in type.interfaces },
+        ).method.definingClass
+        fun dotted(type: String) = type.removePrefix("L").removeSuffix(";").replace('/', '.')
+        mutableClassDefBy(RUNTIME).fillNames(
+            mapOf(
+                "buzzName" to buzz,
+                "feedbackName" to dotted(feedback.definingClass),
+                "feedbackSettingsName" to dotted(settings),
+            ),
+        )
         val built = feedback.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
         feedback.addInstructions(
             built.index,

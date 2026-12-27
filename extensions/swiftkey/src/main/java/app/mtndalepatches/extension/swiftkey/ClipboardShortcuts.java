@@ -7,12 +7,14 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Button;
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -92,6 +94,8 @@ public final class ClipboardShortcuts {
     private static String rowStateFieldName() { return ""; }
     private static String dismissName() { return ""; }
     private static String buzzName() { return ""; }
+    private static String feedbackName() { return ""; }
+    private static String feedbackSettingsName() { return ""; }
     private static String iconClassName() { return ""; }
     private static String iconIdFieldName() { return ""; }
     private static String partClassName() { return ""; }
@@ -328,8 +332,31 @@ public final class ClipboardShortcuts {
         CrashReporter.touched = ClipboardShortcuts::vibrateLikeAKey;
     }
 
+    /**
+     * SwiftKey builds its feedback along with the keyboard. A settings screen opened before that builds it here, the
+     * same way, so SwiftKey's vibration settings still decide.
+     */
+    private static void buildFeedback(Context context) {
+        try {
+            Application application = (Application) context.getApplicationContext();
+            Constructor<?> settings = Class.forName(feedbackSettingsName()).getDeclaredConstructor(Application.class);
+            settings.setAccessible(true);
+            for (Constructor<?> constructor : Class.forName(feedbackName()).getDeclaredConstructors()) {
+                Class<?>[] parameters = constructor.getParameterTypes();
+                if (parameters.length != 2 || parameters[0] != Context.class) continue;
+                constructor.setAccessible(true);
+                // Its constructor hands it to keyFeedbackCreated.
+                constructor.newInstance(application, settings.newInstance(application));
+                return;
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+            Failures.log(unavailable);
+        }
+    }
+
     /** The vibration a key press gives, under SwiftKey's own vibration settings. */
     static void vibrateLikeAKey(View pressed) {
+        if (keyFeedback == null && pressed != null) buildFeedback(pressed.getContext());
         Object feedback = keyFeedback;
         if (feedback == null) return;
         try {

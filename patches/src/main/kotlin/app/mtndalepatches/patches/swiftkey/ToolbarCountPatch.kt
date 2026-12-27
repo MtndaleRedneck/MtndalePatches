@@ -221,6 +221,12 @@ val swiftKeyToolbarCount = patch(
             ExternalLabel("move", drop.getInstruction(second + 1)),
         )
 
+        // Asked which way a button may go just before it is picked up.
+        mutableClassDefBy(drop.definingClass).methods.single {
+            it.returnType == "I" && it.parameterTypes.size == 2 &&
+                it.parameterTypes.first().toString() == "Landroidx/recyclerview/widget/RecyclerView;"
+        }.addInstructions(0, "invoke-static/range {p1 .. p1}, $TOOLBAR_COUNT->picking(Landroid/view/View;)V")
+
         val allow = mutableClassDefBy(drop.definingClass).methods.single {
             it.name != drop.name && it.returnType == "Z" &&
                 it.parameterTypes.map(CharSequence::toString) == drop.parameterTypes.map(CharSequence::toString)
