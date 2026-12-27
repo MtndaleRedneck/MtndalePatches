@@ -27,6 +27,13 @@ on the Mtndale Patches screen and start off, and Profile tab, code font and anal
 docs/third-party/Fakh-NOTICE.txt for the upstream NOTICE and https://github.com/amfakh/fakh-patches for the original
 source. MtndalePatches is an independent modified version and is not made or endorsed by fakh-patches.
 
+Settings row icon
+-----------------
+The puzzle piece on the Mtndale Patches settings row (PatchIcon.java) is the "extension" settings icon of ReVanced
+Extended (https://github.com/inotia00/revanced-patches, patches/src/main/resources/youtube/visual/icons/extension),
+distributed there under the GNU General Public License version 3, the license of this project. Its path is redrawn in
+Java and colored grey.
+
 Mermaid
 -------
 patches/src/main/resources/github/mermaid.min.js is Mermaid (https://github.com/mermaid-js/mermaid), copyright Knut

@@ -838,7 +838,7 @@ private fun tintLabels(colors: String) {
 
 /**
  * Has every activity's bottom bar shaped once it comes to the front, through [NAVIGATION_BAR]'s watch at the start of
- * attachBaseContext. Both the glass and the landscape position patches need it, and neither leans on Material You.
+ * attachBaseContext. The glass patches need it, and neither leans on Material You.
  */
 private fun watchActivities() {
     appCompatActivity().methods.first { it.name == "attachBaseContext" }.addInstructions(

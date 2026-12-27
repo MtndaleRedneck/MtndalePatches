@@ -45,7 +45,7 @@ import app.fakh.extension.shared.RowDrag;
 import app.fakh.extension.shared.TabSheet;
 
 /**
- * The Fakh Patches rows that open a sheet: the tabs of the navigation bar, its landscape position, the tab width and
+ * The Fakh Patches rows that open a sheet: the tabs of the navigation bar, the tab width and
  * the download folder. Each is the shared {@link TabSheet}, drawn in the colors of the app's own sheets. The patch tells this class the Settings
  * fragment, and adds a helper to it that sets the summary of a row.
  */

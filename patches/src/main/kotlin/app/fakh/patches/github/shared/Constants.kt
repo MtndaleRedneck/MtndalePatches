@@ -12,7 +12,7 @@ object Constants {
     internal val COMPATIBILITY_GITHUB get() = GITHUB_ANDROID
 
     // The rows of the Fakh Patches pages, a page per section and a header per group, in this order. A row is a switch,
-    // except the ones the extension opens a sheet for: the navigation bar tabs, the landscape position, the Home header
+    // except the ones the extension opens a sheet for: the navigation bar tabs, the Home header
     // text, the recent branches, the tab width and the download folder.
     // The theme patches share one row, which opens the Theme page.
     val MATERIAL_YOU = Feature("fakh_material_you", "Material You", "Appearance")
