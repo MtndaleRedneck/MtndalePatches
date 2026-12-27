@@ -50,7 +50,7 @@ internal fun keyFeedbackContext(constructor: Method) = constructor.implementatio
     .firstOf { it.definingClass == constructor.definingClass && it.type == "Landroid/content/Context;" }
 
 /** SwiftKey's own task that adds a word to what it has learned. */
-private object AddWordTask : Fingerprint(strings = listOf("User model must be writable when calling addToUserModel"))
+internal object AddWordTask : Fingerprint(strings = listOf("User model must be writable when calling addToUserModel"))
 
 /** SwiftKey's own task that removes a word, which also notes it for the user's synced words. */
 private object RemoveWordTask : Fingerprint(strings = listOf("User model must be writable when calling removeTerm"))
