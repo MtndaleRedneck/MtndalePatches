@@ -40,7 +40,6 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     static final String COPILOT_NOTE = "fakh_hide_copilot_note";
     static final String TABS = "fakh_nav_tabs";
     static final String HIDE_COPILOT_TAB = "fakh_hide_tab_menu_copilot";
-    static final String HIDE_PROFILE_TAB = "fakh_hide_tab_menu_profile";
     private static final List<String> HOME_TAB_ITEMS = Arrays.asList("fakh_home_title", "fakh_start_page", "fakh_search_default");
     private static final List<String> MAIN = Arrays.asList(AMOLED, APP_FONT, FULL_IMAGES, ANALYTICS, FORMS,
             FILE_DOWNLOADS, ASSET_DOWNLOADS, SESSION_BUTTON, COPILOT_NOTE);
@@ -109,16 +108,6 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
                 fontChoices("App font", false);
                 fontChoices("Code font (monospace)", true);
                 break;
-            case NAVIGATION:
-                toggle("Profile tab", "Add your profile to the bottom bar.", !Features.value(HIDE_PROFILE_TAB, true), on -> {
-                    Features.set(HIDE_PROFILE_TAB, !on);
-                    RestartPrompt.changed(this, HIDE_PROFILE_TAB, !on, on);
-                });
-                if (Features.has(TABS)) {
-                    tab("Repositories tab", "fakh_hide_tab_repositories_header_title");
-                    tab("Stars tab", "fakh_hide_tab_feed_filter_type_stars");
-                }
-                break;
             case AI:
                 if (Features.has(SESSION_BUTTON)) feature(SESSION_BUTTON, "Hide Copilot button", "Remove the floating button on Home.");
                 if (Features.has(COPILOT_NOTE)) feature(COPILOT_NOTE, "Hide Copilot disclaimer", "Remove the Copilot note.");
@@ -177,10 +166,6 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
                 feature(item.id, item.title, item.description);
             }
         }
-    }
-
-    private void tab(String title, String key) {
-        toggle(title, "", !Features.value(key, true), on -> { Features.set(key, !on); RestartPrompt.changed(this, key, !on, on); });
     }
 
     private void feature(String id, String title, String description) {
