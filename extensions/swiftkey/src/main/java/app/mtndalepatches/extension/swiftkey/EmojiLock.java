@@ -98,13 +98,34 @@ public final class EmojiLock {
     }
 
     private static Object call(Object target, String name, Object... arguments) throws ReflectiveOperationException {
+        Method found = null;
         for (Method method : target.getClass().getMethods()) {
-            if (method.getName().equals(name) && method.getParameterTypes().length == arguments.length) {
-                method.setAccessible(true);
-                return method.invoke(target, arguments);
-            }
+            if (method.isBridge() || !method.getName().equals(name) || !takes(method, arguments)) continue;
+            // Two methods the arguments fit: better to do nothing than to call the wrong one.
+            if (found != null) throw new NoSuchMethodException("ambiguous " + name);
+            found = method;
         }
-        throw new NoSuchMethodException(name);
+        if (found == null) throw new NoSuchMethodException(name);
+        found.setAccessible(true);
+        return found.invoke(target, arguments);
+    }
+
+    private static boolean takes(Method method, Object[] arguments) {
+        Class<?>[] types = method.getParameterTypes();
+        if (types.length != arguments.length) return false;
+        for (int i = 0; i < types.length; i++) {
+            Class<?> type = types[i] == int.class ? Integer.class
+                    : types[i] == boolean.class ? Boolean.class : types[i];
+            if (arguments[i] != null && !type.isInstance(arguments[i])) return false;
+        }
+        return true;
+    }
+
+    /** Whether the call is that method: its name and the one kind of argument it is given, if any. */
+    private static boolean asks(Method method, String name, Class<?> argument) {
+        Class<?>[] types = method.getParameterTypes();
+        return method.getName().equals(name) && (argument == null ? types.length == 0
+                : types.length == 1 && types[0] == argument);
     }
 
     /** Remembers SwiftKey's preferred skin tone lookup. */
@@ -165,26 +186,26 @@ public final class EmojiLock {
         @Override
         public synchronized Object invoke(Object proxy, Method method, Object[] arguments) throws Throwable {
             String called = method.getName();
-            if (called.equals(openName())) {
+            if (asks(method, openName(), null)) {
                 if (guesses != null) call(guesses, called);
                 call(recents, called);
                 build();
                 return null;
             }
-            if (called.equals(closeName())) {
+            if (asks(method, closeName(), null)) {
                 call(recents, called);
                 shown = null;
                 return null;
             }
-            if (called.equals(itemName())) {
+            if (asks(method, itemName(), int.class)) {
                 if (shown == null) build();
                 return shown.get((Integer) arguments[0]);
             }
-            if (called.equals(positionName())) {
+            if (asks(method, positionName(), String.class)) {
                 if (shown == null) build();
                 return shown.indexOf((String) arguments[0]);
             }
-            if (called.equals(detailName())) {
+            if (asks(method, detailName(), int.class)) {
                 if (shown == null) build();
                 int place = places.get((Integer) arguments[0]);
                 return place < 0 ? null : call(recents, called, place);

@@ -294,6 +294,8 @@ val swiftKeyEmojiPanel = patch(
         ).method.implementation!!.instructions.mapNotNull { it.method }
             .filter { it.definingClass == source && it.returnType == "Ljava/lang/String;" }
             .map { it.name }.distinct().single()
+        // The combined list answers it by position.
+        check(sourceMethods.count { it.name == item && it.types() == listOf("I") } == 1)
         val detail = sourceMethods.single {
             it.returnType == "Ljava/lang/String;" && it.types() == listOf("I") && it.name != item
         }.name
