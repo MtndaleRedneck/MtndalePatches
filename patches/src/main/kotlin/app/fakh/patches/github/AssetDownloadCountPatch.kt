@@ -102,14 +102,14 @@ private fun addCountChip(method: MutableMethod, assetType: String, itemType: Str
     var rowMeasure: MethodReference? = null
     var rowAlign: FieldReference? = null
     var spacedInit: MethodReference? = null
-    var commitType: String? = null
-    commitType = classesPrinting("SimpleCommit(id=").lastOrNull()?.type
+    val commitType = classesPrinting("SimpleCommit(id=").lastOrNull()?.type
+        ?: throw PatchException("Release asset row: commit type not found")
     spacedInit = classesPrinting("Arrangement#spacedAligned(").firstNotNullOfOrNull { classDef ->
         classDef.methods.singleOrNull { m ->
             m.name == "<init>" && m.types.size == 3 && m.types[0] == "F" && m.types[1] == "Z"
         }
     }
-    methodsWith(fieldAccess(definingClass = commitType!!)).map { it.first }.distinct().forEach { classDef ->
+    methodsWith(fieldAccess(definingClass = commitType)).map { it.first }.distinct().forEach { classDef ->
         if (rowMeasure != null) return@forEach
         classDef.methods.forEach { m ->
             val body = m.instructions

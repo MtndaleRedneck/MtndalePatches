@@ -1,6 +1,8 @@
 package app.mtndalepatches.patches.swiftkey
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefBy
@@ -23,11 +25,16 @@ internal val swiftKeyKeyFeedback = bytecodePatch {
         }.name
         // Its second parameter is SwiftKey's settings, which one class gives from the application alone.
         val options = feedback.parameterTypes[1].toString()
-        val settings = Fingerprint(
-            name = "<init>",
-            parameters = listOf("Landroid/app/Application;"),
-            custom = { _, type -> options in type.interfaces },
-        ).method.definingClass
+        // No instruction to search by, so only each class's interfaces are read before its methods.
+        var found: String? = null
+        classDefForEach { type ->
+            if (found == null && options in type.interfaces && type.methods.any { method ->
+                    method.name == "<init>" &&
+                        method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/app/Application;")
+                }
+            ) found = type.type
+        }
+        val settings = found ?: throw PatchException("SwiftKey's settings class not found")
         fun dotted(type: String) = type.removePrefix("L").removeSuffix(";").replace('/', '.')
         mutableClassDefBy(RUNTIME).fillNames(
             mapOf(

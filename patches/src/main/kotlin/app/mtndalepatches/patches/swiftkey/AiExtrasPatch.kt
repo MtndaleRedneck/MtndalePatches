@@ -40,6 +40,7 @@ private fun Method.calls(definingClass: String, name: String) = implementation?.
 private object CopilotVisibility : Fingerprint(
     parameters = emptyList(),
     returnType = "Z",
+    filters = listOf(methodCall(definingClass = "Ljava/util/Locale;", name = "getCountry")),
     custom = { method, _ ->
         method.calls("Ljava/util/Locale;", "getCountry") && method.calls("Ljava/util/Set;", "contains")
     },

@@ -259,6 +259,8 @@ internal val swiftKeyGalleryVisibility = patch {
         val list = Fingerprint(
             returnType = "V",
             parameters = emptyList(),
+            // The recents tab is one of the fields it reads, so only the classes that use that class are searched.
+            filters = listOf(fieldAccess(definingClass = recents.substringBefore("->"))),
             custom = custom@{ method, _ ->
                 // The tabs' own class also touches all four, when it creates them.
                 if (method.name == "<clinit>") return@custom false

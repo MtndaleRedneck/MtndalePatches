@@ -72,6 +72,7 @@ private object EmojiButtonSetup : Fingerprint(strings = listOf("buttonView", "em
 private object EmojiHeld : Fingerprint(
     returnType = "V",
     parameters = listOf("L"),
+    filters = listOf(methodCall(definingClass = "Landroid/graphics/Rect;", name = "centerX")),
     custom = { method, _ ->
         val calls = method.implementation?.instructions?.mapNotNull {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { call -> call.definingClass to call.name }

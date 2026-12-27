@@ -480,6 +480,7 @@ val swiftKeyClipboardShortcuts = patch(
         val factoryType = register.definingClass
         val holdDelegate = Fingerprint(
             name = "invoke",
+            filters = listOf(methodCall(definingClass = factoryType, name = register.name)),
             custom = { method, classDef ->
                 classDef.fields.any { it.type == factoryType } && classDef.fields.any { it.type == "I" } &&
                     // One class shared by several keys, none of which needs a text of its own.

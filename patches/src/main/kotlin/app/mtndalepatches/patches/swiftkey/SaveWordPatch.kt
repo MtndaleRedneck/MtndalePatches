@@ -119,6 +119,7 @@ val swiftKeySaveWord = patch(
 
         // Where SwiftKey queues that task: it checks Incognito and consent, wraps the task and hands it to the service.
         val send = Fingerprint(
+            filters = listOf(methodCall(definingClass = consent.definingClass, name = consent.name)),
             custom = { method, _ ->
                 val code = method.implementation?.instructions?.toList().orEmpty()
                 method.definingClass != add.definingClass && code.any { it.type == add.definingClass } &&

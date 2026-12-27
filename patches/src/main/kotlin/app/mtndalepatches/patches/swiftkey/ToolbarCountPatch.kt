@@ -1,6 +1,7 @@
 package app.mtndalepatches.patches.swiftkey
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -232,6 +233,7 @@ val swiftKeyToolbarCount = patch(
         val callback = classDefBy(drop.definingClass).superclass!!
         val pickUp = Fingerprint(
             returnType = "V",
+            filters = listOf(methodCall(name = "performHapticFeedback")),
             custom = { method, _ ->
                 method.parameterTypes.size == 2 && method.parameterTypes[1].toString() == "I" &&
                     method.implementation?.instructions?.mapNotNull { it.method() }?.let { calls ->
