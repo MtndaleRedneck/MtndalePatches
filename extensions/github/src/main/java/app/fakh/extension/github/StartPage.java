@@ -12,7 +12,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.View;
+import android.os.Handler;
+import android.os.Looper;
 
 import app.fakh.extension.shared.AppRuntime;
 import app.fakh.extension.shared.Features;
@@ -83,13 +84,15 @@ public final class StartPage {
     /** Taps the Inbox tab as soon as the bar has drawn it. Signed out or with the tab hidden, Home stays. */
     private static void openInbox(Activity activity) {
         NavigationBar.forgetClicks();
-        View root = activity.getWindow().getDecorView();
-        root.postDelayed(new Runnable() {
+        // This runs before the activity sets its theme. Touching the window here would build it with the wrong one,
+        // which adds a title bar over every screen, so the wait goes through the main thread instead.
+        Handler main = new Handler(Looper.getMainLooper());
+        main.postDelayed(new Runnable() {
             private int tries = 50;
 
             @Override public void run() {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
-                if (!NavigationBar.open(INBOX_LABEL) && --tries > 0) root.postDelayed(this, 100);
+                if (!NavigationBar.open(INBOX_LABEL) && --tries > 0) main.postDelayed(this, 100);
             }
         }, 100);
     }
