@@ -40,6 +40,27 @@ public final class SaveWord {
     private static DialogInterface.OnClickListener remove;
     private static DialogInterface.OnClickListener cancel;
 
+    // SwiftKey's own names are scrambled and change with every update, so the patch finds each one and fills it in.
+    private static String holderFieldName() { return ""; }
+    private static String modeFieldName() { return ""; }
+    private static String stateFieldName() { return ""; }
+    private static String preferencesFieldName() { return ""; }
+    private static String consentName() { return ""; }
+    private static String serviceFieldName() { return ""; }
+    private static String taskClassName() { return ""; }
+    private static String wrapperClassName() { return ""; }
+    private static String wrapperFieldName() { return ""; }
+    private static String queuedClassName() { return ""; }
+    private static String submitName() { return ""; }
+    private static String engineFieldName() { return ""; }
+    private static String readyName() { return ""; }
+    private static String sessionFieldName() { return ""; }
+    private static String writeName() { return ""; }
+    private static String handlerFieldName() { return ""; }
+    private static String storeFieldName() { return ""; }
+    private static String foldersFieldName() { return ""; }
+    private static String directoryName() { return ""; }
+
     /** A held suggestion is about to open SwiftKey's "Remove prediction?" popup. */
     public static void opening(Context context, Object candidate, Object controller) {
         word = null;
@@ -48,7 +69,7 @@ public final class SaveWord {
         try {
             if (!PatchPreferences.get(context).getBoolean(PatchPreferences.SAVE_WORD, false)) return;
             if (privateField(context)) return;
-            Object holder = controller.getClass().getField("i").get(controller);
+            Object holder = controller.getClass().getField(holderFieldName()).get(controller);
             if (incognito(holder)) return;
             Method text = candidate.getClass().getMethod("getCorrectionSpanReplacementText");
             text.setAccessible(true);
@@ -149,11 +170,11 @@ public final class SaveWord {
      * change still waiting. A state that cannot be read throws, and nothing is saved.
      */
     private static boolean incognito(Object holder) throws ReflectiveOperationException {
-        Object mode = holder.getClass().getField("c").get(holder);
-        Object state = mode.getClass().getField("b").get(mode);
+        Object mode = holder.getClass().getField(modeFieldName()).get(holder);
+        Object state = mode.getClass().getField(stateFieldName()).get(mode);
         if (!"INCOGNITO_OFF".equals(((Enum<?>) state).name())) return true;
-        Object preferences = holder.getClass().getField("e").get(holder);
-        return (Boolean) preferences.getClass().getMethod("w0").invoke(preferences);
+        Object preferences = holder.getClass().getField(preferencesFieldName()).get(holder);
+        return (Boolean) preferences.getClass().getMethod(consentName()).invoke(preferences);
     }
 
     /** A password field, or one that asks the keyboard not to learn. */
@@ -182,9 +203,9 @@ public final class SaveWord {
         try {
             // Incognito: SwiftKey learns nothing there, and neither does this.
             if (incognito(learner)) return;
-            Object service = learner.getClass().getField("b").get(learner);
+            Object service = learner.getClass().getField(serviceFieldName()).get(learner);
             ClassLoader loader = service.getClass().getClassLoader();
-            Class<?> taskClass = loader.loadClass("com.touchtype_fluency.service.d1");
+            Class<?> taskClass = loader.loadClass(taskClassName());
             Object task = Proxy.newProxyInstance(loader, new Class<?>[]{taskClass}, (proxy, method, args) -> {
                 if (args == null || args.length != 1) {
                     if ("hashCode".equals(method.getName())) return System.identityHashCode(proxy);
@@ -198,24 +219,24 @@ public final class SaveWord {
                 }
                 return null;
             });
-            Class<?> wrapperClass = loader.loadClass("fk0.g");
+            Class<?> wrapperClass = loader.loadClass(wrapperClassName());
             // The app merged this class's constructor away, so the object is made without one.
             Field unsafeField = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
             unsafeField.setAccessible(true);
             Object unsafe = unsafeField.get(null);
             Object wrapper = unsafe.getClass().getMethod("allocateInstance", Class.class)
                     .invoke(unsafe, wrapperClass);
-            wrapperClass.getField("a").set(wrapper, task);
-            service.getClass().getMethod("e", loader.loadClass("fk0.q")).invoke(service, wrapper);
+            wrapperClass.getField(wrapperFieldName()).set(wrapper, task);
+            service.getClass().getMethod(submitName(), loader.loadClass(queuedClassName())).invoke(service, wrapper);
         } catch (ReflectiveOperationException | RuntimeException failure) {
             Log.w("Mtndale", "Word not saved", failure);
         }
     }
 
     private static void learn(ClassLoader loader, Object context, String word) throws Exception {
-        Object engine = context.getClass().getField("a").get(context);
-        if (!(Boolean) engine.getClass().getMethod("g").invoke(engine)) return;
-        Object session = engine.getClass().getField("r").get(engine);
+        Object engine = context.getClass().getField(engineFieldName()).get(context);
+        if (!(Boolean) engine.getClass().getMethod(readyName()).invoke(engine)) return;
+        Object session = engine.getClass().getField(sessionFieldName()).get(engine);
         Object trainer = session.getClass().getMethod("getTrainer").invoke(session);
         trainer.getClass().getMethod("removeFromBlocklist", String.class).invoke(trainer, word);
         unlist(engine, word);
@@ -229,16 +250,16 @@ public final class SaveWord {
                 .getMethod("addSequence", sequenceClass, loader.loadClass("com.microsoft.fluency.TagSelector"))
                 .invoke(trainer, sequence, all);
         // Writes the learned words to storage now.
-        context.getClass().getMethod("s").invoke(context);
+        context.getClass().getMethod(writeName()).invoke(context);
     }
 
     /** Takes the word off the list of removals that waits to be sent to the user's synced words. */
     private static void unlist(Object engine, String word) {
         try {
-            Object handler = engine.getClass().getField("f").get(engine);
-            Object store = handler.getClass().getField("a").get(handler);
-            Object folders = store.getClass().getField("a").get(store);
-            File list = new File((File) folders.getClass().getMethod("c").invoke(folders), "Read bl");
+            Object handler = engine.getClass().getField(handlerFieldName()).get(engine);
+            Object store = handler.getClass().getField(storeFieldName()).get(handler);
+            Object folders = store.getClass().getField(foldersFieldName()).get(store);
+            File list = new File((File) folders.getClass().getMethod(directoryName()).invoke(folders), "Read bl");
             if (!list.exists()) return;
             JSONObject saved = new JSONObject(new String(Files.readAllBytes(list.toPath()), StandardCharsets.UTF_8));
             JSONArray words = saved.optJSONArray("stopWords");
