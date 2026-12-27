@@ -19,6 +19,7 @@ key=$(tr -d '\r\n' < morphe-signing.pub)
     echo 'The checked-in key differs from the protected release environment trust anchor.' >&2; exit 1;
 }
 [[ -s "$stage/notes.md" ]] || { echo 'The audited release plan is missing notes.' >&2; exit 1; }
+python3 scripts/check_release_notes.py --version "$version" --notes "$stage/notes.md"
 jq -n --arg version "$version" --arg url "https://github.com/$repo/releases/download/v$version/$asset" \
    --arg key "$key" --arg created "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --rawfile notes "$stage/notes.md" \
    '{created_at:$created,description:($notes|rtrimstr("\n")),download_url:$url,signature_download_url:"",public_key:$key,version:$version}' \
