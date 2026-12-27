@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-27T21:40:58",
-  "description": "MtndalePatches 1.0-dev.23\nDecember 27, 2026\n\nFixed:\n- **GitHub:** the name in the top bar is shown whole or not at all while scrolling, never cut in half.\n- **SwiftKey:** hiding the Rewards card holds up better against SwiftKey updates.\n\nRemoved:\n- **GitHub:** downloading files and release files inside the app, and the permission to install apps. Downloads open in the browser as usual, and download counts stay.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.23/patches-1.0.0-dev.23.mpp",
+  "created_at": "2026-12-27T22:58:11",
+  "description": "MtndalePatches 1.0-dev.24\nDecember 27, 2026\n\nAdded:\n- **GitHub:** a switch that hides the Organizations row on your own profile, on by default.\n\nFixed:\n- **GitHub:** the ring around the selected Profile picture in the bottom bar is the same color as the other selected tabs.\n\nChanged:\n- **SwiftKey:** the Mtndale Patches row in settings holds up better against SwiftKey updates.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.24/patches-1.0.0-dev.24.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.23"
+  "version": "1.0.0-dev.24"
 }
