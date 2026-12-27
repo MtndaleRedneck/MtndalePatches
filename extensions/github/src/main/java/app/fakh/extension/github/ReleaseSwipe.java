@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.net.Uri;
 import android.app.Activity;
 import android.content.Context;
@@ -139,7 +140,7 @@ public final class ReleaseSwipe {
                 tags = found;
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w("FakhPatches", "Release swipe", error);
+            Failures.log(error);
         }
     }
 
@@ -163,7 +164,7 @@ public final class ReleaseSwipe {
         try {
             for (Object value : values(object)) if (value instanceof List) return (List<?>) value;
         } catch (IllegalAccessException error) {
-            Log.w("FakhPatches", "Release swipe", error);
+            Failures.log(error);
         }
         return null;
     }
@@ -190,7 +191,7 @@ public final class ReleaseSwipe {
             });
             if (view.isAttachedToWindow()) show(fragment, view);
         } catch (RuntimeException error) {
-            Log.w("FakhPatches", "Release swipe", error);
+            Failures.log(error);
         }
     }
 
@@ -264,7 +265,7 @@ public final class ReleaseSwipe {
                 saved.edit().putString("tags:" + key, TextUtils.join("\n", found))
                     .putLong("at:" + key, System.currentTimeMillis()).apply();
             } catch (IOException | JSONException | RuntimeException error) {
-                Log.w("FakhPatches", "Release swipe", error);
+                Failures.log(error);
             } finally {
                 synchronized (ReleaseSwipe.class) {
                     if (key.equals(fetching)) fetching = "";
@@ -296,7 +297,7 @@ public final class ReleaseSwipe {
                 try {
                     touch((MotionEvent) args[0]);
                 } catch (RuntimeException error) {
-                    Log.w("FakhPatches", "Release swipe", error);
+                    Failures.log(error);
                 }
             }
             try {
@@ -378,7 +379,7 @@ public final class ReleaseSwipe {
                     incoming = 0;
                     view.setTranslationX(0f);
                     view.setAlpha(1f);
-                    Log.w("FakhPatches", "Release swipe", error);
+                    Failures.log(error);
                 }
             }).start();
     }

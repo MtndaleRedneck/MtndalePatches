@@ -146,7 +146,7 @@ public final class EmojiLock {
             pages.set(pages.indexOf(recents), page);
             if (guesses != null) pages.remove(guesses);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            Log.w("Mtndale", "Combined emoji tab unavailable", failure);
+            Failures.log(failure);
         }
     }
 
@@ -265,7 +265,7 @@ public final class EmojiLock {
             if (lockable) view.setBackground(new LockMark(view, button));
             else if (view.getBackground() instanceof LockMark) view.setBackground(null);
         } catch (RuntimeException failure) {
-            Log.w("Mtndale", "Emoji lock mark failed", failure);
+            Failures.log(failure);
         }
     }
 
@@ -373,7 +373,7 @@ public final class EmojiLock {
             popup.findViewById(DIVIDER).setVisibility(View.INVISIBLE);
             popup.getClass().getField(popupActionName()).set(popup, (Runnable) () -> toggle(emoji));
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            Log.w("Mtndale", "Emoji lock button failed", failure);
+            Failures.log(failure);
         }
     }
 
@@ -448,7 +448,7 @@ public final class EmojiLock {
             Object store = field(recentsPage, recentsStoreName());
             call(store, storeChangedName(), 1, field(store, storeStateName()));
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            Log.w("Mtndale", "Emoji tab not refreshed", failure);
+            Failures.log(failure);
         }
     }
 

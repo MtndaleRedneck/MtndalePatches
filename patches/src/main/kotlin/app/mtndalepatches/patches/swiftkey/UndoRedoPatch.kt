@@ -67,6 +67,17 @@ val swiftKeyUndoRedo = patch(
     extendWith("extensions/swiftkey.mpe")
 
     execute {
+        // The buttons act on the keyboard's text field, so they need the keyboard itself.
+        Fingerprint(
+            definingClass = "Lcom/touchtype/KeyboardService;",
+            name = "onStartInputView",
+            parameters = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
+            returnType = "V",
+        ).method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $UNDO_REDO->keyboardStarted(Landroid/inputmethodservice/InputMethodService;)V",
+        )
+
         val ids = ToolbarBuild.method.implementation!!.instructions
             .filter { it.opcode == Opcode.SGET_OBJECT }
             .map { (it as ReferenceInstruction).reference as FieldReference }

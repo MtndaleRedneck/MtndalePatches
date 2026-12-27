@@ -116,7 +116,7 @@ final class ChoiceSheets {
             else if (THEME.equals(key)) PatchMenu.openPage(from, THEME_PAGE);
             else openPosition();
         } catch (RuntimeException error) {
-            Log.w(TAG, "Choice sheet", error);
+            Failures.log(error);
         }
     }
 
@@ -317,7 +317,7 @@ final class ChoiceSheets {
                 if (method.getName().equals("fakhSummary")) method.invoke(null, row.get(), summary(key));
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Summary", error);
+            Failures.log(error);
         }
     }
 

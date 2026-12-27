@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Application;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -121,7 +122,7 @@ public final class ProfileExtras {
         try {
             app.startActivity(intent);
         } catch (ActivityNotFoundException error) {
-            Log.w(TAG, "Location link", error);
+            Failures.log(error);
         }
     }
 }

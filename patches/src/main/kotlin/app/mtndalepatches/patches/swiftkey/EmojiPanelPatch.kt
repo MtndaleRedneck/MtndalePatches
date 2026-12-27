@@ -101,7 +101,7 @@ val swiftKeyEmojiPanel = patch(
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(swiftKeyPatchSettings, panelMarker)
+    dependsOn(swiftKeyPatchSettings, panelMarker, swiftKeyKeyFeedback)
     extendWith("extensions/swiftkey.mpe")
 
     execute {

@@ -149,7 +149,7 @@ public final class AppTheme {
                 return created;
             }
         } catch (IOException | RuntimeException e) {
-            Log.w(TAG, "App theme", e);
+            Failures.log(e);
             return null;
         }
     }

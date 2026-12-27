@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -381,7 +382,7 @@ public final class BranchDelete {
                     defaultBranch = branch;
                     MAIN.post(BranchDelete::refresh);
                 } catch (Exception error) {
-                    android.util.Log.w(TAG, "Default branch of " + name, error);
+                    Failures.log(error);
                 }
             }).start();
         }
@@ -431,7 +432,7 @@ public final class BranchDelete {
                     if (remove(user, name, branch, token)) GONE.add(user + "/" + name + "#" + branch);
                     else failed.add(branch);
                 } catch (IOException error) {
-                    android.util.Log.w(TAG, "Delete " + branch, error);
+                    Failures.log(error);
                     failed.add(branch);
                 }
             }
@@ -490,7 +491,7 @@ public final class BranchDelete {
                 return (Activity) activity.get(record);
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
-            android.util.Log.w(TAG, "Screen", error);
+            Failures.log(error);
         }
         return null;
     }

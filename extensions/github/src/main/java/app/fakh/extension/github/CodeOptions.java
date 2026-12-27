@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.Choreographer;
@@ -64,7 +65,7 @@ public final class CodeOptions {
             set = type.getMethod(setter, float.class);
             state = type.getConstructor(float.class).newInstance(0f);
         } catch (ReflectiveOperationException error) {
-            Log.w(TAG, "Screen state", error);
+            Failures.log(error);
         }
     }
 
@@ -258,7 +259,7 @@ public final class CodeOptions {
         try {
             return (Float) state.getClass().getMethod(mover, float.class).invoke(state, distance);
         } catch (ReflectiveOperationException error) {
-            Log.w(TAG, "Scroll", error);
+            Failures.log(error);
             return 0;
         }
     }
@@ -278,7 +279,7 @@ public final class CodeOptions {
         try {
             if (state != null) set.invoke(state, read() + 1);
         } catch (ReflectiveOperationException error) {
-            Log.w(TAG, "Screen state", error);
+            Failures.log(error);
         }
     }
 
@@ -287,7 +288,7 @@ public final class CodeOptions {
         try {
             return state == null ? 0 : (Float) get.invoke(state);
         } catch (ReflectiveOperationException error) {
-            Log.w(TAG, "Screen state", error);
+            Failures.log(error);
             return 0;
         }
     }

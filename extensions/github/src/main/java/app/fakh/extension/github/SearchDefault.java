@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.content.Context;
 import android.util.Log;
 import android.view.View;
@@ -76,12 +77,12 @@ public final class SearchDefault {
                     if (keyboard != null) keyboard.hideSoftInputFromWindow(view.getWindowToken(), 0);
                     return true;
                 } catch (RuntimeException error) {
-                    Log.w("FakhPatches", "Search default", error);
+                    Failures.log(error);
                     return false;
                 }
             });
         } catch (RuntimeException error) {
-            Log.w("FakhPatches", "Search default", error);
+            Failures.log(error);
         }
     }
 

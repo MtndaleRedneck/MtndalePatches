@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -62,7 +63,7 @@ public final class FontSize {
             override.fontScale = base.getResources().getConfiguration().fontScale * percent / 100f;
             activity.applyOverrideConfiguration(override);
         } catch (RuntimeException error) {
-            Log.w("FakhPatches", "Font size", error);
+            Failures.log(error);
         }
     }
 
@@ -76,7 +77,7 @@ public final class FontSize {
         try {
             if (Features.has(KEY)) view.getSettings().setTextZoom(percent());
         } catch (RuntimeException error) {
-            Log.w("FakhPatches", "Font size", error);
+            Failures.log(error);
         }
     }
 }

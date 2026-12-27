@@ -136,7 +136,7 @@ public final class IssueForm {
             id = new JSONObject(read(Uri.parse(key.replaceAll("/x$", "")))).optString("node_id", null);
             if (id != null) REPOSITORY_IDS.put(key, id);
         } catch (Exception e) {
-            Log.w(TAG, "Repository id not read", e);
+            Failures.log(e);
         }
         return id;
     }
@@ -172,7 +172,7 @@ public final class IssueForm {
             sheetFragment = sheet;
             show.invoke(sheet, manager, "FakhIssueFormSheet");
         } catch (ReflectiveOperationException | RuntimeException e) {
-            Log.w(TAG, "Comment sheet not opened", e);
+            Failures.log(e);
             Toast.makeText(activity, I18n.tr("Could not open the editor"), Toast.LENGTH_SHORT).show();
             // Without the sheet the field is typed in place, as a field of an issue form that is not markdown.
             input.setOnClickListener(null);
@@ -319,7 +319,7 @@ public final class IssueForm {
             try {
                 form = MiniYaml.parse(read(target.api("contents/.github/ISSUE_TEMPLATE/" + Uri.encode(target.file))));
             } catch (Exception error) {
-                Log.w(TAG, target.file, error);
+                Failures.log(error);
             }
             Object parsed = form;
             new Handler(Looper.getMainLooper()).post(() -> {
@@ -339,7 +339,7 @@ public final class IssueForm {
         try {
             context.startActivity(new Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (ActivityNotFoundException error) {
-            Log.w(TAG, "Browser", error);
+            Failures.log(error);
         }
         if (context instanceof Activity) ((Activity) context).finish();
     }
@@ -719,7 +719,7 @@ public final class IssueForm {
                 json.put("assignees", new JSONArray(strings(form.get("assignees"))));
                 address = post(target.api("issues"), json.toString());
             } catch (Exception error) {
-                Log.w(TAG, "Create", error);
+                Failures.log(error);
             }
             String created = address;
             new Handler(Looper.getMainLooper()).post(() -> {

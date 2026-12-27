@@ -107,7 +107,7 @@ final class ContributionGraph {
                 calendar = read(login);
                 READ.put(login, calendar);
             } catch (Exception error) {
-                Log.w(TAG, "Contributions not read", error);
+                Failures.log(error);
             }
             Calendar result = calendar;
             java.util.List<java.util.function.Consumer<Calendar>> list;

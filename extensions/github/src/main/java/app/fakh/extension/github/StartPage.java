@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
@@ -55,7 +56,7 @@ public final class StartPage {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + page))
                     .setPackage(activity.getPackageName()));
         } catch (RuntimeException error) {
-            Log.w("FakhPatches", "Start page", error);
+            Failures.log(error);
         }
     }
 }

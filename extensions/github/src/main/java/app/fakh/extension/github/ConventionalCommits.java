@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Application;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -191,7 +192,7 @@ public final class ConventionalCommits {
             try (FileOutputStream out = new FileOutputStream(file)) {
                 pill.compress(Bitmap.CompressFormat.PNG, 100, out);
             } catch (IOException error) {
-                Log.w("FakhPill", "Pill image " + name, error);
+                Failures.log(error);
                 DRAWN.remove(name);
             }
         }

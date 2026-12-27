@@ -65,7 +65,7 @@ public final class ToolbarCount {
             items.addAll(rest);
             return Math.min(first.size(), stock);
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
-            Log.w("Mtndale", "Toolbar left as SwiftKey has it", unavailable);
+            Failures.log(unavailable);
             return stock;
         }
     }

@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
@@ -189,7 +190,7 @@ final class HtmlPreview {
                 connection.disconnect();
                 return failed(code, path);
             } catch (IOException error) {
-                Log.w(TAG, path, error);
+                Failures.log(error);
                 return failed(502, path);
             }
         }
@@ -210,7 +211,7 @@ final class HtmlPreview {
                 try {
                     view.getContext().startActivity(new Intent(Intent.ACTION_VIEW, url));
                 } catch (ActivityNotFoundException error) {
-                    Log.w(TAG, "Link", error);
+                    Failures.log(error);
                 }
             }
             return true;

@@ -88,7 +88,7 @@ public final class Switches {
             Class.forName("com.adjust.sdk.Adjust").getMethod("initSdk", Class.forName("com.adjust.sdk.AdjustConfig"))
                     .invoke(null, config);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            android.util.Log.w("Mtndale", "Adjust did not start", failure);
+            Failures.log(failure);
         }
     }
 }

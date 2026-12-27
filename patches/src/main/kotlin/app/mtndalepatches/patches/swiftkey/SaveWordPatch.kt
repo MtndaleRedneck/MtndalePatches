@@ -64,7 +64,7 @@ val swiftKeySaveWord = patch(
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(swiftKeyPatchSettings, saveWordMarker)
+    dependsOn(swiftKeyPatchSettings, saveWordMarker, swiftKeyKeyFeedback)
     extendWith("extensions/swiftkey.mpe")
 
     execute {
@@ -178,16 +178,6 @@ val swiftKeySaveWord = patch(
                 "foldersFieldName" to folders.name,
                 "directoryName" to remove[directory].method!!.name,
             ),
-        )
-
-        val feedback = keyFeedbackConstructor()
-        val built = feedback.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
-        feedback.addInstructions(
-            built.index,
-            """
-                iget-object v0, p0, ${keyFeedbackContext(feedback)}
-                invoke-static {p0, v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->keyFeedbackCreated(Ljava/lang/Object;Landroid/content/Context;)V
-            """.trimIndent(),
         )
     }
 }

@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -138,7 +139,7 @@ public final class ExtraTab {
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Route", error);
+            Failures.log(error);
         }
         return null;
     }
@@ -194,7 +195,7 @@ public final class ExtraTab {
             Object screen = primary(host.getClass().getMethod(childManagerName()).invoke(host));
             return screen != null && screen.getClass().getName().endsWith(".ViewerProfileComposeFragment");
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Screen", error);
+            Failures.log(error);
             return false;
         }
     }
@@ -238,7 +239,7 @@ public final class ExtraTab {
                     String login = account == null ? null : loginOf(account);
                     if (login != null) return login;
                 } catch (ReflectiveOperationException | RuntimeException error) {
-                    Log.w(TAG, "Account", error);
+                    Failures.log(error);
                 }
             }
         }

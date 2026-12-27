@@ -244,7 +244,7 @@ val swiftKeyClipboardShortcuts = patch(
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(dedicatedCandidateClipboardSlot, emojiPanelClipboardSlot, keyboardReceivesBack, installedConfig)
+    dependsOn(dedicatedCandidateClipboardSlot, emojiPanelClipboardSlot, keyboardReceivesBack, swiftKeyKeyFeedback, installedConfig)
     extendWith("extensions/swiftkey.mpe")
 
     execute {
@@ -333,12 +333,7 @@ val swiftKeyClipboardShortcuts = patch(
             invoke-static {v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->syncRowDrawing(Landroid/view/View;)V
         """.trimIndent())
 
-        // The clipboard button vibrates through SwiftKey's own object, so its vibration settings apply.
-        val feedback = keyFeedbackConstructor()
         fun Method.types() = parameterTypes.map(CharSequence::toString)
-        val buzz = classDefBy(feedback.definingClass).methods.single {
-            it.returnType == "V" && it.types() == listOf("Landroid/view/View;")
-        }.name
 
         // The extension opens and closes panels through the toolbar's model; give it the names on that path.
         val panels = classDefBy(toolbar.parameterTypes[1].toString())
@@ -522,7 +517,6 @@ val swiftKeyClipboardShortcuts = patch(
                 "rowFieldName" to classDefBy(router.type).fields.single { it.type == overlayType }.name,
                 "rowStateFieldName" to rowState,
                 "dismissName" to dismiss,
-                "buzzName" to buzz,
                 "iconClassName" to iconType.dotted(),
                 "iconIdFieldName" to iconClass.fields.single { it.type == "I" }.name,
                 "partClassName" to part.dotted(),
@@ -563,12 +557,6 @@ val swiftKeyClipboardShortcuts = patch(
                 "colorValueName" to themed[value].method!!.name,
             ),
         )
-        val built = feedback.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
-        feedback.addInstructions(built.index, """
-            iget-object v0, p0, ${keyFeedbackContext(feedback)}
-            invoke-static {p0, v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->keyFeedbackCreated(Ljava/lang/Object;Landroid/content/Context;)V
-        """.trimIndent())
-
         // Prompt 1 asks to add screenshots to the clipboard. It comes back after "Later", so it becomes
         // prompt 0, which is no prompt, before anything reads it.
         val prompt = StockClipboardPrompt.method

@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -124,7 +125,7 @@ public final class CodeLineView extends TextView {
             }
             getContext().startActivity(intent);
         } catch (ActivityNotFoundException error) {
-            Log.w(TAG, "Link", error);
+            Failures.log(error);
         }
     }
 

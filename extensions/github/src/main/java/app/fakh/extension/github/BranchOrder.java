@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -172,7 +173,7 @@ public final class BranchOrder {
                     if (current != null) current.fakhRefresh();
                 });
             } catch (Exception error) {
-                Log.w(TAG, "Branches of " + repository, error);
+                Failures.log(error);
             }
         }).start();
     }

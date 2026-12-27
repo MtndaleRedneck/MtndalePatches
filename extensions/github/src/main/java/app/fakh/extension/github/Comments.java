@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Application;
 import android.text.Html;
 import android.text.SpannableStringBuilder;
@@ -62,7 +63,7 @@ public final class Comments {
         try {
             if (state != null) state.getClass().getField("fakhBody").set(state, html);
         } catch (ReflectiveOperationException error) {
-            Log.w(TAG, "Hidden comment", error);
+            Failures.log(error);
         }
     }
 
@@ -75,7 +76,7 @@ public final class Comments {
         try {
             hidden = state == null ? null : (String) state.getClass().getField("fakhBody").get(state);
         } catch (ReflectiveOperationException error) {
-            Log.w(TAG, "Hidden comment", error);
+            Failures.log(error);
         }
     }
 

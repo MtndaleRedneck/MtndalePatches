@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.provider.MediaStore;
@@ -163,7 +164,7 @@ public final class NativeAssetDownload {
             }
             return false;
         } catch (Throwable error) {
-            Log.w(TAG, "Download", error);
+            Failures.log(error);
             return false;
         } finally {
             if (connection != null) connection.disconnect();
@@ -248,7 +249,7 @@ public final class NativeAssetDownload {
                 Toast.makeText(context, I18n.f("Downloading to %1$s", location()), Toast.LENGTH_SHORT).show();
             }
         } catch (Throwable error) {
-            Log.w(TAG, "Download", error);
+            Failures.log(error);
             startChooser(context, fallbackIntent);
         }
     }
@@ -309,7 +310,7 @@ public final class NativeAssetDownload {
                 return Uri.parse(redirect);
             }
         } catch (Throwable error) {
-            Log.w(TAG, "Private asset resolve", error);
+            Failures.log(error);
         }
         return uri;
     }
@@ -371,7 +372,7 @@ public final class NativeAssetDownload {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         } catch (Throwable error) {
-            Log.w(TAG, "Fallback chooser", error);
+            Failures.log(error);
         }
     }
 }

@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
@@ -69,7 +70,7 @@ public final class ForkCount {
             Matcher id = ID.matcher(String.valueOf(repository));
             if (id.find()) pending = id.group(1);
         } catch (RuntimeException error) {
-            Log.w(TAG, "Pinned repository not read", error);
+            Failures.log(error);
         }
     }
 
@@ -165,7 +166,7 @@ public final class ForkCount {
                     READ.put(id, forks);
                 }
             } catch (Exception error) {
-                Log.w(TAG, "Fork count not read", error);
+                Failures.log(error);
             }
             Integer result = forks;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> done.accept(result));

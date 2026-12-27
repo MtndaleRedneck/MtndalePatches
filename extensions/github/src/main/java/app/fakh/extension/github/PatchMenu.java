@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -98,7 +99,7 @@ public final class PatchMenu {
                         sheet ? null : Boolean.valueOf(feature.defaultOn));
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Page " + page, error);
+            Failures.log(error);
         }
         return true;
     }
@@ -135,7 +136,7 @@ public final class PatchMenu {
             if (MaterialYou.activity(context) == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         } catch (ClassNotFoundException error) {
-            Log.w(TAG, "Settings screen", error);
+            Failures.log(error);
         }
     }
 

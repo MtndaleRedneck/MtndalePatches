@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -53,7 +54,7 @@ public final class HomeLayout {
         try {
             return arrange(store, rows);
         } catch (RuntimeException | ReflectiveOperationException unexpected) {
-            android.util.Log.w("MtndalePatches", "Home layout", unexpected);
+            Failures.log(unexpected);
             return rows;
         }
     }
@@ -186,7 +187,7 @@ public final class HomeLayout {
                 }
             });
         } catch (RuntimeException unexpected) {
-            android.util.Log.w("MtndalePatches", "Home layout button", unexpected);
+            Failures.log(unexpected);
         }
     }
 
@@ -409,7 +410,7 @@ public final class HomeLayout {
                     call(navigateClassName(), navigateName(), 4, navigator, route.getField("INSTANCE").get(null), null, 6);
                 }
             } catch (ReflectiveOperationException | RuntimeException unexpected) {
-                android.util.Log.w("MtndalePatches", "Home layout picker", unexpected);
+                Failures.log(unexpected);
             }
         }
 

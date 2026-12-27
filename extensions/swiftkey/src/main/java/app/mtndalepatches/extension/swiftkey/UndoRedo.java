@@ -6,6 +6,7 @@ import android.inputmethodservice.InputMethodService;
 import android.util.Log;
 import android.view.inputmethod.InputConnection;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -22,6 +23,12 @@ public final class UndoRedo {
 
     private static final int UNDO = 0x4d540001;
     private static final int REDO = 0x4d540002;
+
+    private static volatile WeakReference<InputMethodService> keyboard = new WeakReference<>(null);
+
+    public static void keyboardStarted(InputMethodService started) {
+        keyboard = new WeakReference<>(started);
+    }
 
     /** SwiftKey's list of toolbar button ids, which is also its default order, with ours in front. */
     public static List<Integer> ids(List<Integer> stock) {
@@ -115,9 +122,9 @@ public final class UndoRedo {
         }
 
         private void act() {
-            InputMethodService keyboard = ClipboardShortcuts.keyboard();
-            if (keyboard == null) return;
-            InputConnection field = keyboard.getCurrentInputConnection();
+            InputMethodService service = keyboard.get();
+            if (service == null) return;
+            InputConnection field = service.getCurrentInputConnection();
             if (field == null) {
                 Log.w("Mtndale", "No field to " + label());
                 return;

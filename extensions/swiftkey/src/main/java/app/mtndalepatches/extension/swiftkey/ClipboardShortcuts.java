@@ -326,10 +326,6 @@ public final class ClipboardShortcuts {
         if (!(context instanceof Activity)) keyFeedback = feedback;
     }
 
-    static InputMethodService keyboard() {
-        return service.get();
-    }
-
     /** The vibration a key press gives, under SwiftKey's own vibration settings. */
     static void vibrateLikeAKey(View pressed) {
         Object feedback = keyFeedback;

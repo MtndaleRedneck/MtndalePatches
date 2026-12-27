@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -79,7 +80,7 @@ public final class SaveWord {
             learner = holder;
             word = held;
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            Log.w("Mtndale", "Save word unavailable", failure);
+            Failures.log(failure);
         }
     }
 
@@ -128,7 +129,7 @@ public final class SaveWord {
             });
             stack(save, second, third);
         } catch (RuntimeException failure) {
-            Log.w("Mtndale", "Save word popup left as SwiftKey drew it", failure);
+            Failures.log(failure);
         }
     }
 
@@ -215,7 +216,7 @@ public final class SaveWord {
                 try {
                     learn(loader, args[0], word);
                 } catch (Exception failure) {
-                    Log.w("Mtndale", "Word not saved", failure);
+                    Failures.log(failure);
                 }
                 return null;
             });
@@ -229,7 +230,7 @@ public final class SaveWord {
             wrapperClass.getField(wrapperFieldName()).set(wrapper, task);
             service.getClass().getMethod(submitName(), loader.loadClass(queuedClassName())).invoke(service, wrapper);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            Log.w("Mtndale", "Word not saved", failure);
+            Failures.log(failure);
         }
     }
 
@@ -271,7 +272,7 @@ public final class SaveWord {
             saved.put("stopWords", kept);
             Files.write(list.toPath(), saved.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception failure) {
-            Log.w("Mtndale", "Removal list left as it was", failure);
+            Failures.log(failure);
         }
     }
 }

@@ -3,6 +3,7 @@
  */
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
 import android.content.res.Configuration;
@@ -75,7 +76,7 @@ public final class ProfileAvatar {
             load(activity, bar);
             bar.invalidate();
         } catch (RuntimeException error) {
-            Log.w("MtndalePatches", "Profile picture", error);
+            Failures.log(error);
         }
     }
 
@@ -101,7 +102,7 @@ public final class ProfileAvatar {
                 }
             } catch (Exception failure) {
                 loadedFor = null;
-                Log.w("MtndalePatches", "Profile picture", failure);
+                Failures.log(failure);
             }
         }).start();
     }

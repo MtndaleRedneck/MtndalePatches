@@ -226,7 +226,7 @@ public final class FontStyle {
             }
             view.setTypeface(variant);
         } catch (RuntimeException error) {
-            Log.w("FakhPatches", "Font style", error);
+            Failures.log(error);
         }
     }
 
@@ -259,7 +259,7 @@ public final class FontStyle {
                     + "var s=document.createElement('style');s.id='fakh-font';"
                     + "s.textContent='" + css + "';document.head.appendChild(s);})()", null);
         } catch (RuntimeException error) {
-            Log.w("FakhPatches", "Font style", error);
+            Failures.log(error);
         }
     }
 
@@ -280,7 +280,7 @@ public final class FontStyle {
             response.setResponseHeaders(java.util.Collections.singletonMap("Access-Control-Allow-Origin", "*"));
             return response;
         } catch (Exception error) {
-            Log.w("FakhPatches", "Font style", error);
+            Failures.log(error);
             return null;
         }
     }
@@ -321,7 +321,7 @@ public final class FontStyle {
             CACHE.put(id, typeface);
             return typeface;
         } catch (RuntimeException error) {
-            Log.w("FakhPatches", "Font style", error);
+            Failures.log(error);
             return null;
         }
     }
