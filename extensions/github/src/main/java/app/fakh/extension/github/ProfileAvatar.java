@@ -75,9 +75,9 @@ public final class ProfileAvatar {
         return context.getSharedPreferences("fakh_profile_avatar", Context.MODE_PRIVATE);
     }
 
-    /** Whether the picture is drawn as the Profile tab's icon: it is loaded, on the portrait bar. */
+    /** Whether the picture is drawn as the Profile tab's icon: it is the signed-in account's, on the portrait bar. */
     static boolean covers(Context context) {
-        return bitmap != null
+        return bitmap != null && bitmapFor != null && bitmapFor.equals(ExtraTab.login())
                 && context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
     }
 
@@ -169,8 +169,7 @@ public final class ProfileAvatar {
         @Override public void draw(Canvas canvas) {
             Bitmap picture = bitmap;
             List<Object> tabs = NavigationBar.shownTabs;
-            if (picture == null || tabs == null
-                    || bar.getResources().getConfiguration().orientation != Configuration.ORIENTATION_PORTRAIT) return;
+            if (picture == null || tabs == null || !covers(bar.getContext())) return;
             int index = -1;
             for (int i = 0; i < tabs.size(); i++) {
                 if ("Profile".equals(String.valueOf(tabs.get(i)))) index = i;
