@@ -1,7 +1,8 @@
 package app.mtndalepatches.patches.swiftkey
 
 import app.mtndalepatches.patches.common.firstOf
-import app.mtndalepatches.patches.common.fillNames
+import app.mtndalepatches.patches.common.addMethod
+import app.mtndalepatches.patches.common.implement
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -18,6 +19,10 @@ import org.w3c.dom.Element
 
 private const val PREFERENCE = "Landroidx/preference/Preference;"
 private const val SCREEN = "Landroidx/preference/PreferenceScreen;"
+private const val BRIDGES = "$SWIFTKEY_RUNTIME/SettingsBridges"
+private const val OBJECT = "Ljava/lang/Object;"
+private const val CHARS = "Ljava/lang/CharSequence;"
+private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 
 private val settingsActivity = resourcePatch {
     execute {
@@ -98,7 +103,6 @@ val swiftKeyPatchSettings = patch(
         }
         val preference = classDefBy(PREFERENCE)
         val group = classDefBy("Landroidx/preference/PreferenceGroup;")
-        fun String.dotted() = removePrefix("L").removeSuffix(";").replace('/', '.')
         // The click listener: the interface that is only told which preference was tapped.
         val listener = preference.fields.single { field ->
             classDefByOrNull(field.type)?.methods?.toList()?.singleOrNull()
@@ -125,21 +129,62 @@ val swiftKeyPatchSettings = patch(
                         ((it as ReferenceInstruction).reference as FieldReference).name == title
                 }
         }
-        mutableClassDefBy("$SWIFTKEY_RUNTIME/SettingsHooks;").fillNames(
-            mapOf(
-                "listenerClassName" to listener.type.dotted(),
-                "hostClassName" to host.type.dotted(),
-                "managerFieldName" to host.fields.single { it.type == manager }.name,
-                "screenFieldName" to screen,
-                "findName" to find.name,
-                "addName" to add.name,
-                "keyFieldName" to key,
-                "orderFieldName" to order,
-                "titleName" to setTitle.name,
-                "iconFieldName" to preference.fields.single { it.type == "Landroid/graphics/drawable/Drawable;" }.name,
-                "listenerFieldName" to listener.name,
-            ),
-        )
+        // SwiftKey's own classes take the extension's interfaces, each method using the member found above.
+        val hostManager = host.fields.single { it.type == manager }.name
+        mutableClassDefBy(host.type).apply {
+            implement("$BRIDGES\$Host;")
+            addMethod("mtndaleScreen", emptyList(), OBJECT, 1, """
+                iget-object v0, p0, ${host.type}->$hostManager:$manager
+                if-eqz v0, :none
+                iget-object v0, v0, $manager->$screen:$SCREEN
+                :none
+                return-object v0
+            """)
+        }
+        mutableClassDefBy(group.type).apply {
+            implement("$BRIDGES\$Group;")
+            addMethod("mtndaleFind", listOf(CHARS), OBJECT, 1, """
+                invoke-virtual {p0, p1}, ${group.type}->${find.name}($CHARS)$PREFERENCE
+                move-result-object v0
+                return-object v0
+            """)
+            addMethod("mtndaleAdd", listOf(OBJECT), "V", 0, """
+                check-cast p1, $PREFERENCE
+                invoke-virtual {p0, p1}, ${group.type}->${add.name}($PREFERENCE)V
+                return-void
+            """)
+        }
+        val iconField = preference.fields.single { it.type == DRAWABLE }.name
+        mutableClassDefBy(PREFERENCE).apply {
+            implement("$BRIDGES\$Row;")
+            fun setter(method: String, takes: String, put: String, field: String, type: String) = addMethod(
+                method, listOf(takes), "V", 0, """
+                    $put p1, p0, $PREFERENCE->$field:$type
+                    return-void
+                """,
+            )
+            setter("mtndaleKey", "Ljava/lang/String;", "iput-object", key, "Ljava/lang/String;")
+            setter("mtndaleOrder", "I", "iput", order, "I")
+            setter("mtndaleIcon", DRAWABLE, "iput-object", iconField, DRAWABLE)
+            addMethod("mtndaleTitle", listOf(CHARS), "V", 0, """
+                invoke-virtual {p0, p1}, $PREFERENCE->${setTitle.name}($CHARS)V
+                return-void
+            """)
+            addMethod("mtndaleOnClick", listOf(OBJECT), "V", 0, """
+                check-cast p1, ${listener.type}
+                iput-object p1, p0, $PREFERENCE->${listener.name}:${listener.type}
+                return-void
+            """)
+        }
+        // The extension's click object becomes SwiftKey's own kind of listener.
+        val clicked = classDefBy(listener.type).methods.single().name
+        mutableClassDefBy("$BRIDGES\$Click;").apply {
+            implement(listener.type)
+            addMethod(clicked, listOf(PREFERENCE), "V", 0, """
+                invoke-virtual {p0}, $type->mtndaleClicked()V
+                return-void
+            """)
+        }
 
         StockSettingsMenu.method.addInstructions(0, """
             invoke-static/range {p0 .. p1}, $SWIFTKEY_RUNTIME/SettingsHooks;->addThemeItem(Landroid/app/Activity;Landroid/view/Menu;)V

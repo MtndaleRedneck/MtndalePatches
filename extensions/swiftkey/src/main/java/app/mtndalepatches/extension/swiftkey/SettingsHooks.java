@@ -20,8 +20,6 @@ import android.util.AttributeSet;
 import android.view.Menu;
 import android.view.MenuItem;
 import app.mtndalepatches.extension.settings.PatchIcon;
-import java.lang.reflect.Field;
-import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -43,51 +41,26 @@ public final class SettingsHooks {
         return base.createConfigurationContext(override);
     }
 
-    // The preference library inside SwiftKey is renamed, so the patch finds each member and fills its name in here.
-    private static String listenerClassName() { return ""; }
-    private static String hostClassName() { return ""; }
-    private static String managerFieldName() { return ""; }
-    private static String screenFieldName() { return ""; }
-    private static String findName() { return ""; }
-    private static String addName() { return ""; }
-    private static String keyFieldName() { return ""; }
-    private static String orderFieldName() { return ""; }
-    private static String titleName() { return ""; }
-    private static String iconFieldName() { return ""; }
-    private static String listenerFieldName() { return ""; }
-
     public static void installSettingsEntry(Object fragment) {
         // The crash report is offered over these screens, possibly before the keyboard has built its feedback.
         app.mtndalepatches.extension.settings.CrashReporter.touched = ClipboardShortcuts::vibrateLikeAKey;
         try {
-            ClassLoader loader = fragment.getClass().getClassLoader();
-            Class<?> pref = Class.forName("androidx.preference.Preference", false, loader);
-            Class<?> listener = Class.forName(listenerClassName(), false, loader);
-            Class<?> preferenceHost = Class.forName(hostClassName(), false, loader);
             Activity activity = (Activity) fragment.getClass().getMethod("getActivity").invoke(fragment);
             if (activity == null) return;
-            Object manager = preferenceHost.getField(managerFieldName()).get(fragment);
-            Object screen = manager.getClass().getField(screenFieldName()).get(manager);
-            if (screen == null || screen.getClass().getMethod(findName(), CharSequence.class).invoke(screen, ENTRY_KEY) != null) return;
-            Object row = pref.getConstructor(Context.class, AttributeSet.class).newInstance(activity, null);
-            pref.getField(keyFieldName()).set(row, ENTRY_KEY);
-            pref.getField(orderFieldName()).setInt(row, -100);
-            pref.getMethod(titleName(), CharSequence.class).invoke(row, "Mtndale Patches");
-            Field icon = pref.getDeclaredField(iconFieldName());
-            icon.setAccessible(true);
-            icon.set(row, new PatchIcon(activity));
-            pref.getField(listenerFieldName()).set(row, Proxy.newProxyInstance(loader, new Class<?>[] {listener}, (proxy, method, args) -> {
-                switch (method.getName()) {
-                    case "equals": return args != null && proxy == args[0];
-                    case "hashCode": return System.identityHashCode(proxy);
-                    case "toString": return "MtndaleSettingsEntry";
-                    default:
-                        ClipboardShortcuts.vibrateLikeAKey(activity.getWindow().getDecorView());
-                        activity.startActivity(new Intent(activity, PatchSettingsActivity.class));
-                        return null;
-                }
+            SettingsBridges.Group screen = (SettingsBridges.Group) ((SettingsBridges.Host) fragment).mtndaleScreen();
+            if (screen == null || screen.mtndaleFind(ENTRY_KEY) != null) return;
+            SettingsBridges.Row row = (SettingsBridges.Row) Class
+                    .forName("androidx.preference.Preference", false, fragment.getClass().getClassLoader())
+                    .getConstructor(Context.class, AttributeSet.class).newInstance(activity, null);
+            row.mtndaleKey(ENTRY_KEY);
+            row.mtndaleOrder(-100);
+            row.mtndaleTitle("Mtndale Patches");
+            row.mtndaleIcon(new PatchIcon(activity));
+            row.mtndaleOnClick(new SettingsBridges.Click(() -> {
+                ClipboardShortcuts.vibrateLikeAKey(activity.getWindow().getDecorView());
+                activity.startActivity(new Intent(activity, PatchSettingsActivity.class));
             }));
-            screen.getClass().getMethod(addName(), pref).invoke(screen, row);
+            screen.mtndaleAdd(row);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             // Do not add a broken row on an unexpected settings screen.
