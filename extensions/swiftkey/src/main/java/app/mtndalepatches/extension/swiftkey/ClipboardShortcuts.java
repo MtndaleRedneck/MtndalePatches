@@ -73,6 +73,22 @@ public final class ClipboardShortcuts {
             || variation == InputType.TYPE_TEXT_VARIATION_PERSON_NAME;
     }
 
+    // SwiftKey's own names are scrambled and change with every update, so the patch finds each one and fills it in.
+    private static String openName() { return ""; }
+    private static String stateFieldName() { return ""; }
+    private static String restrictionFieldName() { return ""; }
+    private static String restrictionName() { return ""; }
+    private static String panelFieldName() { return ""; }
+    private static String triggerClassName() { return ""; }
+    private static String backName() { return ""; }
+    private static String richPanelClassName() { return ""; }
+    private static String hubClassName() { return ""; }
+    private static String routerFieldName() { return ""; }
+    private static String rowFieldName() { return ""; }
+    private static String rowStateFieldName() { return ""; }
+    private static String dismissName() { return ""; }
+    private static String buzzName() { return ""; }
+
     static boolean open(String key) {
         InputMethodService keyboard = service.get();
         Object controller = overlay.get();
@@ -82,7 +98,7 @@ public final class ClipboardShortcuts {
         if (PatchPreferences.PANEL_CLIPBOARD.equals(key) && !dismissTabRow(keyboard)) return false;
         try {
             // This is the stock toolbar's Clipboard command, including its own eligibility checks.
-            controller.getClass().getMethod("h", String.class).invoke(controller, (Object) null);
+            controller.getClass().getMethod(openName(), String.class).invoke(controller, (Object) null);
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
@@ -92,10 +108,10 @@ public final class ClipboardShortcuts {
     private static boolean clipboardAllowed(InputMethodService keyboard, Object controller) {
         if (controller == null || !inOrdinaryField(keyboard)) return false;
         try {
-            Object overlayState = field(controller, "a");
-            Object stockRestriction = field(overlayState, "b");
+            Object overlayState = field(controller, stateFieldName());
+            Object stockRestriction = field(overlayState, restrictionFieldName());
             // Match the same deny predicate that protects the stock clipboard command.
-            return Boolean.FALSE.equals(stockRestriction.getClass().getMethod("i").invoke(stockRestriction));
+            return Boolean.FALSE.equals(stockRestriction.getClass().getMethod(restrictionName()).invoke(stockRestriction));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
         }
@@ -137,17 +153,17 @@ public final class ClipboardShortcuts {
                 if (name.equals("EMPTY")) return backToLetters(keyboard);
                 if (name.equals("LOCK_SCREEN")) return false;
             }
-            Class<?> trigger = Class.forName("qz.l6", false, controller.getClass().getClassLoader());
+            Class<?> trigger = Class.forName(triggerClassName(), false, controller.getClass().getClassLoader());
             for (Object value : trigger.getEnumConstants()) {
                 if (((Enum<?>) value).name().equals("TOOLBAR_PANEL_BACK_BUTTON")) {
                     // ob0.o3 is the emoji panel. Its tab row is dismissed separately from the panel.
                     // Without that, the row would stay on top of the keyboard, so Back is left to SwiftKey.
-                    if (panel.getClass().getName().equals("ob0.o3")) {
+                    if (panel.getClass().getName().equals(richPanelClassName())) {
                         // If the row stays, Back will close the keyboard here, so the arrow must not say otherwise.
                         tabRowStuck = !dismissTabRow(keyboard);
                         if (tabRowStuck) return false;
                     }
-                    controller.getClass().getMethod("c", trigger).invoke(controller, value);
+                    controller.getClass().getMethod(backName(), trigger).invoke(controller, value);
                     return true;
                 }
             }
@@ -174,7 +190,7 @@ public final class ClipboardShortcuts {
                     String name = ((Enum<?>) panel).name();
                     returns = name.equals("EMPTY") ? onSymbolsPage(keyboard) : !name.equals("LOCK_SCREEN");
                 } else {
-                    returns = panel != null && !(tabRowStuck && panel.getClass().getName().equals("ob0.o3"));
+                    returns = panel != null && !(tabRowStuck && panel.getClass().getName().equals(richPanelClassName()));
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
@@ -231,8 +247,8 @@ public final class ClipboardShortcuts {
         if (hub == null) return false;
         try {
             // vd0.g.b.a is the panel's router and its c the tab row's state holder; 3 is the command's own reason.
-            Object rowState = field(field(field(hub, "b"), "a"), "c");
-            rowState.getClass().getMethod("a", int.class).invoke(rowState, 3);
+            Object rowState = field(field(field(hub, routerFieldName()), rowFieldName()), rowStateFieldName());
+            rowState.getClass().getMethod(dismissName(), int.class).invoke(rowState, 3);
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
@@ -240,7 +256,7 @@ public final class ClipboardShortcuts {
     }
 
     private static Object findHub(View view) {
-        if (view.getClass().getName().equals("vd0.g")) return view;
+        if (view.getClass().getName().equals(hubClassName())) return view;
         if (!(view instanceof ViewGroup)) return null;
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) {
@@ -264,7 +280,7 @@ public final class ClipboardShortcuts {
         Object feedback = keyFeedback;
         if (feedback == null) return;
         try {
-            feedback.getClass().getMethod("c", View.class).invoke(feedback, pressed);
+            feedback.getClass().getMethod(buzzName(), View.class).invoke(feedback, pressed);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             // The tap still opens the clipboard.
         }
@@ -405,7 +421,7 @@ public final class ClipboardShortcuts {
     /** The vd0.g view a view of the tab row sits in: the panel that owns that row. */
     private static Object hubAbove(View view) {
         for (Object parent = view.getParent(); parent instanceof View; parent = ((View) parent).getParent()) {
-            if (parent.getClass().getName().equals("vd0.g")) return parent;
+            if (parent.getClass().getName().equals(hubClassName())) return parent;
         }
         return null;
     }
@@ -415,13 +431,13 @@ public final class ClipboardShortcuts {
         if (controller == null) return false;
         // ob0.o3 is the emoji panel's state.
         Object panel = currentPanel(controller);
-        return panel != null && panel.getClass().getName().equals("ob0.o3");
+        return panel != null && panel.getClass().getName().equals(richPanelClassName());
     }
 
     private static Object currentPanel(Object controller) {
         try {
-            Object panels = field(controller, "a");
-            Field current = panels.getClass().getDeclaredField("d");
+            Object panels = field(controller, stateFieldName());
+            Field current = panels.getClass().getDeclaredField(panelFieldName());
             current.setAccessible(true);
             return current.get(panels);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {

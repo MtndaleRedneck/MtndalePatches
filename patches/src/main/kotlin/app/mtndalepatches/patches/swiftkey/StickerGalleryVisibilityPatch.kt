@@ -35,7 +35,7 @@ private const val GENERATION = "Sticker Generation"
 // names the patched code needs are read from the matches.
 
 /** Opens a rich content panel. */
-private object RichOverlayEntry : Fingerprint(
+internal object RichOverlayEntry : Fingerprint(
     returnType = "Z",
     filters = listOf(string("Rich content features can only be opened as RichContentFeature")),
 )

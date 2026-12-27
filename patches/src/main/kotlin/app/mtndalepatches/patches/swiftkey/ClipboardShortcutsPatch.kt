@@ -13,6 +13,11 @@ import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.Method
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -194,6 +199,13 @@ private object StockClipboardPrompt : Fingerprint(
     strings = listOf("Unexpected banner type: "),
 )
 
+/** A rich content panel (emoji, GIFs, stickers) as the panel on screen. */
+private object RichPanelState : Fingerprint(name = "toString", strings = listOf("RichContentPanelState(initialFeature="))
+
+private val Instruction.field get() = (this as? ReferenceInstruction)?.reference as? FieldReference
+private val Instruction.method get() = (this as? ReferenceInstruction)?.reference as? MethodReference
+private fun String.dotted() = removePrefix("L").removeSuffix(";").replace('/', '.')
+
 private val installedConfig = featureMarker(SWIFTKEY_CLIPBOARD_CONFIG)
 
 @Suppress("unused")
@@ -293,10 +305,75 @@ val swiftKeyClipboardShortcuts = patch(
 
         // The clipboard button vibrates through SwiftKey's own object, so its vibration settings apply.
         val feedback = keyFeedbackConstructor()
-        check(
-            mutableClassDefBy(feedback.definingClass).methods.count {
-                it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;")
-            } == 1,
+        fun Method.types() = parameterTypes.map(CharSequence::toString)
+        val buzz = classDefBy(feedback.definingClass).methods.single {
+            it.returnType == "V" && it.types() == listOf("Landroid/view/View;")
+        }.name
+
+        // The extension opens and closes panels through the toolbar's model; give it the names on that path.
+        val panels = classDefBy(toolbar.parameterTypes[1].toString())
+        val open = panels.methods.single { it.returnType == "V" && it.types() == listOf("Ljava/lang/String;") }.name
+        val back = panels.methods.single { method ->
+            method.types().singleOrNull()?.let { type ->
+                classDefByOrNull(type)?.methods?.any { enum ->
+                    enum.name == "<clinit>" && enum.implementation!!.instructions.any {
+                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                            "TOOLBAR_PANEL_BACK_BUTTON"
+                    }
+                }
+            } == true
+        }
+        val stateField = panels.fields.single()
+        val stateClass = classDefBy(stateField.type)
+        // The one place that changes the panel on screen: it takes the panel and asks the stock restriction first.
+        val change = stateClass.methods.single {
+            it.parameterTypes.size == 3 && it.types().first() == stateClass.type && it.types()[2] == back.types()[0]
+        }
+        val changeCode = change.implementation!!.instructions.toList()
+        val denied = changeCode.indexOfFirst {
+            it.method?.let { call -> call.returnType == "Z" && call.parameterTypes.isEmpty() &&
+                stateClass.fields.any { field -> field.type == call.definingClass } } == true
+        }
+        val restriction = changeCode[denied].method!!
+        val panelField = stateClass.fields.single { it.type == change.types()[1] }.name
+
+        // The tab row: the panel that draws it leads, through its router, to the overlay's row state.
+        val hub = classDefBy(HubRow.method.definingClass)
+        // The rich content overlay also holds the state of the tab row above its panels.
+        val overlayType = RichOverlayEntry.method.definingClass
+        val overlay = classDefBy(overlayType).methods.single {
+            it.name == "<init>" && it.types().size == 4 && it.types().first() == panels.type
+        }
+        val rowRegister = overlay.implementation!!.registerCount - overlay.parameterTypes.size + 2
+        val rowState = overlay.implementation!!.instructions.first {
+            it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == rowRegister
+        }.field!!.name
+        val dismiss = classDefBy(overlay.parameterTypes[2].toString()).methods.single {
+            it.returnType == "V" && it.types() == listOf("I")
+        }.name
+        val router = hub.fields.single { field ->
+            // The router is the one made from the overlay alone.
+            classDefByOrNull(field.type)?.methods?.any {
+                it.name == "<init>" && it.types() == listOf(overlayType)
+            } == true
+        }
+        mutableClassDefBy("$SWIFTKEY_RUNTIME/ClipboardShortcuts;").fillNames(
+            mapOf(
+                "openName" to open,
+                "stateFieldName" to stateField.name,
+                "restrictionFieldName" to stateClass.fields.single { it.type == restriction.definingClass }.name,
+                "restrictionName" to restriction.name,
+                "panelFieldName" to panelField,
+                "triggerClassName" to back.types()[0].dotted(),
+                "backName" to back.name,
+                "richPanelClassName" to RichPanelState.method.definingClass.dotted(),
+                "hubClassName" to hub.type.dotted(),
+                "routerFieldName" to router.name,
+                "rowFieldName" to classDefBy(router.type).fields.single { it.type == overlayType }.name,
+                "rowStateFieldName" to rowState,
+                "dismissName" to dismiss,
+                "buzzName" to buzz,
+            ),
         )
         val built = feedback.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
         feedback.addInstructions(built.index, """
