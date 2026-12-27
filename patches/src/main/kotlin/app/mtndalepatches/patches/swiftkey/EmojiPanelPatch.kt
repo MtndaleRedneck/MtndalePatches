@@ -1,5 +1,13 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.morphe.patcher.patch.mutableClassDefBy
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefBy
 import app.mtndalepatches.patches.common.SWIFTKEY_PANEL_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
@@ -240,6 +248,97 @@ val swiftKeyEmojiPanel = patch(
             }
 
         popup.addInstructions(0, "invoke-static {p2}, $EMOJI_LOCK->popupState(Ljava/lang/Object;)V")
+
+        // The extension reaches into these by name; give it the names this SwiftKey uses.
+        fun Method.types() = parameterTypes.map(CharSequence::toString)
+        val creations = pages.implementation!!.instructions.toList()
+        val created = creations.first { instruction ->
+            instruction.method?.let {
+                it.name == "<init>" && it.parameterTypes.size == 6 &&
+                    it.parameterTypes[2].toString() == "I" && it.parameterTypes[3].toString() == "I"
+            } == true
+        }.method!!
+        val page = classDefBy(created.definingClass)
+        val constructor = page.methods.single { it.name == "<init>" && it.types().size == 6 }
+        val firstParameter = constructor.implementation!!.registerCount - 6
+        val stored = constructor.implementation!!.instructions.mapNotNull { instruction ->
+            val field = instruction.field ?: return@mapNotNull null
+            (instruction as TwoRegisterInstruction).registerA - firstParameter to field.name
+        // A parameter's register is reused later in the constructor, so its first store is the one that counts.
+        }.asReversed().toMap()
+        val pageFields = (0..5).joinToString(",") { stored.getValue(it) }
+
+        // The list of emoji behind a page.
+        val source = constructor.types()[0]
+        val sourceMethods = classDefBy(source).methods
+        fun only(returns: String, vararg takes: String) =
+            sourceMethods.single { it.returnType == returns && it.types() == takes.toList() }.name
+        val reloaders = sourceMethods.filter { it.returnType == "V" && it.types().isEmpty() }.map { it.name }
+        check(reloaders.size == 2)
+        // The panel's grid closes the list; the other of the pair loads it.
+        val close = Fingerprint(
+            definingClass = "Lcom/touchtype/keyboard/view/richcontent/emoji/EmojiRecyclerView;",
+            custom = { method, _ ->
+                method.implementation?.instructions?.any {
+                    it.method?.let { call -> call.definingClass == source && call.returnType == "V" &&
+                        call.parameterTypes.isEmpty() } == true
+                } == true
+            },
+        ).method.implementation!!.instructions.mapNotNull { it.method }
+            .single { it.definingClass == source && it.returnType == "V" && it.parameterTypes.isEmpty() }.name
+        val open = reloaders.single { it != close }
+        // The loader reads each emoji with the same method the grid shows; the other text getter is its detail.
+        val item = Fingerprint(
+            filters = listOf(methodCall(definingClass = source, name = open, parameters = listOf(), returnType = "V")),
+        ).method.implementation!!.instructions.mapNotNull { it.method }
+            .filter { it.definingClass == source && it.returnType == "Ljava/lang/String;" }
+            .map { it.name }.distinct().single()
+        val detail = sourceMethods.single {
+            it.returnType == "Ljava/lang/String;" && it.types() == listOf("I") && it.name != item
+        }.name
+
+        val tone = classDefBy(pages.parameterTypes[0].toString()).methods.single {
+            it.returnType == "Ljava/lang/String;" && it.types() == listOf("I", "Ljava/lang/String;")
+        }.name
+
+        val drawn = VariantPopup.method
+        val drawnState = classDefBy(drawn.implementation!!.instructions.first { it.opcode == Opcode.CHECK_CAST }
+            .let { ((it as ReferenceInstruction).reference as TypeReference).type })
+        val stateVariants = drawnState.fields.single { it.type == "Ljava/util/List;" }.name
+        val stateAction = drawnState.fields.single { it.type == "Ljava/lang/Runnable;" }.name
+        val popupAction = classDefBy(drawn.definingClass).fields.single { it.type == "Ljava/lang/Runnable;" }.name
+
+        // The Recent list: the source made just before the page for the tab named RECENTS.
+        val tabs = classDefBy(constructor.types()[4]).methods.single { it.name == "<clinit>" }
+            .implementation!!.instructions.toList()
+        val named = tabs.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "RECENTS"
+        }
+        val recentsTab = tabs.drop(named).first { it.opcode == Opcode.SPUT_OBJECT }.field!!.toString()
+        val asked = creations.indexOfFirst { it.field?.toString() == recentsTab }
+        val make = creations.drop(asked).indexOfFirst { it.method?.toString() == created.toString() } + asked
+        val sourceRegister = (creations[make] as RegisterRangeInstruction).startRegister + 1
+        val made = creations.take(make).last {
+            it.opcode == Opcode.NEW_INSTANCE && (it as OneRegisterInstruction).registerA == sourceRegister
+        }
+        val recents = classDefBy(((made as ReferenceInstruction).reference as TypeReference).type)
+        check(source in recents.interfaces)
+        // It announces changes through a store: an observable that can also hand out its current value.
+        fun ClassDef.announcer() = superclass?.let { classDefByOrNull(it) }?.methods
+            ?.singleOrNull { it.returnType == "V" && it.types() == listOf("I", "Ljava/lang/Object;") }
+        val storeField = recents.fields.single { classDefByOrNull(it.type)?.announcer() != null }
+        val store = classDefBy(storeField.type)
+        val current = store.methods.single { it.returnType == "Ljava/lang/Object;" && it.parameterTypes.isEmpty() }
+            .implementation!!.instructions.firstNotNullOf { it.field }.name
+
+        val names = mapOf(
+            "pageFields" to pageFields, "openName" to open, "closeName" to close, "itemName" to item,
+            "positionName" to only("I", "Ljava/lang/String;"), "detailName" to detail, "toneName" to tone,
+            "stateVariantsName" to stateVariants, "stateActionName" to stateAction,
+            "popupActionName" to popupAction, "recentsStoreName" to storeField.name,
+            "storeChangedName" to store.announcer()!!.name, "storeStateName" to current,
+        )
+        mutableClassDefBy(EMOJI_LOCK).fillNames(names)
 
         val request = PanelRequest.method
         // The third parameter is the tab the request is for.

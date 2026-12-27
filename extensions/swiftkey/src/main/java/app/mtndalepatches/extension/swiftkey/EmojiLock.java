@@ -55,6 +55,22 @@ public final class EmojiLock {
     /** The button being held, so that its mark is redrawn as soon as it is locked or unlocked. */
     private static WeakReference<View> heldView = new WeakReference<>(null);
 
+    // SwiftKey's own names are scrambled and change with every update, so the patch finds each member and fills
+    // its name in here.
+    private static String pageFields() { return ""; }
+    private static String openName() { return ""; }
+    private static String closeName() { return ""; }
+    private static String itemName() { return ""; }
+    private static String positionName() { return ""; }
+    private static String detailName() { return ""; }
+    private static String toneName() { return ""; }
+    private static String stateVariantsName() { return ""; }
+    private static String stateActionName() { return ""; }
+    private static String popupActionName() { return ""; }
+    private static String recentsStoreName() { return ""; }
+    private static String storeChangedName() { return ""; }
+    private static String storeStateName() { return ""; }
+
     private static Context context() {
         try {
             return (Application) Class.forName("android.app.ActivityThread")
@@ -100,28 +116,31 @@ public final class EmojiLock {
         recentsSource = null;
         if (!on()) return;
         try {
+            // The page's fields, in the order its constructor takes them: source, behaviour, two resources,
+            // tab, size.
+            String[] part = pageFields().split(",");
             Object guesses = null;
             Object recents = null;
             for (Object page : pages) {
-                String tab = ((Enum<?>) field(page, "e")).name();
+                String tab = ((Enum<?>) field(page, part[4])).name();
                 if ("PREDICTIONS".equals(tab)) guesses = page;
                 if ("RECENTS".equals(tab)) recents = page;
             }
             if (recents == null) return;
-            Object recent = field(recents, "a");
-            Object guess = guesses == null ? null : field(guesses, "a");
+            Object recent = field(recents, part[0]);
+            Object guess = guesses == null ? null : field(guesses, part[0]);
             Class<?>[] types = recent.getClass().getInterfaces();
             Object combined = Proxy.newProxyInstance(recent.getClass().getClassLoader(), types,
                     new Combined(recent, guess));
-            Object behaviour = field(guesses == null ? recents : guesses, "b");
+            Object behaviour = field(guesses == null ? recents : guesses, part[1]);
             Object page = null;
             for (java.lang.reflect.Constructor<?> constructor : recents.getClass().getConstructors()) {
                 if (constructor.getParameterTypes().length != 6) continue;
-                page = constructor.newInstance(combined, behaviour, field(recents, "c"), field(recents, "d"),
-                        field(recents, "e"), field(recents, "f"));
+                page = constructor.newInstance(combined, behaviour, field(recents, part[2]), field(recents, part[3]),
+                        field(recents, part[4]), field(recents, part[5]));
             }
             if (page == null) return;
-            recentsSource = field(recents, "f");
+            recentsSource = field(recents, part[5]);
             recentsPage = recent;
             pages.set(pages.indexOf(recents), page);
             if (guesses != null) pages.remove(guesses);
@@ -144,29 +163,35 @@ public final class EmojiLock {
 
         @Override
         public synchronized Object invoke(Object proxy, Method method, Object[] arguments) throws Throwable {
-            switch (method.getName()) {
-                case "J":
-                    if (guesses != null) call(guesses, "J");
-                    call(recents, "J");
-                    build();
-                    return null;
-                case "W":
-                    call(recents, "W");
-                    shown = null;
-                    return null;
+            String called = method.getName();
+            if (called.equals(openName())) {
+                if (guesses != null) call(guesses, called);
+                call(recents, called);
+                build();
+                return null;
+            }
+            if (called.equals(closeName())) {
+                call(recents, called);
+                shown = null;
+                return null;
+            }
+            if (called.equals(itemName())) {
+                if (shown == null) build();
+                return shown.get((Integer) arguments[0]);
+            }
+            if (called.equals(positionName())) {
+                if (shown == null) build();
+                return shown.indexOf((String) arguments[0]);
+            }
+            if (called.equals(detailName())) {
+                if (shown == null) build();
+                int place = places.get((Integer) arguments[0]);
+                return place < 0 ? null : call(recents, called, place);
+            }
+            switch (called) {
                 case "getCount":
                     if (shown == null) build();
                     return shown.size();
-                case "K":
-                    if (shown == null) build();
-                    return shown.get((Integer) arguments[0]);
-                case "Q":
-                    if (shown == null) build();
-                    return shown.indexOf((String) arguments[0]);
-                case "p":
-                    if (shown == null) build();
-                    int place = places.get((Integer) arguments[0]);
-                    return place < 0 ? null : call(recents, "p", place);
                 case "equals":
                     return proxy == arguments[0];
                 case "hashCode":
@@ -190,8 +215,8 @@ public final class EmojiLock {
             if (guesses != null) {
                 int count = (Integer) call(guesses, "getCount");
                 for (int i = 0; i < count && result.size() < SUGGESTIONS; i++) {
-                    String emoji = (String) call(guesses, "K", i);
-                    if (toneModel != null) emoji = (String) call(toneModel, "b", 1, emoji);
+                    String emoji = (String) call(guesses, itemName(), i);
+                    if (toneModel != null) emoji = (String) call(toneModel, toneName(), 1, emoji);
                     if (!seen.add(plain(emoji))) continue;
                     exact.add(toned(emoji));
                     result.add(emoji);
@@ -206,7 +231,7 @@ public final class EmojiLock {
             }
             int count = (Integer) call(recents, "getCount");
             for (int i = 0; i < count; i++) {
-                String emoji = (String) call(recents, "K", i);
+                String emoji = (String) call(recents, itemName(), i);
                 if (!seen.add(plain(emoji))) continue;
                 result.add(emoji);
                 from.add(i);
@@ -292,8 +317,8 @@ public final class EmojiLock {
     public static void popupState(Object state) {
         popupEmoji = null;
         try {
-            if (heldVariants != null && field(state, "k") == heldVariants) popupEmoji = held;
-            ownAction = field(state, "n") != null;
+            if (heldVariants != null && field(state, stateVariantsName()) == heldVariants) popupEmoji = held;
+            ownAction = field(state, stateActionName()) != null;
         } catch (ReflectiveOperationException | RuntimeException failure) {
             ownAction = true;
         }
@@ -338,7 +363,7 @@ public final class EmojiLock {
             action.setContentDescription(isLocked ? "Unlock emoji" : "Lock emoji");
             action.setVisibility(View.VISIBLE);
             popup.findViewById(DIVIDER).setVisibility(View.INVISIBLE);
-            popup.getClass().getField("m").set(popup, (Runnable) () -> toggle(emoji));
+            popup.getClass().getField(popupActionName()).set(popup, (Runnable) () -> toggle(emoji));
         } catch (ReflectiveOperationException | RuntimeException failure) {
             Log.w("Mtndale", "Emoji lock button failed", failure);
         }
@@ -412,8 +437,8 @@ public final class EmojiLock {
         }
         try {
             // Tell the open Recent page its list changed, the way a newly used emoji does.
-            Object store = field(recentsPage, "a");
-            call(store, "f", 1, field(store, "f"));
+            Object store = field(recentsPage, recentsStoreName());
+            call(store, storeChangedName(), 1, field(store, storeStateName()));
         } catch (ReflectiveOperationException | RuntimeException failure) {
             Log.w("Mtndale", "Emoji tab not refreshed", failure);
         }
