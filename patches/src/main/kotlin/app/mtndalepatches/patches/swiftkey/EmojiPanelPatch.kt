@@ -5,47 +5,84 @@ import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SWITCHES = "$SWIFTKEY_RUNTIME/Switches;"
 
+// Nothing here names a scrambled class or member: each target is found by text, framework calls and shapes that
+// survive an app update, and the names the patched code needs are read from the method that was found.
+
+private const val EMOJI_LOCK = "$SWIFTKEY_RUNTIME/EmojiLock;"
+
 /** The row of tabs above the panel (SwiftKey calls it the Hub): emoji, GIF, stickers, camera. */
-private object HubRow : Fingerprint(definingClass = "Lvd0/g;", name = "<init>")
+private object HubRow : Fingerprint(name = "<init>", strings = listOf("hubViewModel", "searchFieldViewModel"))
 
 /**
  * The tab a request asks for, by its toolbar item id. The toolbar's Rich media button asks for the last tab used,
  * or stickers, and the row above the panel highlights whatever id is asked for here.
  */
 private object AskedTab : Fingerprint(
-    definingClass = "Lbb0/p0;",
     name = "<init>",
     parameters = listOf("I", "I", "Ljava/lang/String;", "Ljava/lang/String;"),
+    strings = listOf("initialQuery"),
 )
 
 /** Picks the buttons the toolbar and its menu show. */
-private object ToolbarItems : Fingerprint(definingClass = "Lzd0/d1;", name = "o", parameters = listOf("Z"))
+private object ToolbarItems : Fingerprint(
+    parameters = listOf("Z"),
+    strings = listOf("toolbar_default_order_override", "seen_ordering"),
+)
 
 /** Every request to open the panel on a tab, from the toolbar, a key or a link, makes one of these. */
-private object PanelRequest : Fingerprint(definingClass = "Lob0/o3;", name = "<init>", returnType = "V")
-
-private const val EMOJI_LOCK = "$SWIFTKEY_RUNTIME/EmojiLock;"
+private object PanelRequest : Fingerprint(name = "<init>", returnType = "V", strings = listOf("initialFeature"))
 
 /** Builds the emoji panel's pages: guesses, Recent, then the categories. */
-private object EmojiPages : Fingerprint(definingClass = "Lwe0/t;", name = "a", returnType = "Ljava/util/ArrayList;")
+private object EmojiPages : Fingerprint(
+    returnType = "Ljava/util/ArrayList;",
+    filters = listOf(methodCall(definingClass = "Ljava/util/concurrent/Executors;", name = "newSingleThreadExecutor")),
+    custom = { method, _ -> method.parameterTypes.size == 5 },
+)
 
 /** Sets up the touch handling of one emoji button. */
-private object EmojiButtonSetup : Fingerprint(definingClass = "Lqp0/i;", name = "l", returnType = "Lze0/d;")
+private object EmojiButtonSetup : Fingerprint(strings = listOf("buttonView", "emojiVariantSelectorController"))
 
-/** Holding an emoji opens the skin tone popup. */
-private object EmojiHeld : Fingerprint(definingClass = "Lze0/h;", name = "a", returnType = "V")
+/** Holding an emoji opens the skin tone popup, placed from the button's centre. */
+private object EmojiHeld : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L"),
+    custom = { method, _ ->
+        val calls = method.implementation?.instructions?.mapNotNull {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { call -> call.definingClass to call.name }
+        }.orEmpty().toSet()
+        calls.containsAll(
+            listOf(
+                "Landroid/graphics/Rect;" to "centerX",
+                "Landroid/graphics/Rect;" to "centerY",
+                "Ljava/lang/Math;" to "ceil",
+                "Landroid/content/res/Resources;" to "getDimensionPixelOffset",
+            ),
+        )
+    },
+)
 
 /** Draws the skin tone popup. */
-private object VariantPopup : Fingerprint(definingClass = "Lwe0/k0;", name = "e", returnType = "V")
+private object VariantPopup : Fingerprint(
+    returnType = "V",
+    parameters = listOf("I", "Ljava/lang/Object;"),
+    filters = listOf(methodCall(definingClass = "Landroid/widget/GridView;", name = "setAdapter")),
+)
+
+private val Instruction.method get() = (this as? ReferenceInstruction)?.reference as? MethodReference
+private val Instruction.field get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 
 private val panelMarker = featureMarker(SWIFTKEY_PANEL_CONFIG)
 
@@ -61,8 +98,18 @@ val swiftKeyEmojiPanel = patch(
     execute {
         val row = HubRow.method
         val rowCode = row.implementation!!.instructions
+        // The second parameter is the panel's state: its list of tabs, and the tab that is selected.
+        val state = row.parameterTypes[1].toString()
         val (read, list) = rowCode.withIndex().single { (_, instruction) ->
-            (instruction as? ReferenceInstruction)?.reference.toString() == "Lbb0/j0;->a:Ljava/util/List;"
+            instruction.field?.let { it.definingClass == state && it.type == "Ljava/util/List;" } == true
+        }
+        val selected = rowCode.firstNotNullOf { instruction ->
+            instruction.method?.takeIf {
+                it.definingClass == state && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
+            }
+        }
+        val tabId = rowCode.mapNotNull { it.method }.first {
+            it.definingClass == selected.returnType && it.parameterTypes.isEmpty() && it.returnType == "I"
         }
         val items = (list as TwoRegisterInstruction).registerA
         val header = list.registerB
@@ -82,9 +129,9 @@ val swiftKeyEmojiPanel = patch(
         row.addInstructions(
             read,
             """
-                invoke-virtual {v$header}, Lbb0/j0;->a()Lbb0/i0;
+                invoke-virtual {v$header}, $selected
                 move-result-object v$spare
-                invoke-virtual {v$spare}, Lbb0/i0;->W()I
+                invoke-virtual {v$spare}, $tabId
                 move-result v$spare
             """.trimIndent(),
         )
@@ -92,7 +139,7 @@ val swiftKeyEmojiPanel = patch(
         val toolbar = ToolbarItems.method
         val toolbarCode = toolbar.implementation!!.instructions
         val stock = toolbarCode.withIndex().single { (_, instruction) ->
-            (instruction as? ReferenceInstruction)?.reference.toString() == "Lzd0/e;->b:Ljava/util/List;"
+            instruction.opcode == Opcode.SGET_OBJECT && instruction.field?.type == "Ljava/util/List;"
         }.index
         // new ArrayList(stock ids), add one more, then keep a button only when the list holds it.
         // The copy is cast and built first, so the add is the third instruction after the read.
@@ -119,17 +166,37 @@ val swiftKeyEmojiPanel = patch(
 
         val setup = EmojiButtonSetup.method
         val setupCode = setup.implementation!!.instructions
-        val predicate = setupCode.withIndex().single { (_, instruction) ->
-            (instruction as? ReferenceInstruction)?.reference.toString() ==
-                "Li2/m;-><init>(ILjava/lang/Object;Ljava/lang/Object;)V"
+        // The first parameter is SwiftKey's interface for an emoji button.
+        val emojiButton = setup.parameterTypes[0].toString()
+        // The "may this button be held" check is built right after the button's holder.
+        val holder = setupCode.indexOfFirst { instruction ->
+            instruction.method?.let {
+                it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == emojiButton
+            } == true
         }
-        val wrapped = predicate.value as Instruction35c
+        check(holder >= 0)
+        val (predicate, wrapped) = setupCode.withIndex().first { (index, instruction) ->
+            index > holder && instruction.method?.let {
+                it.name == "<init>" &&
+                    it.parameterTypes.map(CharSequence::toString) ==
+                    listOf("I", "Ljava/lang/Object;", "Ljava/lang/Object;")
+            } == true
+        }.let { it.index to it.value as Instruction35c }
+        // The type it is used as: that of the parameter it is passed to.
+        val predicateType = setupCode.drop(predicate + 1).firstNotNullOf { instruction ->
+            val call = instruction.method ?: return@firstNotNullOf null
+            val used = instruction as? Instruction35c ?: return@firstNotNullOf null
+            val registers = listOf(used.registerC, used.registerD, used.registerE, used.registerF, used.registerG)
+                .take(used.registerCount)
+            val at = registers.indexOf(wrapped.registerC) - if (instruction.opcode == Opcode.INVOKE_STATIC) 0 else 1
+            if (at < 0) null else call.parameterTypes.getOrNull(at)?.toString()
+        }
         setup.addInstructions(
-            predicate.index + 1,
+            predicate + 1,
             """
                 invoke-static {v${wrapped.registerC}, v${wrapped.registerF}}, $EMOJI_LOCK->hold(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v${wrapped.registerC}
-                check-cast v${wrapped.registerC}, Lnm0/d;
+                check-cast v${wrapped.registerC}, $predicateType
             """.trimIndent(),
         )
         // The first instructions of a method this large still have every local register free.
@@ -145,8 +212,10 @@ val swiftKeyEmojiPanel = patch(
         val hold = EmojiHeld.method
         val holdCode = hold.implementation!!.instructions
         val variants = holdCode.withIndex().single { (_, instruction) ->
-            (instruction as? ReferenceInstruction)?.reference.toString() ==
-                "Li2/o;->r(ILjava/lang/String;)Ljava/util/List;"
+            instruction.method?.let {
+                it.returnType == "Ljava/util/List;" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/String;")
+            } == true
         }.index + 1
         val found = (holdCode[variants] as OneRegisterInstruction).registerA
         hold.addInstructions(
@@ -157,7 +226,7 @@ val swiftKeyEmojiPanel = patch(
             """.trimIndent(),
         )
         val button = holdCode.withIndex().first { (_, instruction) ->
-            (instruction as? ReferenceInstruction)?.reference.toString() == "Lze0/j;->a:Lwe0/d0;"
+            instruction.field?.type == emojiButton
         }
         val held = (button.value as TwoRegisterInstruction).registerA
         hold.addInstructions(button.index + 1, "invoke-static/range {v$held .. v$held}, $EMOJI_LOCK->held(Ljava/lang/Object;)V")
@@ -172,12 +241,15 @@ val swiftKeyEmojiPanel = patch(
 
         popup.addInstructions(0, "invoke-static {p2}, $EMOJI_LOCK->popupState(Ljava/lang/Object;)V")
 
-        PanelRequest.method.addInstructions(
+        val request = PanelRequest.method
+        // The third parameter is the tab the request is for.
+        val tab = request.parameterTypes[2].toString()
+        request.addInstructions(
             0,
             """
                 invoke-static/range {p3 .. p3}, $SWITCHES->visibleTab(Ljava/lang/Enum;)Ljava/lang/Enum;
                 move-result-object p3
-                check-cast p3, Lob0/p4;
+                check-cast p3, $tab
             """.trimIndent(),
         )
     }
