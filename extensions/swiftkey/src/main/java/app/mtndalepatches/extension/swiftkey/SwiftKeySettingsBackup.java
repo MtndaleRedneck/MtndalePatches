@@ -8,8 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
-    @Override protected Integer themeColor() { return ClipboardShortcuts.savedThemeColor(this); }
-
     @Override protected String targetApp() { return "SwiftKey"; }
     @Override protected boolean darkMode() {
         return PatchPreferences.get(this).getBoolean(PatchPreferences.SETTINGS_DARK, super.darkMode());

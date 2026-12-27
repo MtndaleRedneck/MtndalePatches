@@ -59,9 +59,6 @@ public abstract class PatchSettingsBase extends Activity {
     protected String[] newSettings() { return new String[0]; }
     /** Null when the import and export patch is not installed. */
     protected abstract Intent backupIntent();
-    /** The app theme's own color, or null to keep the standard blue. */
-    protected Integer themeColor() { return null; }
-    private Integer themed;
     /** Null when the screen has no light and dark button. */
     protected Runnable appearanceToggle() { return null; }
 
@@ -121,8 +118,6 @@ public abstract class PatchSettingsBase extends Activity {
         secondary = Color.parseColor(dark ? "#B9B9B9" : "#5B5B5B");
         accent = Color.parseColor(dark ? "#9CC9FF" : "#1265AA");
         line = Color.parseColor(dark ? "#303030" : "#E6E6E6");
-        themed = themeColor();
-        if (themed != null) accent = ThemeColors.readable(themed, surface);
         getWindow().setStatusBarColor(surface);
         getWindow().setNavigationBarColor(surface);
         getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -182,18 +177,17 @@ public abstract class PatchSettingsBase extends Activity {
         updateStatus = label("Patch update available", 14, ink, true);
         updateStatus.setPadding(0, dp(5), 0, 0);
         updates.addView(updateStatus);
-        TextView manager = label("Open Morphe Manager", 14, themed != null ? accent : dark ? 0xFFDAEDFF : 0xFF123E62, true);
+        TextView manager = label("Open Morphe Manager", 14, dark ? 0xFFDAEDFF : 0xFF123E62, true);
         manager.setMinHeight(dp(48));
         manager.setPadding(dp(12), dp(6), dp(12), dp(6));
-        action(manager, v -> openManager(), solid(themed != null ? ThemeColors.mix(surface, accent, 0.18f)
-                : dark ? 0xFF204B73 : 0xFFD9EBFC, 12));
+        action(manager, v -> openManager(), solid(dark ? 0xFF204B73 : 0xFFD9EBFC, 12));
         LinearLayout.LayoutParams managerLayout = new LinearLayout.LayoutParams(-2, -2);
         managerLayout.setMargins(0, dp(8), 0, dp(6));
         updates.addView(manager, managerLayout);
         View hairline = new View(this);
         hairline.setBackgroundColor(line);
         updates.addView(hairline, new LinearLayout.LayoutParams(-1, dp(1)));
-        LinearLayout repo = externalRow("GitHub repository", null, dark || themed != null ? accent : 0xFF2F506E);
+        LinearLayout repo = externalRow("GitHub repository", null, dark ? accent : 0xFF2F506E);
         action(repo, v -> openLink(ReleaseCheck.REPOSITORY_URL, "GitHub"), null);
         updates.addView(repo);
         LinearLayout feedback = externalRow("Feature requests & bugs", "", ink);
@@ -312,19 +306,10 @@ public abstract class PatchSettingsBase extends Activity {
     private void action(View view, View.OnClickListener listener, GradientDrawable fill) {
         if (fill == null) fill = solid(Color.TRANSPARENT, 8);
         int[][] states = {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}};
-        ColorStateList highlight = new ColorStateList(states, new int[]{press(0x40), press(0x30), press(0x20)});
+        ColorStateList highlight = new ColorStateList(states, new int[]{0x402B83D2, 0x302B83D2, 0x202B83D2});
         view.setBackground(new RippleDrawable(highlight, fill, solid(Color.WHITE, 8)));
         view.setOnClickListener(listener);
         view.setFocusable(true);
-    }
-
-    private int press(int alpha) {
-        return (themed != null ? accent & 0x00FFFFFF : 0x2B83D2) | alpha << 24;
-    }
-
-    private void switchColors(Switch toggle) {
-        if (themed != null) ThemeColors.tint(toggle, accent, dark);
-        else blue(toggle, dark);
     }
 
     private LinearLayout externalRow(String title, String subtitle, int color) {
@@ -383,7 +368,7 @@ public abstract class PatchSettingsBase extends Activity {
         LinearLayout text = column(); text.addView(settingLabel(title)); text.addView(label(subtitle, 12, secondary, false));
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setContentDescription(title); toggle.setChecked(preferences().getBoolean(key, fallback));
-        switchColors(toggle);
+        blue(toggle, dark);
         toggle.setOnCheckedChangeListener((view, on) -> preferences().edit().putBoolean(key, on).apply());
         row.addView(toggle, lp(52, 48)); row.setOnClickListener(v -> toggle.toggle()); content.addView(row);
     }
@@ -401,7 +386,7 @@ public abstract class PatchSettingsBase extends Activity {
         if (!subtitle.isEmpty()) text.addView(label(subtitle, 12, secondary, false));
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setContentDescription(title); toggle.setChecked(checked);
-        switchColors(toggle);
+        blue(toggle, dark);
         toggle.setOnCheckedChangeListener((view, on) -> change.set(on));
         row.addView(toggle, lp(52, 48)); row.setOnClickListener(v -> toggle.toggle()); content.addView(row);
     }
@@ -452,7 +437,7 @@ public abstract class PatchSettingsBase extends Activity {
         button.setChecked(checked);
         button.setClickable(false);
         button.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{themed != null ? accent : 0xFF1F6FEB, 0xFF8B8F98}));
+                new int[]{0xFF1F6FEB, 0xFF8B8F98}));
         row.addView(button);
         row.setContentDescription(title + (checked ? ", selected" : ""));
         action(row, v -> pick.run(), null);

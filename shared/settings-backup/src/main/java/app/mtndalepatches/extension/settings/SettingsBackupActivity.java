@@ -94,9 +94,6 @@ public abstract class SettingsBackupActivity extends Activity {
         return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /** The app theme's own color, or null to keep the system's. */
-    protected Integer themeColor() { return null; }
-
     @Override protected void onCreate(Bundle saved) {
         boolean dark = darkMode();
         setTheme(dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
@@ -249,8 +246,6 @@ public abstract class SettingsBackupActivity extends Activity {
         scroll.addView(body);
         full.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(full);
-        Integer themed = themeColor();
-        if (themed != null) ThemeColors.tint(full, ThemeColors.readable(themed, surface), darkMode());
         SystemBarInsets.apply(full);
         exportRow = row(body, "Export settings", v -> picker(EXPORT));
         importRow = row(body, "Import settings", v -> picker(IMPORT));

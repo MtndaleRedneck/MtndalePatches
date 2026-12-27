@@ -7,8 +7,6 @@ import app.mtndalepatches.extension.settings.PatchFeatures;
 import app.mtndalepatches.extension.settings.PatchSettingsBase;
 
 public final class PatchSettingsActivity extends PatchSettingsBase {
-    @Override protected Integer themeColor() { return ClipboardShortcuts.savedThemeColor(this); }
-
     @Override protected String appName() { return "SwiftKey"; }
     @Override protected SharedPreferences preferences() { return PatchPreferences.get(this); }
     @Override protected boolean darkMode() {

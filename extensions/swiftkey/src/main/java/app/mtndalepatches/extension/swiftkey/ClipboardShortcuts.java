@@ -388,7 +388,7 @@ public final class ClipboardShortcuts {
         activeInput = new WeakReference<>(keyboard);
         refreshCandidateContainers();
         watchEmojiPanel(keyboard);
-        // Keeps the color current for the settings screens, after the bar has taken the theme.
+        // Keeps the last theme color saved, after the bar has taken the theme.
         View window = keyboard.getWindow().getWindow().getDecorView();
         window.postDelayed(ClipboardShortcuts::themeColor, 500);
     }
@@ -505,7 +505,7 @@ public final class ClipboardShortcuts {
         return null;
     }
 
-    /** The keyboard theme's color for the settings screens: from a live bar, or the last one seen. */
+    /** The keyboard theme's color: from a live bar, or the last one seen. */
     static Integer savedThemeColor(Context context) {
         Integer live = themeColor();
         if (live != null) return live;
