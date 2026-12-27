@@ -88,6 +88,12 @@ public final class ClipboardShortcuts {
     private static String rowStateFieldName() { return ""; }
     private static String dismissName() { return ""; }
     private static String buzzName() { return ""; }
+    private static String themeSourceFieldName() { return ""; }
+    private static String currentThemeName() { return ""; }
+    private static String themeStylesFieldName() { return ""; }
+    private static String barStyleFieldName() { return ""; }
+    private static String iconColorFieldName() { return ""; }
+    private static String colorValueName() { return ""; }
 
     static boolean open(String key) {
         InputMethodService keyboard = service.get();
@@ -468,10 +474,10 @@ public final class ClipboardShortcuts {
     private static final String THEME_COLOR = "theme_color";
 
     private static int themeColor(View root) throws ReflectiveOperationException {
-        Object provider = field(root, "e");
-        Object theme = provider.getClass().getMethod("b").invoke(provider);
-        Object selector = field(field(field(theme, "a"), "k"), "f");
-        int color = ((Number) selector.getClass().getMethod("a").invoke(selector)).intValue();
+        Object provider = field(root, themeSourceFieldName());
+        Object theme = provider.getClass().getMethod(currentThemeName()).invoke(provider);
+        Object selector = field(field(field(theme, themeStylesFieldName()), barStyleFieldName()), iconColorFieldName());
+        int color = ((Number) selector.getClass().getMethod(colorValueName()).invoke(selector)).intValue();
         SharedPreferences saved = PatchPreferences.get(root.getContext());
         if (saved.getInt(THEME_COLOR, 0) != color) saved.edit().putInt(THEME_COLOR, color).apply();
         return color;

@@ -202,6 +202,12 @@ private object StockClipboardPrompt : Fingerprint(
 /** A rich content panel (emoji, GIFs, stickers) as the panel on screen. */
 private object RichPanelState : Fingerprint(name = "toString", strings = listOf("RichContentPanelState(initialFeature="))
 
+/** The suggestion bar's button for more results, which colours its icon from the theme. */
+private object ExpandButtonTheme : Fingerprint(
+    definingClass = "Lcom/touchtype/keyboard/expandedcandidate/ExpandedResultsOverlayOpenButton;",
+    name = "onThemeChanged",
+)
+
 private val Instruction.field get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private val Instruction.method get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun String.dotted() = removePrefix("L").removeSuffix(";").replace('/', '.')
@@ -357,6 +363,18 @@ val swiftKeyClipboardShortcuts = patch(
                 it.name == "<init>" && it.types() == listOf(overlayType)
             } == true
         }
+        // The bar's icon colour: theme source, current theme, then three steps down to the colour itself.
+        val themed = ExpandButtonTheme.method.implementation!!.instructions.toList()
+        val value = themed.indexOfFirst { it.method?.returnType == "Ljava/lang/Integer;" }
+        val (styles, barStyle, iconColor) = themed.take(value).mapNotNull { it.field }.takeLast(3)
+        check(barStyle.definingClass == styles.type && iconColor.definingClass == barStyle.type &&
+            themed[value].method!!.definingClass == iconColor.type)
+        val themeSource = themed.first { it.field != null }.field!!.type
+        val currentTheme = classDefBy(themeSource).methods.single {
+            it.returnType == styles.definingClass && it.types().isEmpty()
+        }.name
+        val bar = classDefBy(StockCandidateContainer.method.definingClass)
+
         mutableClassDefBy("$SWIFTKEY_RUNTIME/ClipboardShortcuts;").fillNames(
             mapOf(
                 "openName" to open,
@@ -373,6 +391,12 @@ val swiftKeyClipboardShortcuts = patch(
                 "rowStateFieldName" to rowState,
                 "dismissName" to dismiss,
                 "buzzName" to buzz,
+                "themeSourceFieldName" to bar.fields.single { it.type == themeSource }.name,
+                "currentThemeName" to currentTheme,
+                "themeStylesFieldName" to styles.name,
+                "barStyleFieldName" to barStyle.name,
+                "iconColorFieldName" to iconColor.name,
+                "colorValueName" to themed[value].method!!.name,
             ),
         )
         val built = feedback.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
