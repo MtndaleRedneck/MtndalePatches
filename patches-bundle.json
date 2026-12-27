@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-25T23:05:36",
-  "description": "MtndalePatches 1.0-dev.11\nDecember 25, 2026\n\nFixed:\n- GitHub: HTML preview only loads files inside the repository you are previewing.\n- GitHub: a settings backup holding the wrong kind of value no longer crashes the app.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.11/patches-1.0.0-dev.11.mpp",
+  "created_at": "2026-12-27T00:14:32",
+  "description": "MtndalePatches 1.0-dev.12\nDecember 26, 2026\n\nFixed:\n- SwiftKey: on Android 16, the Back arrow now returns to the main keyboard from emoji, GIF, clipboard, the 123 pages, and other panels, instead of closing the keyboard. On the main keyboard it closes it as usual.\n- SwiftKey: the emoji key now shows a small clipboard above the face while holding it opens the clipboard.\n- SwiftKey: in right-to-left layouts, such as Hebrew, the suggestion bar clipboard icon now checks the end it sits on, so it stays off SwiftKey's own buttons.\n- GitHub: adding a second finger during a tab swipe no longer switches tabs.\n\nChanged:\n- SwiftKey: the clipboard icon no longer shows on the Emoji screen. It stays on the GIF tab.\n- Removed unused old settings backup code.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.12/patches-1.0.0-dev.12.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.11"
+  "version": "1.0.0-dev.12"
 }

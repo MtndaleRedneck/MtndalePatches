@@ -1,7 +1,7 @@
 ## 1.0.0-dev.12 (2026-12-26)
 
 Fixed:
-- SwiftKey: on Android 16, the Back arrow now returns to the main keyboard from emoji, GIF, clipboard, and other panels, instead of closing the keyboard. On the main keyboard it closes it as usual.
+- SwiftKey: on Android 16, the Back arrow now returns to the main keyboard from emoji, GIF, clipboard, the 123 pages, and other panels, instead of closing the keyboard. On the main keyboard it closes it as usual.
 - SwiftKey: the emoji key now shows a small clipboard above the face while holding it opens the clipboard.
 - SwiftKey: in right-to-left layouts, such as Hebrew, the suggestion bar clipboard icon now checks the end it sits on, so it stays off SwiftKey's own buttons.
 - GitHub: adding a second finger during a tab swipe no longer switches tabs.
