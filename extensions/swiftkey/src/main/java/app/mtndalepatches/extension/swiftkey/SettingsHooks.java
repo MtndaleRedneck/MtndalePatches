@@ -42,25 +42,38 @@ public final class SettingsHooks {
         return base.createConfigurationContext(override);
     }
 
+    // The preference library inside SwiftKey is renamed, so the patch finds each member and fills its name in here.
+    private static String listenerClassName() { return ""; }
+    private static String hostClassName() { return ""; }
+    private static String managerFieldName() { return ""; }
+    private static String screenFieldName() { return ""; }
+    private static String findName() { return ""; }
+    private static String addName() { return ""; }
+    private static String keyFieldName() { return ""; }
+    private static String orderFieldName() { return ""; }
+    private static String titleName() { return ""; }
+    private static String iconFieldName() { return ""; }
+    private static String listenerFieldName() { return ""; }
+
     public static void installSettingsEntry(Object fragment) {
         try {
             ClassLoader loader = fragment.getClass().getClassLoader();
             Class<?> pref = Class.forName("androidx.preference.Preference", false, loader);
-            Class<?> listener = Class.forName("oa.k", false, loader);
-            Class<?> preferenceHost = Class.forName("oa.r", false, loader);
+            Class<?> listener = Class.forName(listenerClassName(), false, loader);
+            Class<?> preferenceHost = Class.forName(hostClassName(), false, loader);
             Activity activity = (Activity) fragment.getClass().getMethod("getActivity").invoke(fragment);
             if (activity == null) return;
-            Object manager = preferenceHost.getField("b").get(fragment);
-            Object screen = manager.getClass().getField("g").get(manager);
-            if (screen == null || screen.getClass().getMethod("H", CharSequence.class).invoke(screen, ENTRY_KEY) != null) return;
+            Object manager = preferenceHost.getField(managerFieldName()).get(fragment);
+            Object screen = manager.getClass().getField(screenFieldName()).get(manager);
+            if (screen == null || screen.getClass().getMethod(findName(), CharSequence.class).invoke(screen, ENTRY_KEY) != null) return;
             Object row = pref.getConstructor(Context.class, AttributeSet.class).newInstance(activity, null);
-            pref.getField("l").set(row, ENTRY_KEY);
-            pref.getField("g").setInt(row, -100);
-            pref.getMethod("B", CharSequence.class).invoke(row, "Mtndale Patches");
-            Field icon = pref.getDeclaredField("k");
+            pref.getField(keyFieldName()).set(row, ENTRY_KEY);
+            pref.getField(orderFieldName()).setInt(row, -100);
+            pref.getMethod(titleName(), CharSequence.class).invoke(row, "Mtndale Patches");
+            Field icon = pref.getDeclaredField(iconFieldName());
             icon.setAccessible(true);
             icon.set(row, new PatchIcon(activity.getResources().getDisplayMetrics().density));
-            pref.getField("f").set(row, Proxy.newProxyInstance(loader, new Class<?>[] {listener}, (proxy, method, args) -> {
+            pref.getField(listenerFieldName()).set(row, Proxy.newProxyInstance(loader, new Class<?>[] {listener}, (proxy, method, args) -> {
                 switch (method.getName()) {
                     case "equals": return args != null && proxy == args[0];
                     case "hashCode": return System.identityHashCode(proxy);
@@ -68,7 +81,7 @@ public final class SettingsHooks {
                     default: activity.startActivity(new Intent(activity, PatchSettingsActivity.class)); return null;
                 }
             }));
-            screen.getClass().getMethod("G", pref).invoke(screen, row);
+            screen.getClass().getMethod(addName(), pref).invoke(screen, row);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             // Do not add a broken row on an unexpected settings screen.
         }
