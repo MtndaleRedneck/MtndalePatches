@@ -4,15 +4,20 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.GridView;
 import android.widget.ImageView;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -24,8 +29,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * One tab for guesses, locked emoji and recent emoji, in that order. Holding an emoji there offers to lock it,
- * using the action button SwiftKey's own skin tone popup already has.
+ * One tab for guesses, locked emoji and recent emoji, in that order. Holding any emoji of the panel offers to lock it
+ * to that tab, using the action button SwiftKey's own skin tone popup already has.
  */
 public final class EmojiLock {
     private EmojiLock() {}
@@ -34,6 +39,8 @@ public final class EmojiLock {
     /** SwiftKey's ids for the popup's action button and its divider. */
     private static final int ACTION = 0x7f0a0196;
     private static final int DIVIDER = 0x7f0a0197;
+    /** The popup's grid of the emoji and its skin tones. */
+    private static final int GRID = 0x7f0a0195;
     private static final int SUGGESTIONS = 4;
 
     private static Object recentsSource;
@@ -45,6 +52,8 @@ public final class EmojiLock {
     /** The emoji the popup being drawn may lock, or null when it belongs to something else. */
     private static String popupEmoji;
     private static boolean ownAction;
+    /** The button being held, so that its mark is redrawn as soon as it is locked or unlocked. */
+    private static WeakReference<View> heldView = new WeakReference<>(null);
 
     private static Context context() {
         try {
@@ -169,23 +178,29 @@ public final class EmojiLock {
             }
         }
 
-        /** One flowing list: a few suggestions, then locked, then recent. No emoji appears twice. */
+        /**
+         * One flowing list: a few suggestions, then locked, then recent. Suggested and recent emoji show once
+         * whatever their skin tone, while every locked tone keeps its own place.
+         */
         private void build() throws ReflectiveOperationException {
             List<String> result = new ArrayList<>();
             List<Integer> from = new ArrayList<>();
             Set<String> seen = new HashSet<>();
+            Set<String> exact = new HashSet<>();
             if (guesses != null) {
                 int count = (Integer) call(guesses, "getCount");
                 for (int i = 0; i < count && result.size() < SUGGESTIONS; i++) {
                     String emoji = (String) call(guesses, "K", i);
                     if (toneModel != null) emoji = (String) call(toneModel, "b", 1, emoji);
                     if (!seen.add(plain(emoji))) continue;
+                    exact.add(toned(emoji));
                     result.add(emoji);
                     from.add(-1);
                 }
             }
             for (String emoji : locked()) {
-                if (!seen.add(plain(emoji))) continue;
+                seen.add(plain(emoji));
+                if (!exact.add(toned(emoji))) continue;
                 result.add(emoji);
                 from.add(-1);
             }
@@ -201,15 +216,23 @@ public final class EmojiLock {
         }
     }
 
+    /** The emoji with its skin tone but without presentation marks, so two tones of one emoji stay apart. */
+    private static String toned(String emoji) {
+        return emoji.replace("\uFE0F", "");
+    }
+
     /** The emoji without its skin tone and presentation marks, so one emoji is known in any of its forms. */
     private static String plain(String emoji) {
         return emoji.replaceAll("[\\x{1F3FB}-\\x{1F3FF}\\x{FE0F}]", "");
     }
 
-    /** Runs each time SwiftKey sets up an emoji button: marks locked emoji on the combined tab. */
-    public static void bind(View view, Object button, Object source) {
+    /**
+     * Runs each time SwiftKey sets up an emoji button: marks locked emoji while the combined tab is on.
+     * Only emoji can be locked: SwiftKey's text faces are buttons of another kind and keep their stock behaviour.
+     */
+    public static void bind(View view, Object button) {
         try {
-            boolean lockable = recentsSource != null && source == recentsSource;
+            boolean lockable = recentsSource != null && button instanceof ImageView;
             view.setTag(ACTION, lockable);
             // Whether it is locked is read when drawn: the button's emoji can still change after this.
             // The background, because SwiftKey uses the foreground for its skin tone mark.
@@ -228,7 +251,7 @@ public final class EmojiLock {
         }
     }
 
-    /** SwiftKey only opens the popup for emoji with skin tones. On the combined tab every emoji opens it. */
+    /** SwiftKey only opens the popup for emoji with skin tones. While emoji can be locked, every emoji opens it. */
     public static Object hold(Object predicate, Object button) {
         Class<?>[] types = predicate.getClass().getInterfaces();
         return Proxy.newProxyInstance(predicate.getClass().getClassLoader(), types, (proxy, method, arguments) -> {
@@ -246,6 +269,7 @@ public final class EmojiLock {
         heldVariants = null;
         try {
             held = lockable(button) ? (String) call(button, "getContent") : null;
+            heldView = new WeakReference<>(held == null ? null : (View) call(button, "getView"));
         } catch (ReflectiveOperationException | RuntimeException failure) {
             held = null;
         }
@@ -262,7 +286,7 @@ public final class EmojiLock {
     }
 
     /**
-     * Runs before the popup draws a state. Notes whether it is the popup of the emoji held on the combined tab, and
+     * Runs before the popup draws a state. Notes whether it is the popup of the emoji held on the panel, and
      * whether it has its own action (removing a suggested emoji), which is left alone.
      */
     public static void popupState(Object state) {
@@ -275,26 +299,101 @@ public final class EmojiLock {
         }
     }
 
-    /** Runs after the popup draws its state: shows the lock button for an emoji held on the combined tab. */
+    /** Runs after the popup draws its state: shows the Lock or Unlock button for a held emoji. */
     public static void popup(View popup) {
         try {
             String emoji = popupEmoji;
             ImageView action = popup.findViewById(ACTION);
+            GridView grid = popup.findViewById(GRID);
             if (emoji == null || ownAction) {
-                // The popup view can be used again, and SwiftKey never sets its own button icon again.
-                if (action.getDrawable() instanceof Padlock) action.setImageDrawable((Drawable) action.getTag());
+                restore(popup, action, grid);
                 return;
             }
-            if (!(action.getDrawable() instanceof Padlock)) action.setTag(action.getDrawable());
+            if (!(action.getDrawable() instanceof Pill)) action.setTag(new Stock(popup, action, grid));
             boolean isLocked = locked().contains(emoji);
-            action.setImageDrawable(new Padlock(popup, isLocked));
+            Pill pill = new Pill(popup, isLocked);
+            action.setImageDrawable(pill);
+            action.setBackground(null);
+            ViewGroup.LayoutParams size = action.getLayoutParams();
+            size.width = pill.getIntrinsicWidth();
+            action.setLayoutParams(size);
+            // SwiftKey squeezes its six columns into what its button leaves. The wider button needs them sized to
+            // the emoji there are, each as big as SwiftKey's button was.
+            Stock stock = (Stock) action.getTag();
+            int columns = Math.max(1, Math.min(6, heldVariants.size()));
+            grid.setNumColumns(columns);
+            width(grid, columns * stock.width);
+            // The card was sized for SwiftKey's button: fit it to what it holds now.
+            // With room on both sides of the emoji.
+            int needed = columns * stock.width + pill.getIntrinsicWidth()
+                    + popup.findViewById(DIVIDER).getLayoutParams().width
+                    + (int) (16 * popup.getResources().getDisplayMetrics().density);
+            View anchor = heldView.get();
+            // Posted: SwiftKey sizes and places the card after it has drawn what is in it.
+            popup.post(() -> {
+                if (action.getDrawable() != pill) return;
+                width(popup, needed);
+                if (anchor != null) popup.post(() -> center(popup, anchor, needed));
+            });
             action.setContentDescription(isLocked ? "Unlock emoji" : "Lock emoji");
             action.setVisibility(View.VISIBLE);
-            popup.findViewById(DIVIDER).setVisibility(View.VISIBLE);
+            popup.findViewById(DIVIDER).setVisibility(View.INVISIBLE);
             popup.getClass().getField("m").set(popup, (Runnable) () -> toggle(emoji));
         } catch (ReflectiveOperationException | RuntimeException failure) {
             Log.w("Mtndale", "Emoji lock button failed", failure);
         }
+    }
+
+    /** What SwiftKey's action button looked like before it became the Lock button. */
+    private static final class Stock {
+        final Drawable image;
+        final Drawable background;
+        final int width;
+        final int gridWidth;
+        final int columns;
+        final int popupWidth;
+
+        Stock(View popup, ImageView action, GridView grid) {
+            popupWidth = popup.getLayoutParams().width;
+            image = action.getDrawable();
+            background = action.getBackground();
+            width = action.getLayoutParams().width;
+            gridWidth = grid.getLayoutParams().width;
+            columns = grid.getNumColumns() > 0 ? grid.getNumColumns() : 6;
+        }
+    }
+
+    /** The popup view can be used again, and SwiftKey never sets its own button up again. */
+    private static void restore(View popup, ImageView action, GridView grid) {
+        if (!(action.getDrawable() instanceof Pill)) return;
+        Stock stock = (Stock) action.getTag();
+        action.setImageDrawable(stock.image);
+        action.setBackground(stock.background);
+        ViewGroup.LayoutParams size = action.getLayoutParams();
+        size.width = stock.width;
+        action.setLayoutParams(size);
+        grid.setNumColumns(stock.columns);
+        width(grid, stock.gridWidth);
+        width(popup, stock.popupWidth);
+        popup.setTranslationX(0);
+    }
+
+    /** Puts the narrower card over the held emoji, inside the screen. */
+    private static void center(View popup, View anchor, int width) {
+        View host = (View) popup.getParent();
+        if (host == null) return;
+        int[] from = new int[2];
+        int[] to = new int[2];
+        anchor.getLocationInWindow(from);
+        host.getLocationInWindow(to);
+        float left = from[0] - to[0] + (anchor.getWidth() - width) / 2f;
+        popup.setTranslationX(Math.max(0, Math.min(left, host.getWidth() - width)) - popup.getLeft());
+    }
+
+    private static void width(View view, int width) {
+        ViewGroup.LayoutParams size = view.getLayoutParams();
+        size.width = width;
+        view.setLayoutParams(size);
     }
 
     private static void toggle(String emoji) {
@@ -306,6 +405,11 @@ public final class EmojiLock {
         editor.putString(LOCKED, String.join("\n", locked)).apply();
         held = null;
         heldVariants = null;
+        View view = heldView.get();
+        if (view != null) {
+            ClipboardShortcuts.vibrateLikeAKey(view);
+            view.invalidate();
+        }
         try {
             // Tell the open Recent page its list changed, the way a newly used emoji does.
             Object store = field(recentsPage, "a");
@@ -316,7 +420,8 @@ public final class EmojiLock {
     }
 
     private static int ink(View view) {
-        Integer themed = ClipboardShortcuts.themeColor();
+        // The bar is often gone while the emoji panel is up, so fall back to the last color it had.
+        Integer themed = ClipboardShortcuts.savedThemeColor(view.getContext());
         if (themed != null) return themed;
         boolean night = (view.getResources().getConfiguration().uiMode & 0x30) == 0x20;
         return night ? 0xFFBDBDBD : 0xFF757575;
@@ -329,25 +434,34 @@ public final class EmojiLock {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** The padlock shapes on a 24 unit grid, shared by the popup button and the mark on a locked emoji. */
+    /** A padlock on a 24 unit grid, shared by the popup button and the mark on a locked emoji. */
     private static void padlock(Canvas canvas, Paint paint, boolean closed) {
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(2.2f);
-        canvas.drawRoundRect(new RectF(5, 10, 19, 21), 2.5f, 2.5f, paint);
-        canvas.drawArc(new RectF(8, 3, 16, 11), 180, 180, false, paint);
-        canvas.drawLine(8, 7, 8, 10, paint);
-        if (!closed) canvas.drawLine(16, 7, 16, 10, paint);
+        paint.setStrokeWidth(2.4f);
+        float lift = closed ? 0 : -2.2f;
+        canvas.drawRoundRect(new RectF(5, 10, 19, 21), 2.6f, 2.6f, paint);
+        canvas.drawArc(new RectF(9.2f, 4.2f + lift, 14.8f, 9.8f + lift), 180, 180, false, paint);
+        canvas.drawLine(9.2f, 7 + lift, 9.2f, 10.5f, paint);
+        canvas.drawLine(14.8f, 7 + lift, 14.8f, closed ? 10.5f : 7.6f + lift, paint);
         paint.setStyle(Paint.Style.FILL);
-        canvas.drawCircle(12, 15.5f, 1.7f, paint);
+        canvas.drawCircle(12, 15.6f, 1.6f, paint);
     }
 
-    /** A small padlock in the top corner of a locked emoji. The skin tone mark sits in the bottom one. */
+    /** Dark or white, whichever reads better on the theme's color. */
+    private static int onColor(int color) {
+        return Color.luminance(color | 0xFF000000) > 0.3f ? 0xFF261E16 : Color.WHITE;
+    }
+
+    /** A round padlock badge in the top corner of a locked emoji. The skin tone mark sits in the bottom one. */
     private static final class LockMark extends Flat {
         private final Object button;
+        private final int color;
+
         LockMark(View view, Object button) {
             this.button = button;
-            paint.setColor(ink(view));
+            color = ink(view) | 0xFF000000;
         }
+
         @Override public void draw(Canvas canvas) {
             try {
                 Object emoji = call(button, "getContent");
@@ -355,37 +469,67 @@ public final class EmojiLock {
             } catch (ReflectiveOperationException | RuntimeException failure) {
                 return;
             }
-            // 18 units tall: just under a quarter of the button.
-            float unit = getBounds().height() * 0.013f;
+            float radius = Math.min(getBounds().width(), getBounds().height()) * 0.15f;
+            float x = getBounds().right - radius * 1.15f;
+            float y = getBounds().top + radius * 1.15f;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(color);
+            canvas.drawCircle(x, y, radius, paint);
+            float unit = radius * 1.45f / 18;
+            paint.setColor(onColor(color));
             canvas.save();
-            canvas.translate(getBounds().right - 20 * unit, getBounds().top - 2 * unit);
+            canvas.translate(x - 12 * unit, y - 12 * unit);
             canvas.scale(unit, unit);
             padlock(canvas, paint, true);
             canvas.restore();
         }
     }
 
-    /** An open padlock to lock, a closed one to unlock. */
-    private static final class Padlock extends Flat {
-        private final boolean closed;
-        private final int size;
+    /**
+     * The popup's button: a filled "Lock" with a closed padlock, or an outlined "Unlock" with an open one, in the
+     * theme's color.
+     */
+    private static final class Pill extends Flat {
+        private final boolean locked;
+        private final int color;
+        private final float density;
+        private final String label;
+        private final int width;
 
-        Padlock(View view, boolean locked) {
-            closed = locked;
-            size = (int) (24 * view.getResources().getDisplayMetrics().density);
-            paint.setColor(ink(view));
+        Pill(View view, boolean locked) {
+            this.locked = locked;
+            color = ink(view) | 0xFF000000;
+            density = view.getResources().getDisplayMetrics().density;
+            label = locked ? "Unlock" : "Lock";
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            paint.setTextSize(15 * density);
+            // Outside margin 6, padding 14, padlock 18, gap 6.
+            width = (int) Math.ceil(paint.measureText(label) + 64 * density);
         }
 
-        @Override public int getIntrinsicWidth() { return size; }
-        @Override public int getIntrinsicHeight() { return size; }
+        @Override public int getIntrinsicWidth() { return width; }
+        @Override public int getIntrinsicHeight() { return (int) (36 * density); }
 
         @Override public void draw(Canvas canvas) {
-            float unit = Math.min(getBounds().width(), getBounds().height()) / 24f;
+            float height = 36 * density;
+            float left = getBounds().exactCenterX() - width / 2f + 6 * density;
+            float top = getBounds().exactCenterY() - height / 2;
+            RectF pill = new RectF(left, top, left + width - 12 * density, top + height);
+            paint.setColor(color);
+            paint.setStrokeWidth(1.5f * density);
+            paint.setStyle(locked ? Paint.Style.STROKE : Paint.Style.FILL);
+            canvas.drawRoundRect(pill, height / 2, height / 2, paint);
+            paint.setColor(locked ? color : onColor(color));
+            float unit = 18 * density / 18;
             canvas.save();
-            canvas.translate(getBounds().exactCenterX() - 12 * unit, getBounds().exactCenterY() - 12 * unit);
+            canvas.translate(left + 14 * density - 3 * unit, top + height / 2 - 12 * unit);
             canvas.scale(unit, unit);
-            padlock(canvas, paint, closed);
+            padlock(canvas, paint, !locked);
             canvas.restore();
+            paint.setStyle(Paint.Style.FILL);
+            Paint.FontMetrics metrics = paint.getFontMetrics();
+            canvas.drawText(label, left + 34 * density, top + height / 2 - (metrics.ascent + metrics.descent) / 2,
+                    paint);
         }
     }
 }

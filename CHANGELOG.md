@@ -1,3 +1,8 @@
+## 1.0.0-dev.16 (2026-12-27)
+
+Changed:
+- SwiftKey: with the Combined emoji tab on, hold any emoji to lock it, not only one on that tab. The popup has a Lock or Unlock button, and locked emoji carry a padlock badge.
+
 ## 1.0.0-dev.15 (2026-12-27)
 
 Added:

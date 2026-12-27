@@ -138,8 +138,7 @@ val swiftKeyEmojiPanel = patch(
             """
                 move-object/from16 v0, p2
                 move-object/from16 v1, p0
-                move-object/from16 v2, p10
-                invoke-static {v0, v1, v2}, $EMOJI_LOCK->bind(Landroid/view/View;Ljava/lang/Object;Ljava/lang/Object;)V
+                invoke-static {v0, v1}, $EMOJI_LOCK->bind(Landroid/view/View;Ljava/lang/Object;)V
             """.trimIndent(),
         )
 
