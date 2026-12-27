@@ -1,3 +1,11 @@
+## 1.0.0-dev.25 (2026-12-27)
+
+Changed:
+- **GitHub:** Home page layout holds up better against GitHub updates.
+
+Fixed:
+- **GitHub:** a link that no app can open is no longer written to the Android log.
+
 ## 1.0.0-dev.24 (2026-12-27)
 
 Added:
