@@ -160,7 +160,7 @@ public final class BranchOrder {
         OPEN.put(list, new Open(picker, repository));
         BranchDelete.opened(picker, owner, name);
         if (!pinned && recent == 0) return;
-        String token = NativeAssetDownload.token(Uri.parse(API));
+        String token = ApiToken.token(Uri.parse(API));
         if (token == null) return;
         WeakReference<Picker> open = new WeakReference<>(picker);
         new Thread(() -> {

@@ -203,7 +203,7 @@ final class ContributionGraph {
 
     /** The calendar of the last year of a user, read through the API. */
     private static Calendar read(String login) throws Exception {
-        String token = NativeAssetDownload.token(Uri.parse(ENDPOINT));
+        String token = ApiToken.token(Uri.parse(ENDPOINT));
         if (token == null) throw new IllegalStateException("No token");
         HttpURLConnection connection = (HttpURLConnection) new URL(ENDPOINT).openConnection();
         try {

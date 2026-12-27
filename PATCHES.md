@@ -13,7 +13,7 @@
 | **Code components** | Tab width, whitespace marks, diff signs, editor wrapping, code links, and code folding. |
 | **Comment components** | Bot and low-quality comments, hidden comment previews, mentions, short links, collapsible sections, and tables. |
 | **Copilot and analytics** | Hide the Copilot button and disclaimer, and turn off analytics. |
-| **Downloads** | Download any file or release asset, with download counts. |
+| **Download counts** | Shows how many times each release file was downloaded. |
 | **File viewer components** | HTML and SVG preview, image zoom, full-screen images, and Mermaid diagrams. |
 | **Haptic feedback** | Vibrate lightly on taps. |
 | **Home components** | Home page layout, header text, start page, and default search category. |

@@ -240,7 +240,7 @@ public final class ReleaseSwipe {
                 // The token goes only to this host, so a redirect is never followed.
                 connection.setInstanceFollowRedirects(false);
                 // Nothing is sent when the account on screen cannot be told apart from another one.
-                String token = NativeAssetDownload.token(Uri.parse("https://api.github.com"));
+                String token = ApiToken.token(Uri.parse("https://api.github.com"));
                 if (token != null) connection.setRequestProperty("Authorization", "token " + token);
                 int status = connection.getResponseCode();
                 if (status != 200) {

@@ -766,7 +766,7 @@ public final class IssueForm {
         connection.setRequestMethod(method);
         connection.setConnectTimeout(TIMEOUT_MS);
         connection.setReadTimeout(TIMEOUT_MS);
-        String token = NativeAssetDownload.token(address);
+        String token = ApiToken.token(address);
         if (token != null) connection.setRequestProperty("Authorization", "token " + token);
         return connection;
     }

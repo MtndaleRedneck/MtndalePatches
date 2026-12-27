@@ -21,7 +21,7 @@ public final class FileMenu {
     }
 
     /**
-     * Adds Download, and Preview for an HTML or SVG file, each while its switch is on.
+     * Adds Preview for an HTML or SVG file, while its switch is on.
      *
      * @param menu    The file screen's menu, just inflated.
      * @param context The screen's context.
@@ -37,12 +37,6 @@ public final class FileMenu {
             menu.add(I18n.tr("Preview")).setOnMenuItemClickListener(item -> {
                 Activity activity = MaterialYou.activity(context);
                 if (activity != null) HtmlPreview.open(activity, file);
-                return true;
-            });
-        }
-        if (Features.on("fakh_download_files")) {
-            menu.add(I18n.tr("Download")).setOnMenuItemClickListener(item -> {
-                NativeAssetDownload.file(context.getApplicationContext(), file.api(file.path), file.name(), file.page);
                 return true;
             });
         }

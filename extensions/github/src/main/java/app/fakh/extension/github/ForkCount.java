@@ -174,7 +174,7 @@ public final class ForkCount {
     }
 
     private static int read(String id) throws Exception {
-        String token = NativeAssetDownload.token(Uri.parse(ENDPOINT));
+        String token = ApiToken.token(Uri.parse(ENDPOINT));
         if (token == null) throw new IllegalStateException("No token");
         HttpURLConnection connection = (HttpURLConnection) new URL(ENDPOINT).openConnection();
         try {

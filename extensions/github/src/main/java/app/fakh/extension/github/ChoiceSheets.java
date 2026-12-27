@@ -52,7 +52,6 @@ import app.fakh.extension.shared.TabSheet;
 final class ChoiceSheets {
     /** Keys of the rows that open a sheet. */
     static final String NAV_TABS = "fakh_nav_tabs";
-    static final String DOWNLOAD_LOCATION = NativeAssetDownload.FOLDER_KEY;
     static final String OVERRIDE_TAB_WIDTH = "fakh_tab_width";
     static final String HOME_HEADER_TEXT = HomeHeaderText.KEY;
     static final String PIN_RECENT_BRANCHES = BranchOrder.RECENT_FEATURE;
@@ -85,7 +84,7 @@ final class ChoiceSheets {
 
     /** Whether the row with this key opens a sheet instead of being a switch. */
     static boolean opens(String key) {
-        return NAV_TABS.equals(key) || DOWNLOAD_LOCATION.equals(key)
+        return NAV_TABS.equals(key)
                 || OVERRIDE_TAB_WIDTH.equals(key) || HOME_HEADER_TEXT.equals(key) || PIN_RECENT_BRANCHES.equals(key)
                 || THEME.equals(key) || START_PAGE.equals(key) || SEARCH_DEFAULT.equals(key) || FONT_SIZE.equals(key)
                 || FONT_STYLE.equals(key) || REPOSITORY_MENU.equals(key);
@@ -103,7 +102,6 @@ final class ChoiceSheets {
         rows.put(key, new WeakReference<>(preference));
         try {
             if (NAV_TABS.equals(key)) openTabs();
-            else if (DOWNLOAD_LOCATION.equals(key)) openDownloadLocation();
             else if (OVERRIDE_TAB_WIDTH.equals(key)) openTabWidth();
             else if (HOME_HEADER_TEXT.equals(key)) openHomeHeaderText();
             else if (PIN_RECENT_BRANCHES.equals(key)) openRecentBranches();
@@ -297,61 +295,6 @@ final class ChoiceSheets {
         } catch (ReflectiveOperationException | RuntimeException error) {
             Failures.log(error);
         }
-    }
-
-    /** The sheet of the download subfolder under Download, with a text field and Save button. */
-    private static void openDownloadLocation() {
-        Activity from = activity.get();
-        if (from == null) return;
-        int[] colors = colors(from);
-        int text = colors[1];
-        int secondary = colors[2];
-        int accent = colors[3];
-        float density = from.getResources().getDisplayMetrics().density;
-        int padH = Math.round(20 * density);
-        int padV = Math.round(12 * density);
-
-        LinearLayout content = new LinearLayout(from);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(padH, 0, padH, padV);
-
-        EditText input = new EditText(from);
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setText(NativeAssetDownload.folder());
-        input.setHint(NativeAssetDownload.DEFAULT_FOLDER);
-        input.setTextColor(text);
-        input.setHintTextColor(secondary);
-        input.setBackgroundTintList(ColorStateList.valueOf(accent));
-        input.setSelection(input.getText().length());
-        content.addView(input);
-
-        TabSheet[] sheet = new TabSheet[1];
-        TextView save = new TextView(from);
-        save.setText(I18n.tr("Save"));
-        save.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        save.setTextColor(Color.WHITE);
-        save.setGravity(Gravity.CENTER);
-        save.setPadding(padH, padV, padH, padV);
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(accent);
-        pill.setCornerRadius(12 * density);
-        save.setBackground(pill);
-        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        saveParams.topMargin = Math.round(16 * density);
-        save.setOnClickListener(v -> {
-            Features.setText(DOWNLOAD_LOCATION, NativeAssetDownload.sanitize(input.getText().toString()));
-            if (sheet[0] != null) sheet[0].close();
-            refreshSummary(DOWNLOAD_LOCATION);
-        });
-        content.addView(save, saveParams);
-
-        sheet[0] = TabSheet.show(from, from.findViewById(android.R.id.content),
-                I18n.tr("Download location"),
-                I18n.tr("Use \"/\" for nested folders, for example LinkedIn/Media. Leave empty to save directly in the main folder.")
-                        .replace("LinkedIn/Media", "GitHub/APKs"),
-                colors[0], text, secondary, content, null);
     }
 
     /** The first color with a little of the second over it. */
@@ -1085,7 +1028,6 @@ final class ChoiceSheets {
 
     /** What a row shows under its title, such as the position or the number of shown tabs; null while unknown. */
     static String summary(String key) {
-        if (DOWNLOAD_LOCATION.equals(key)) return NativeAssetDownload.location();
         if (OVERRIDE_TAB_WIDTH.equals(key)) return spaces(MarkdownSettings.pickedTabWidth());
         if (PIN_RECENT_BRANCHES.equals(key)) return recent(BranchOrder.recentCount());
         if (REPOSITORY_MENU.equals(key)) {

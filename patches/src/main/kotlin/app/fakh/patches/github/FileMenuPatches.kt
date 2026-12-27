@@ -6,8 +6,6 @@
 package app.fakh.patches.github
 
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
-import app.fakh.patches.github.shared.Constants.FILE_DOWNLOAD_MENU
-import app.fakh.patches.github.shared.Constants.DOWNLOAD_LOCATION
 import app.fakh.patches.github.shared.Constants.HTML_PREVIEW_MENU
 import app.fakh.patches.github.shared.Constants.SVG_PREVIEW_MENU
 import app.fakh.patches.shared.register
@@ -85,19 +83,6 @@ internal val fileMenuPatch = bytecodePatch {
         val inflateAt = createMenu.instructions.indexOfFirst { it.method?.name == "inflate" }
         if (inflateAt < 0) throw PatchException("File menu: the inflate call not found")
         createMenu.addInstruction(inflateAt + 1, "invoke-virtual { p0, p1 }, $FILE_FRAGMENT->fakhFileMenu($MENU)V")
-    }
-}
-
-@Suppress("unused")
-val addFileDownloadMenuPatch = patch(
-    description = "Adds Download to the menu of an open file, which saves it to your Download folder.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GITHUB)
-    dependsOn(githubSettingsPatch, fileMenuPatch)
-
-    execute {
-        register(FILE_DOWNLOAD_MENU, DOWNLOAD_LOCATION)
     }
 }
 

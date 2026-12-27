@@ -34,15 +34,13 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     static final String FULL_IMAGES = "fakh_open_images";
     static final String ANALYTICS = "fakh_analytics_off";
     static final String FORMS = "fakh_issue_forms";
-    static final String FILE_DOWNLOADS = "fakh_download_files";
-    static final String ASSET_DOWNLOADS = "fakh_download_assets";
     static final String SESSION_BUTTON = "fakh_hide_agent_session_button";
     static final String COPILOT_NOTE = "fakh_hide_copilot_note";
     static final String TABS = "fakh_nav_tabs";
     static final String HIDE_COPILOT_TAB = "fakh_hide_tab_menu_copilot";
     private static final List<String> HOME_TAB_ITEMS = Arrays.asList("fakh_home_title", "fakh_start_page", "fakh_search_default");
     private static final List<String> MAIN = Arrays.asList(AMOLED, APP_FONT, FULL_IMAGES, ANALYTICS, FORMS,
-            FILE_DOWNLOADS, ASSET_DOWNLOADS, SESSION_BUTTON, COPILOT_NOTE);
+            SESSION_BUTTON, COPILOT_NOTE);
 
     private static final String[] NEW = {HOME + "/Home page layout", APPEARANCE + "/Haptic feedback"};
     @Override protected String[] newSettings() { return NEW; }
@@ -82,7 +80,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
             if (holds(COMMENTS)) folder(COMMENTS);
             if (holds(PROFILES)) folder(PROFILES);
             if (dim || holds(INBOX)) folder(INBOX);
-            if (Features.has(FILE_DOWNLOADS) || Features.has(ASSET_DOWNLOADS) || holds(FILES)) folder(FILES);
+            if (holds(FILES)) folder(FILES);
             if (Features.has(SESSION_BUTTON) || Features.has(COPILOT_NOTE) || Features.has(TABS)
                     || Features.has(ANALYTICS)) folder(AI);
             return;
@@ -124,10 +122,6 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
                 break;
             case INBOX:
                 if (dim) toggle("Dim read notifications", "Bold unread, gray read.", LocalOptions.DIM_READ, false);
-                break;
-            case FILES:
-                if (Features.has(FILE_DOWNLOADS)) feature(FILE_DOWNLOADS, "Download files", "Save any file to Downloads.");
-                if (Features.has(ASSET_DOWNLOADS)) feature(ASSET_DOWNLOADS, "Download release files", "Save them with Android's download manager.");
                 break;
         }
         // The rest of the folder's settings, under the rows above.

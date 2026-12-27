@@ -72,6 +72,6 @@ internal val FieldReference.smali get() = "$definingClass->$name:$type"
  */
 internal val githubSettingsPatch = patch {
     extendWith("extensions/github.mpe")
-    dependsOn(featuresPatch, githubClonedAppPatch)
+    dependsOn(featuresPatch, githubClonedAppPatch, wholeHeaderTitlePatch)
     execute { useStore("settings_preferences") }
 }

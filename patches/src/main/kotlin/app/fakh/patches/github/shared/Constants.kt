@@ -250,17 +250,6 @@ object Constants {
         description = "Pinch or double tap an image file.",
         group = "Files",
     )
-    val FILE_DOWNLOAD_MENU = Feature(
-        "fakh_download_files", "Add download menu to every file", "Files and downloads", restart = false,
-        group = "Downloads",
-    )
-    val DOWNLOAD_ASSETS_NATIVELY = Feature(
-        "fakh_download_assets", "Download assets natively", "Files and downloads", restart = false,
-        group = "Downloads",
-    )
-    val DOWNLOAD_LOCATION = Feature(
-        "fakh_download_folder", "Download location", "Files and downloads", group = "Downloads",
-    )
     val SHOW_ASSET_DOWNLOAD_COUNT = Feature(
         "fakh_download_count", "Show download count for assets", "Files and downloads", restart = false,
         group = "Download count",

@@ -369,7 +369,7 @@ public final class BranchDelete {
     private static void startEdit() {
         editing = true;
         SELECTED.clear();
-        String token = NativeAssetDownload.token(Uri.parse(API));
+        String token = ApiToken.token(Uri.parse(API));
         String user = owner;
         String name = repository;
         if (token != null && defaultBranch == null) {
@@ -415,7 +415,7 @@ public final class BranchDelete {
     }
 
     private static void delete(Context context, List<String> names) {
-        String token = NativeAssetDownload.token(Uri.parse(API));
+        String token = ApiToken.token(Uri.parse(API));
         if (token == null) {
             Toast.makeText(context, "Could not tell which account to use. Nothing was deleted.", Toast.LENGTH_LONG).show();
             return;

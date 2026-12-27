@@ -2,7 +2,6 @@ package app.mtndalepatches.patches
 
 import app.fakh.patches.github.accentContributionsPatch
 import app.fakh.patches.github.addCollapsibleSectionPatch
-import app.fakh.patches.github.addFileDownloadMenuPatch
 import app.fakh.patches.github.addHtmlPreviewMenuPatch
 import app.fakh.patches.github.addSvgPreviewMenuPatch
 import app.fakh.patches.github.addTablePatch
@@ -12,7 +11,6 @@ import app.fakh.patches.github.deleteBranchesPatch
 import app.fakh.patches.github.dimBotsAndAgentsPatch
 import app.fakh.patches.github.disableAnalyticsPatch
 import app.fakh.patches.github.disableEditorWrappingPatch
-import app.fakh.patches.github.downloadAssetsNativelyPatch
 import app.fakh.patches.github.drawMermaidDiagramsPatch
 import app.fakh.patches.github.findOnPagePatch
 import app.fakh.patches.github.foldLongCodeBlocksPatch
@@ -288,16 +286,14 @@ val githubLinkHandling = patch(
 }
 
 @Suppress("unused")
-val githubDownloads = patch(
-    name = "Downloads",
-    description = "Download any file or release asset, with download counts.",
+val githubDownloadCounts = patch(
+    name = "Download counts",
+    description = "Shows how many times each release file was downloaded.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
         githubPatchSettings,
-        addFileDownloadMenuPatch,
-        downloadAssetsNativelyPatch,
         showAssetDownloadCountPatch,
     )
 }

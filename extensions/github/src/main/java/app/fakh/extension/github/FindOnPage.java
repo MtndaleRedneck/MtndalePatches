@@ -247,7 +247,7 @@ public final class FindOnPage {
                 connection.setConnectTimeout(TIMEOUT_MS);
                 connection.setReadTimeout(TIMEOUT_MS);
                 connection.setRequestProperty("Accept", RepoFile.RAW);
-                String token = NativeAssetDownload.token(source);
+                String token = ApiToken.token(source);
                 if (token != null) connection.setRequestProperty("Authorization", "token " + token);
                 if (connection.getResponseCode() == 200) {
                     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
