@@ -7,9 +7,12 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.fakh.patches.shared.methodsWith
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -20,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private object AppContext : Fingerprint(
     definingClass = "Lcom/touchtype/SwiftKeyApplication;",
@@ -59,13 +63,39 @@ private object HomeHiddenPreferences : Fingerprint(
     strings = listOf("rewardsUpsellConfigRepository"),
 )
 
-/** The Rewards card of the account page. The number is Compose's key for this piece of screen. */
-private object RewardsAccountCard : Fingerprint(
-    returnType = "V",
-    strings = listOf("onClick"),
-    filters = listOf(literal(-926252137)),
-    custom = { method, _ -> method.parameterTypes.size == 4 && method.parameterTypes[0].toString() == "I" },
+/** The state of the account page, whose toString() names its Rewards part. */
+private object AccountPageState : Fingerprint(
+    name = "toString",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    strings = listOf(", rewardsState="),
 )
+
+/**
+ * The account page draws its Rewards card only while the Rewards state is the visible one: the one place that reads
+ * that state and asks its type.
+ */
+private fun rewardsCardQuestion(): Pair<MutableMethod, Int> {
+    val printed = AccountPageState.method.implementation!!.instructions.toList()
+    val label = printed.indices.single {
+        (((printed[it] as? ReferenceInstruction)?.reference) as? StringReference)?.string == ", rewardsState="
+    }
+    val state = (printed.drop(label).first { it.opcode == Opcode.IGET_OBJECT } as ReferenceInstruction).reference as FieldReference
+    fun Method.questions(): List<Int> {
+        val code = implementation?.instructions?.toList() ?: return emptyList()
+        return (1 until code.size).filter {
+            code[it].opcode == Opcode.INSTANCE_OF && code[it - 1].opcode == Opcode.IGET_OBJECT &&
+                (code[it - 1] as ReferenceInstruction).reference == state
+        }
+    }
+    val (classDef, method) = methodsWith(fieldAccess(definingClass = state.definingClass, name = state.name)) { method, _ ->
+        method.questions().isNotEmpty()
+    }.singleOrNull() ?: throw PatchException("Rewards card of the account page not found")
+    val question = method.questions().single()
+    return mutableClassDefBy(classDef.type).methods.first {
+        it.name == method.name && it.parameterTypes == method.parameterTypes
+    } to question
+}
 
 /** A remote settings model, known by the start of its toString(). */
 private class ModelDescription(start: String) : Fingerprint(
@@ -156,31 +186,11 @@ val swiftKeyHideAiExtras = patch(
             move-result v$hiddenReg
         """.trimIndent())
 
-        // Leave the account state and caller's login logic untouched. Balance the native Compose
-        // restart group when emitting no Rewards card, rather than jumping into its skip branch.
-        val card = RewardsAccountCard.method
-        val cardCode = card.implementation!!.instructions
-        val composer = card.parameterTypes[3].toString()
-        fun composerCall(index: Int) = ((cardCode[index] as? ReferenceInstruction)?.reference as? MethodReference)
-            ?.takeIf { it.definingClass == composer }
-        // startRestartGroup(key) opens the card; endRestartGroup() closes it, right before the method returns.
-        val start = cardCode.indices.firstOf { index ->
-            composerCall(index)?.let {
-                it.returnType == composer && it.parameterTypes.map(CharSequence::toString) == listOf("I")
-            } == true
-        }
-        val end = cardCode.indices.single { index ->
-            composerCall(index)?.let {
-                it.parameterTypes.isEmpty() && it.returnType.startsWith("L") &&
-                    it.returnType != composer && it.returnType != "Ljava/lang/Object;"
-            } == true
-        }
-        check(cardCode[end - 1].opcode == Opcode.MOVE_OBJECT && card.implementation!!.registerCount in 2..16)
-        card.addInstructionsWithLabels(start + 1, """
-            invoke-static {}, $SWIFTKEY_RUNTIME/AiVisibility;->hideExtras()Z
-            move-result v0
-            if-nez v0, :finish_rewards_group
-        """.trimIndent(), ExternalLabel("finish_rewards_group", cardCode[end - 1]))
+        // Leave the account state and caller's login logic untouched: only the question whether to draw the Rewards
+        // card gets "no".
+        val (page, question) = rewardsCardQuestion()
+        val shown = (page.implementation!!.instructions.toList()[question] as TwoRegisterInstruction).registerA
+        page.addInstructions(question + 1, gateRegister(shown))
 
         // Hide the Bing feature switch, not the separate Compact Mode or history deletion options.
         val richSettings = RichInputSettingsVisibility.method
