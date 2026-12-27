@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.github
 
+import app.mtndalepatches.patches.common.firstOf
 import app.mtndalepatches.patches.common.GITHUB_DIM_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
@@ -58,7 +59,7 @@ val githubDimReadNotifications = patch(
     execute {
         val item = InboxItem.method.definingClass
         // toString prints the fields in order; unread is the first flag.
-        val unread = InboxItem.method.implementation!!.instructions.first { it.opcode == Opcode.IGET_BOOLEAN }
+        val unread = InboxItem.method.implementation!!.instructions.firstOf(3) { it.opcode == Opcode.IGET_BOOLEAN }
             .let { ((it as ReferenceInstruction).reference as FieldReference).toString() }
         val row = InboxRow.method
         val rowOwner = row.definingClass

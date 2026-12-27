@@ -1,5 +1,9 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.notNullOf
+import app.mtndalepatches.patches.common.indexOfFirstOf
+import app.mtndalepatches.patches.common.lastOf
+import app.mtndalepatches.patches.common.firstOf
 import app.mtndalepatches.patches.common.fillNames
 import app.mtndalepatches.patches.common.SWIFTKEY_CLIPBOARD_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
@@ -256,7 +260,7 @@ val swiftKeyClipboardShortcuts = patch(
         // The two fields that keep the constructor's first two arguments.
         val (service, model) = toolbar.parameterTypes.take(2).map { type ->
             instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-                .first { it.definingClass == toolbar.definingClass && it.type == type.toString() }
+                .firstOf { it.definingClass == toolbar.definingClass && it.type == type.toString() }
         }
         check(ctor.registerCount == 31 && toolbar.parameters.size == 29)
         val lastStore = instructions[toolbarEnd - 1] as TwoRegisterInstruction
@@ -319,7 +323,7 @@ val swiftKeyClipboardShortcuts = patch(
         // The row's own view: the first thing the method reads from its object.
         val row = syncRow.implementation!!.instructions
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-            .first { it.definingClass == syncRow.definingClass }
+            .firstOf(3) { it.definingClass == syncRow.definingClass }
         check(row.type == "Ljava/lang/Object;")
         syncRow.addInstructions(drawn.index, """
             iget-object v0, p0, $row
@@ -355,7 +359,7 @@ val swiftKeyClipboardShortcuts = patch(
             it.parameterTypes.size == 3 && it.types().first() == stateClass.type && it.types()[2] == back.types()[0]
         }
         val changeCode = change.implementation!!.instructions.toList()
-        val denied = changeCode.indexOfFirst {
+        val denied = changeCode.indexOfFirstOf {
             it.method?.let { call -> call.returnType == "Z" && call.parameterTypes.isEmpty() &&
                 stateClass.fields.any { field -> field.type == call.definingClass } } == true
         }
@@ -370,7 +374,7 @@ val swiftKeyClipboardShortcuts = patch(
             it.name == "<init>" && it.types().size == 4 && it.types().first() == panels.type
         }
         val rowRegister = overlay.implementation!!.registerCount - overlay.parameterTypes.size + 2
-        val rowState = overlay.implementation!!.instructions.first {
+        val rowState = overlay.implementation!!.instructions.firstOf {
             it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == rowRegister
         }.field!!.name
         val dismiss = classDefBy(overlay.parameterTypes[2].toString()).methods.single {
@@ -385,16 +389,16 @@ val swiftKeyClipboardShortcuts = patch(
         // The selected tab of that row, and the tab's id, as the panel's own getter reads them.
         val selectedTab = hub.methods.single { it.name == "getSelectedToolbarTab" }
         val tabReads = selectedTab.implementation!!.instructions.mapNotNull { it.field }
-        val tabField = tabReads.first { it.definingClass == hub.type && it.type == selectedTab.returnType }.name
-        val tabIdField = tabReads.first { it.definingClass == selectedTab.returnType && it.type == "I" }.name
+        val tabField = tabReads.firstOf { it.definingClass == hub.type && it.type == selectedTab.returnType }.name
+        val tabIdField = tabReads.firstOf { it.definingClass == selectedTab.returnType && it.type == "I" }.name
 
         // The bar's icon colour: theme source, current theme, then three steps down to the colour itself.
         val themed = ExpandButtonTheme.method.implementation!!.instructions.toList()
-        val value = themed.indexOfFirst { it.method?.returnType == "Ljava/lang/Integer;" }
+        val value = themed.indexOfFirstOf { it.method?.returnType == "Ljava/lang/Integer;" }
         val (styles, barStyle, iconColor) = themed.take(value).mapNotNull { it.field }.takeLast(3)
         check(barStyle.definingClass == styles.type && iconColor.definingClass == barStyle.type &&
             themed[value].method!!.definingClass == iconColor.type)
-        val themeSource = themed.first { it.field != null }.field!!.type
+        val themeSource = themed.firstOf(5) { it.field != null }.field!!.type
         val currentTheme = classDefBy(themeSource).methods.single {
             it.returnType == styles.definingClass && it.types().isEmpty()
         }.name
@@ -424,14 +428,14 @@ val swiftKeyClipboardShortcuts = patch(
                 }.containsAll(listOf("PIN", "PHONE"))
             } == true
         }.name
-        val (pages, letters) = layouts.fields.firstNotNullOf { field ->
+        val (pages, letters) = layouts.fields.notNullOf { field ->
             classDefByOrNull(field.type)?.methods?.singleOrNull { it.returnType == layout && it.types().isEmpty() }
                 ?.let { field.name to it.name }
         }
         val delegate = classDefBy(KeyboardDelegate.matchAll().map { it.originalMethod.definingClass }.distinct()
             .single { type -> classDefBy(type).fields.any { it.type == switcher.type } })
         // The service reaches the running keyboard through a stand-in that shares its interface.
-        val (serviceField, keyboardField) = classDefBy("Lcom/touchtype/KeyboardService;").fields.firstNotNullOf { field ->
+        val (serviceField, keyboardField) = classDefBy("Lcom/touchtype/KeyboardService;").fields.notNullOf { field ->
             classDefByOrNull(field.type)?.fields?.singleOrNull { it.type in delegate.interfaces }
                 ?.let { field.name to it.name }
         }
@@ -490,13 +494,13 @@ val swiftKeyClipboardShortcuts = patch(
         val delegateClass = classDefBy(holdDelegate.definingClass)
         val delegateCode = holdDelegate.implementation!!.instructions.toList()
         // Before the hold is registered, the key is told to let go of its pressed state.
-        val letGo = delegateCode.indexOfFirst {
+        val letGo = delegateCode.indexOfFirstOf {
             it.method?.let { call -> call.name == "<init>" && call.parameterTypes.size == 2 &&
                 call.parameterTypes[0].toString() == "I" } == true
         }
         val release = delegateCode[letGo].method!!
         val pressed = (delegateCode[letGo] as Instruction35c).registerE
-        val stateRead = delegateCode.take(letGo).last {
+        val stateRead = delegateCode.take(letGo).lastOf {
             it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerA == pressed
         }.field!!
 

@@ -1,5 +1,9 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.notNullOf
+import app.mtndalepatches.patches.common.indexOfFirstOf
+import app.mtndalepatches.patches.common.lastOf
+import app.mtndalepatches.patches.common.firstOf
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -78,14 +82,14 @@ internal val swiftKeyGalleryVisibility = patch {
         val asked = AskedTab.method.definingClass
         // The id is the first thing its constructor stores.
         val askedId = AskedTab.method.implementation!!.instructions.mapNotNull { it.field }
-            .first { it.definingClass == asked && it.type == "I" }
+            .firstOf { it.definingClass == asked && it.type == "I" }
         val writing = WritingRequest.method.definingClass
         val writingId = WritingRequest.classDef.methods.single {
             it.returnType == "I" && it.parameterTypes.isEmpty() && it.name != "hashCode"
         }
         val overlay = RichOverlayEntry.method
         val overlayCode = overlay.implementation!!.instructions.toList()
-        val initialize = overlayCode.indexOfFirst { it.opcode == Opcode.IGET_OBJECT }
+        val initialize = overlayCode.indexOfFirstOf(36) { it.opcode == Opcode.IGET_OBJECT }
         // The request is kept in v2 from the start, and the registers used here are free.
         val kept = overlayCode[1] as TwoRegisterInstruction
         check(kept.registerA == 2 && kept.registerB == overlay.implementation!!.registerCount - 2)
@@ -140,11 +144,13 @@ internal val swiftKeyGalleryVisibility = patch {
         val tabType = GalleryTab.method.definingClass
         val tabCode = GalleryTab.method.implementation!!.instructions.toList()
         fun tab(label: String): String {
-            val named = tabCode.indexOfFirst {
+            val named = tabCode.indexOfFirstOf {
                 ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == label
             }
             check(named >= 0)
-            return tabCode.drop(named).first { it.opcode == Opcode.SPUT_OBJECT }.field!!.toString()
+            // Exactly one tab is stored between this label and the next one.
+            return tabCode.drop(named + 1).takeWhile { it.opcode != Opcode.CONST_STRING }
+                .single { it.opcode == Opcode.SPUT_OBJECT }.field!!.toString()
         }
         val morePacks = tab("More Packs")
         val generation = tab(GENERATION)
@@ -157,17 +163,17 @@ internal val swiftKeyGalleryVisibility = patch {
         fun Instruction.findsTab() = method?.let {
             it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
         } == true
-        val adapterType = pick.first { it.findsTab() }.method!!.definingClass
+        val adapterType = pick.firstOf { it.findsTab() }.method!!.definingClass
         val adapter = mutableClassDefBy(adapterType)
         val initialCount = adapter.fields.single { it.type == "I" }.let { "$adapterType->${it.name}:I" }
         // Its items are the list the stock list adapter counts.
-        val (differ, items) = classDefBy(adapter.superclass!!).methods.firstNotNullOf { method ->
-            val code = method.implementation?.instructions?.toList() ?: return@firstNotNullOf null
-            val size = code.indexOfFirst { it.method?.let { call -> call.name == "size" } == true }
-            if (method.returnType != "I" || method.parameterTypes.isNotEmpty() || size < 2) return@firstNotNullOf null
+        val (differ, items) = classDefBy(adapter.superclass!!).methods.notNullOf { method ->
+            val code = method.implementation?.instructions?.toList() ?: return@notNullOf null
+            val size = code.indexOfFirstOf { it.method?.let { call -> call.name == "size" } == true }
+            if (method.returnType != "I" || method.parameterTypes.isNotEmpty() || size < 2) return@notNullOf null
             val list = code[size - 1].field?.takeIf { it.type == "Ljava/util/List;" }
-                ?: return@firstNotNullOf null
-            val holder = code[size - 2].field ?: return@firstNotNullOf null
+                ?: return@notNullOf null
+            val holder = code[size - 2].field ?: return@notNullOf null
             holder to list
         }
 
@@ -273,13 +279,13 @@ internal val swiftKeyGalleryVisibility = patch {
         """.trimIndent(), ExternalLabel("more_packs", stockList[adds + 2]))
 
         // An empty saved selection defaults to the native Generation page when present, or Recents.
-        val find = pick.first { it.findsTab() } as Instruction35c
-        val named = pick.first { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == GENERATION }
+        val find = pick.firstOf { it.findsTab() } as Instruction35c
+        val named = pick.firstOf { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == GENERATION }
         val generationName = (named as OneRegisterInstruction).registerA
-        val byName = pick.indices.last { pick[it].findsTab() }
+        val byName = pick.indices.lastOf(2) { pick[it].findsTab() }
         val found = (pick[byName + 1] as OneRegisterInstruction).registerA
-        val defaults = pick.indices.first { pick[it].field?.definingClass == adapterType }
-        val tabs = pick.indices.first {
+        val defaults = pick.indices.firstOf(3) { pick[it].field?.definingClass == adapterType }
+        val tabs = pick.indices.firstOf {
             it > byName && pick[it].opcode == Opcode.IGET_OBJECT &&
                 pick[it].field?.definingClass == "Lcom/google/android/material/tabs/TabLayout;"
         }

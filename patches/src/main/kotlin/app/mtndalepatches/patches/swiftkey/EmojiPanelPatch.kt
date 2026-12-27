@@ -1,5 +1,9 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.notNullOf
+import app.mtndalepatches.patches.common.indexOfFirstOf
+import app.mtndalepatches.patches.common.lastOf
+import app.mtndalepatches.patches.common.firstOf
 import app.mtndalepatches.patches.common.fillNames
 import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -112,12 +116,12 @@ val swiftKeyEmojiPanel = patch(
         val (read, list) = rowCode.withIndex().single { (_, instruction) ->
             instruction.field?.let { it.definingClass == state && it.type == "Ljava/util/List;" } == true
         }
-        val selected = rowCode.firstNotNullOf { instruction ->
+        val selected = rowCode.notNullOf { instruction ->
             instruction.method?.takeIf {
                 it.definingClass == state && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
             }
         }
-        val tabId = rowCode.mapNotNull { it.method }.first {
+        val tabId = rowCode.mapNotNull { it.method }.firstOf {
             it.definingClass == selected.returnType && it.parameterTypes.isEmpty() && it.returnType == "I"
         }
         val items = (list as TwoRegisterInstruction).registerA
@@ -178,13 +182,13 @@ val swiftKeyEmojiPanel = patch(
         // The first parameter is SwiftKey's interface for an emoji button.
         val emojiButton = setup.parameterTypes[0].toString()
         // The "may this button be held" check is built right after the button's holder.
-        val holder = setupCode.indexOfFirst { instruction ->
+        val holder = setupCode.indexOfFirstOf(2) { instruction ->
             instruction.method?.let {
                 it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == emojiButton
             } == true
         }
         check(holder >= 0)
-        val (predicate, wrapped) = setupCode.withIndex().first { (index, instruction) ->
+        val (predicate, wrapped) = setupCode.withIndex().firstOf(2) { (index, instruction) ->
             index > holder && instruction.method?.let {
                 it.name == "<init>" &&
                     it.parameterTypes.map(CharSequence::toString) ==
@@ -192,9 +196,9 @@ val swiftKeyEmojiPanel = patch(
             } == true
         }.let { it.index to it.value as Instruction35c }
         // The type it is used as: that of the parameter it is passed to.
-        val predicateType = setupCode.drop(predicate + 1).firstNotNullOf { instruction ->
-            val call = instruction.method ?: return@firstNotNullOf null
-            val used = instruction as? Instruction35c ?: return@firstNotNullOf null
+        val predicateType = setupCode.drop(predicate + 1).notNullOf { instruction ->
+            val call = instruction.method ?: return@notNullOf null
+            val used = instruction as? Instruction35c ?: return@notNullOf null
             val registers = listOf(used.registerC, used.registerD, used.registerE, used.registerF, used.registerG)
                 .take(used.registerCount)
             val at = registers.indexOf(wrapped.registerC) - if (instruction.opcode == Opcode.INVOKE_STATIC) 0 else 1
@@ -253,7 +257,7 @@ val swiftKeyEmojiPanel = patch(
         // The extension reaches into these by name; give it the names this SwiftKey uses.
         fun Method.types() = parameterTypes.map(CharSequence::toString)
         val creations = pages.implementation!!.instructions.toList()
-        val created = creations.first { instruction ->
+        val created = creations.firstOf { instruction ->
             instruction.method?.let {
                 it.name == "<init>" && it.parameterTypes.size == 6 &&
                     it.parameterTypes[2].toString() == "I" && it.parameterTypes[3].toString() == "I"
@@ -305,7 +309,7 @@ val swiftKeyEmojiPanel = patch(
         }.name
 
         val drawn = VariantPopup.method
-        val drawnState = classDefBy(drawn.implementation!!.instructions.first { it.opcode == Opcode.CHECK_CAST }
+        val drawnState = classDefBy(drawn.implementation!!.instructions.firstOf(5) { it.opcode == Opcode.CHECK_CAST }
             .let { ((it as ReferenceInstruction).reference as TypeReference).type })
         val stateVariants = drawnState.fields.single { it.type == "Ljava/util/List;" }.name
         val stateAction = drawnState.fields.single { it.type == "Ljava/lang/Runnable;" }.name
@@ -314,14 +318,14 @@ val swiftKeyEmojiPanel = patch(
         // The Recent list: the source made just before the page for the tab named RECENTS.
         val tabs = classDefBy(constructor.types()[4]).methods.single { it.name == "<clinit>" }
             .implementation!!.instructions.toList()
-        val named = tabs.indexOfFirst {
+        val named = tabs.indexOfFirstOf {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "RECENTS"
         }
-        val recentsTab = tabs.drop(named).first { it.opcode == Opcode.SPUT_OBJECT }.field!!.toString()
-        val asked = creations.indexOfFirst { it.field?.toString() == recentsTab }
-        val make = creations.drop(asked).indexOfFirst { it.method?.toString() == created.toString() } + asked
+        val recentsTab = tabs.drop(named).firstOf(13) { it.opcode == Opcode.SPUT_OBJECT }.field!!.toString()
+        val asked = creations.indexOfFirstOf { it.field?.toString() == recentsTab }
+        val make = creations.drop(asked).indexOfFirstOf { it.method?.toString() == created.toString() } + asked
         val sourceRegister = (creations[make] as RegisterRangeInstruction).startRegister + 1
-        val made = creations.take(make).last {
+        val made = creations.take(make).lastOf(3) {
             it.opcode == Opcode.NEW_INSTANCE && (it as OneRegisterInstruction).registerA == sourceRegister
         }
         val recents = classDefBy(((made as ReferenceInstruction).reference as TypeReference).type)
@@ -332,7 +336,7 @@ val swiftKeyEmojiPanel = patch(
         val storeField = recents.fields.single { classDefByOrNull(it.type)?.announcer() != null }
         val store = classDefBy(storeField.type)
         val current = store.methods.single { it.returnType == "Ljava/lang/Object;" && it.parameterTypes.isEmpty() }
-            .implementation!!.instructions.firstNotNullOf { it.field }.name
+            .implementation!!.instructions.notNullOf { it.field }.name
 
         val names = mapOf(
             "pageFields" to pageFields, "openName" to open, "closeName" to close, "itemName" to item,

@@ -5,6 +5,7 @@
 
 package app.fakh.patches.github
 
+import app.mtndalepatches.patches.common.firstOf
 import app.fakh.patches.github.shared.Constants.NAV_TABS
 import app.fakh.patches.github.shared.Constants.BACKGROUND_BLUR
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
@@ -162,7 +163,7 @@ private fun fillFragmentNames() {
     val fragment = setPrimary.parameterTypes.first().toString()
     val primary = setPrimary.implementation!!.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
         .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
-        .first { it.definingClass == manager && it.type == fragment }
+        .firstOf { it.definingClass == manager && it.type == fragment }
     val childManager = Fingerprint(
         definingClass = fragment,
         returnType = manager,

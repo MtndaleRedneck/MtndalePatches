@@ -4,6 +4,7 @@
  */
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.indexOfFirstOf
 import app.mtndalepatches.patches.common.SWIFTKEY_PASSWORD_CONFIG
 import app.mtndalepatches.patches.common.SWIFTKEY_TELEMETRY_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
@@ -70,7 +71,7 @@ val swiftKeyPasswordToolbar = patch(
         check(method.implementation!!.registerCount in 2..16)
         val code = method.implementation!!.instructions.toList()
         // The flag read right before the one test for "not zero".
-        val suppressed = (code[code.indexOfFirst { it.opcode == Opcode.IF_NEZ } - 1] as ReferenceInstruction)
+        val suppressed = (code[code.indexOfFirstOf { it.opcode == Opcode.IF_NEZ } - 1] as ReferenceInstruction)
             .reference as FieldReference
         check(suppressed.definingClass == method.definingClass && suppressed.type == "Z")
         method.addInstructionsWithLabels(

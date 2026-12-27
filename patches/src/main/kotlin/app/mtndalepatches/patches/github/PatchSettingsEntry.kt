@@ -1,5 +1,7 @@
 package app.mtndalepatches.patches.github
 
+import app.mtndalepatches.patches.common.indexOfFirstOf
+import app.mtndalepatches.patches.common.firstOf
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -110,25 +112,25 @@ internal val githubPatchSettings = patch {
         fun MethodReference.takes(vararg types: String) = parameterTypes.map(CharSequence::toString) == types.toList()
         // The row goes in as soon as the empty screen exists, ahead of every stock row: that is when the screen is
         // handed its manager, the first call that takes anything but text.
-        val screenReady = instructions.withIndex().first { (index, _) ->
+        val screenReady = instructions.withIndex().firstOf(6) { (index, _) ->
             calls[index]?.let { it.definingClass == PREF && it.returnType == "V" && it.parameterTypes.size == 1 } == true
         }
         check(!calls[screenReady.index]!!.takes("Ljava/lang/String;"))
-        val context = calls.filterNotNull().first { it.returnType == CONTEXT && it.takes() }
+        val context = calls.filterNotNull().firstOf { it.returnType == CONTEXT && it.takes() }
         // A row is keyed, then titled with a string resource, then told it changed.
-        val keyed = instructions.indexOfFirst {
+        val keyed = instructions.indexOfFirstOf {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "key_notifications"
         }
         val setKey = calls.drop(keyed).filterNotNull().first()
         check(setKey.definingClass == PREF && setKey.takes("Ljava/lang/String;") && setKey.returnType == "V")
-        val titled = calls.indices.first { index ->
+        val titled = calls.indices.firstOf(21) { index ->
             index > 0 && calls[index]?.let { it.definingClass == PREF && it.takes("Ljava/lang/String;") } == true &&
                 instructions[index - 1].opcode == Opcode.MOVE_RESULT_OBJECT
         }
         val setTitle = calls[titled]!!
         val changed = calls[titled + 1]!!
         check(setTitle.name != setKey.name && changed.definingClass == PREF && changed.takes() && changed.returnType == "V")
-        val add = calls.filterNotNull().first { it.definingClass == GROUP && it.takes(PREF) && it.returnType == "V" }
+        val add = calls.filterNotNull().firstOf { it.definingClass == GROUP && it.takes(PREF) && it.returnType == "V" }
         val ready = screenReady.value as Instruction35c
         check(builder.implementation!!.registerCount == 15 && ready.registerC == 3)
         // Reuse the stock divider layout between sections.

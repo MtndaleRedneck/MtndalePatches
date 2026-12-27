@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.firstOf
 import app.mtndalepatches.patches.common.fillNames
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -113,10 +114,10 @@ val swiftKeyPatchSettings = patch(
         val find = group.methods.single { it.returnType == PREFERENCE && it.types() == listOf("Ljava/lang/CharSequence;") }
         val add = group.methods.single { it.returnType == "V" && it.types() == listOf(PREFERENCE) }
         // Looking a preference up compares its key; sorting compares the order, then the title.
-        val key = find.fields().first { it.definingClass == PREFERENCE && it.type == "Ljava/lang/String;" }.name
+        val key = find.fields().firstOf { it.definingClass == PREFERENCE && it.type == "Ljava/lang/String;" }.name
         val sorting = preference.methods.single { it.name == "compareTo" }.fields()
-        val order = sorting.first { it.type == "I" }.name
-        val title = sorting.first { it.type == "Ljava/lang/CharSequence;" }.name
+        val order = sorting.firstOf { it.type == "I" }.name
+        val title = sorting.firstOf { it.type == "Ljava/lang/CharSequence;" }.name
         val setTitle = preference.methods.single { method ->
             method.returnType == "V" && method.types() == listOf("Ljava/lang/CharSequence;") &&
                 method.implementation!!.instructions.any {

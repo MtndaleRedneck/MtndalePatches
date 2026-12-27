@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.firstOf
 import app.mtndalepatches.patches.common.SWIFTKEY_AI_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
@@ -74,9 +75,9 @@ private class ModelDescription(start: String) : Fingerprint(
 )
 
 /** The model's "enabled" flag: the first one its toString() reads. */
-private fun enabledFlag(start: String): FieldReference =
+private fun enabledFlag(start: String, flags: Int = 1): FieldReference =
     ModelDescription(start).method.implementation!!.instructions
-        .first { it.opcode == Opcode.IGET_BOOLEAN }
+        .firstOf(flags) { it.opcode == Opcode.IGET_BOOLEAN }
         .let { (it as ReferenceInstruction).reference as FieldReference }
 
 private object RichInputSettingsVisibility : Fingerprint(
@@ -162,7 +163,7 @@ val swiftKeyHideAiExtras = patch(
         fun composerCall(index: Int) = ((cardCode[index] as? ReferenceInstruction)?.reference as? MethodReference)
             ?.takeIf { it.definingClass == composer }
         // startRestartGroup(key) opens the card; endRestartGroup() closes it, right before the method returns.
-        val start = cardCode.indices.first { index ->
+        val start = cardCode.indices.firstOf { index ->
             composerCall(index)?.let {
                 it.returnType == composer && it.parameterTypes.map(CharSequence::toString) == listOf("I")
             } == true
@@ -221,7 +222,7 @@ val swiftKeyHideAiExtras = patch(
         }
 
         // Change only the two UI reads. Keep the data models, serializers and stock account paths unchanged.
-        val imageCreator = enabledFlag("BingImageCreatorParametersModel(enabled=")
+        val imageCreator = enabledFlag("BingImageCreatorParametersModel(enabled=", flags = 2)
         val cameraRemix = enabledFlag("CameraRemixModel(enabled=")
         val consumers = listOf(
             Fingerprint(

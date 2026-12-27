@@ -1,5 +1,9 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.notNullOf
+import app.mtndalepatches.patches.common.indexOfFirstOf
+import app.mtndalepatches.patches.common.lastOf
+import app.mtndalepatches.patches.common.firstOf
 import app.mtndalepatches.patches.common.fillNames
 import app.mtndalepatches.patches.common.SWIFTKEY_SAVE_WORD_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
@@ -43,7 +47,7 @@ internal fun keyFeedbackConstructor(): MutableMethod {
 /** The field the constructor keeps its context in. */
 internal fun keyFeedbackContext(constructor: Method) = constructor.implementation!!.instructions
     .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-    .first { it.definingClass == constructor.definingClass && it.type == "Landroid/content/Context;" }
+    .firstOf { it.definingClass == constructor.definingClass && it.type == "Landroid/content/Context;" }
 
 /** SwiftKey's own task that adds a word to what it has learned. */
 private object AddWordTask : Fingerprint(strings = listOf("User model must be writable when calling addToUserModel"))
@@ -98,15 +102,15 @@ val swiftKeySaveWord = patch(
         val contextType = add.parameterTypes.single().toString()
 
         // The task asks the holder's preferences whether a consent change is waiting, then waits for the engine.
-        val asked = addCode.indexOfFirst { it.method?.returnType == "Z" }
+        val asked = addCode.indexOfFirstOf(2) { it.method?.returnType == "Z" }
         val consent = addCode[asked].method!!
-        val preferencesRead = addCode.take(asked).last { it.field != null }.field!!
+        val preferencesRead = addCode.take(asked).lastOf(3) { it.field != null }.field!!
         val holderType = preferencesRead.definingClass
-        val ready = addCode.drop(asked + 1).first { it.method?.returnType == "Z" }.method!!
+        val ready = addCode.drop(asked + 1).firstOf { it.method?.returnType == "Z" }.method!!
         val engineType = ready.definingClass
-        val engine = addCode.first { it.field?.definingClass == contextType && it.field?.type == engineType }.field!!
-        val trainer = addCode.indexOfFirst { it.method?.name == "getTrainer" }
-        val session = addCode.take(trainer).last { it.field?.definingClass == engineType }.field!!
+        val engine = addCode.firstOf { it.field?.definingClass == contextType && it.field?.type == engineType }.field!!
+        val trainer = addCode.indexOfFirstOf { it.method?.name == "getTrainer" }
+        val session = addCode.take(trainer).lastOf { it.field?.definingClass == engineType }.field!!
         val write = classDefBy(contextType).methods.single { method ->
             method.returnType == "V" && method.parameterTypes.isEmpty() && method.implementation?.instructions?.any {
                 ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Couldn't write user model"
@@ -124,7 +128,7 @@ val swiftKeySaveWord = patch(
         val sendCode = send.implementation!!.instructions.toList()
         // The holder keeps its members untyped, so each is known by what it is cast to after being read.
         fun held(wanted: (String) -> Boolean): Pair<String, String> {
-            val index = sendCode.indices.first { index ->
+            val index = sendCode.indices.firstOf { index ->
                 sendCode[index].field?.definingClass == holderType &&
                     sendCode[index + 1].opcode == Opcode.CHECK_CAST && wanted(sendCode[index + 1].type!!)
             }
@@ -135,22 +139,22 @@ val swiftKeySaveWord = patch(
                 ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "INCOGNITO_OFF"
             }
         } == true
-        val state = sendCode.firstNotNullOf { instruction -> instruction.field?.takeIf { isIncognito(it.type) && it.definingClass != it.type } }
+        val state = sendCode.notNullOf { instruction -> instruction.field?.takeIf { isIncognito(it.type) && it.definingClass != it.type } }
         val mode = held { it == state.definingClass }.first
-        val made = sendCode.indexOfFirst { it.type == add.definingClass }
-        val wrapper = sendCode.drop(made + 1).first { instruction ->
+        val made = sendCode.indexOfFirstOf { it.type == add.definingClass }
+        val wrapper = sendCode.drop(made + 1).firstOf(3) { instruction ->
             instruction.opcode == Opcode.NEW_INSTANCE &&
                 classDefByOrNull(instruction.type!!)?.fields?.toList()?.size == 1
         }.type!!
         val wrapperField = classDefBy(wrapper).fields.single()
-        val submit = sendCode.drop(made + 1).mapNotNull { it.method }.first { call ->
+        val submit = sendCode.drop(made + 1).mapNotNull { it.method }.firstOf { call ->
             call.parameterTypes.size == 1 && call.parameterTypes[0].toString() in classDefBy(wrapper).interfaces
         }
         val service = held { it == submit.definingClass }.first
 
         // Removing a word writes the list of removals in a folder reached through the engine's model handler.
         val remove = RemoveWordTask.method.implementation!!.instructions.toList()
-        val directory = remove.indexOfFirst { it.method?.returnType == "Ljava/io/File;" }
+        val directory = remove.indexOfFirstOf { it.method?.returnType == "Ljava/io/File;" }
         val (handler, store, folders) = remove.take(directory).mapNotNull { it.field }.takeLast(3)
         check(handler.definingClass == engineType && store.definingClass == handler.type &&
             folders.definingClass == store.type)
