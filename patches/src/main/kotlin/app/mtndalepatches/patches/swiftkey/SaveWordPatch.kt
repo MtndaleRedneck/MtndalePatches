@@ -4,24 +4,40 @@ import app.mtndalepatches.patches.common.SWIFTKEY_SAVE_WORD_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SAVE_WORD = "$SWIFTKEY_RUNTIME/SaveWord;"
 
 /** Holding a suggestion builds the "Remove prediction?" popup here. */
-private object RemovePopup : Fingerprint(definingClass = "Lxb0/w0;", name = "a", returnType = "Lj/k;")
-
-/** SwiftKey's key press feedback, for the popup's buttons to vibrate as keys do. */
-private object Feedback : Fingerprint(
-    definingClass = "Lob0/c;",
-    name = "<init>",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;", "Lob0/n1;"),
+internal object RemovePopup : Fingerprint(
+    strings = listOf("Source Model: ", "Probability: %.8f"),
+    filters = listOf(methodCall(parameters = listOf("Landroid/app/Dialog;", "Landroid/os/IBinder;"))),
 )
+
+/**
+ * SwiftKey's key press feedback, for buttons to vibrate as keys do: the class the popup above is handed to buzz
+ * with, its third parameter.
+ */
+internal fun keyFeedbackConstructor(): MutableMethod {
+    val feedback = RemovePopup.method.parameterTypes[2].toString()
+    return mutableClassDefBy(feedback).methods.single {
+        it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Context;"
+    }
+}
+
+/** The field the constructor keeps its context in. */
+internal fun keyFeedbackContext(constructor: Method) = constructor.implementation!!.instructions
+    .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+    .first { it.definingClass == constructor.definingClass && it.type == "Landroid/content/Context;" }
 
 private val saveWordMarker = featureMarker(SWIFTKEY_SAVE_WORD_CONFIG)
 
@@ -37,15 +53,14 @@ val swiftKeySaveWord = patch(
     execute {
         val popup = RemovePopup.method
         val code = popup.implementation!!.instructions.toList()
-        fun calls(owner: String, name: String) = code.withIndex().filter { (_, instruction) ->
-            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
-                it.definingClass == owner && it.name == name
-            } == true
+        fun calls(vararg parameters: String) = code.withIndex().filter { (_, instruction) ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
+                ?.parameterTypes?.map(CharSequence::toString) == parameters.toList()
         }
         // The stock popup is the last one in the method; an earlier one is for SwiftKey's own debugging.
-        val ok = calls("Lwp/b;", "u").single()
-        val no = calls("Lwp/b;", "r").single()
-        val shown = calls("Lm50/n;", "w").last()
+        // Its builder is told the OK button first, then the cancel button.
+        val (ok, no) = calls("Ljava/lang/String;", "Landroid/content/DialogInterface\$OnClickListener;")
+        val shown = calls("Landroid/app/Dialog;", "Landroid/os/IBinder;").last()
         check(shown.index > no.index && no.index > ok.index)
 
         // Later instructions first, so the earlier places stay where they are.
@@ -60,12 +75,12 @@ val swiftKeySaveWord = patch(
             "invoke-static {p1, p3, p4}, $SAVE_WORD->opening(Landroid/content/Context;Ljava/lang/Object;Ljava/lang/Object;)V",
         )
 
-        val feedback = Feedback.method
+        val feedback = keyFeedbackConstructor()
         val built = feedback.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }
         feedback.addInstructions(
             built.index,
             """
-                iget-object v0, p0, Lob0/c;->a:Landroid/content/Context;
+                iget-object v0, p0, ${keyFeedbackContext(feedback)}
                 invoke-static {p0, v0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->keyFeedbackCreated(Ljava/lang/Object;Landroid/content/Context;)V
             """.trimIndent(),
         )
