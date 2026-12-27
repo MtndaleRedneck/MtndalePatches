@@ -1,3 +1,8 @@
+## 1.0.0-dev.21 (2026-12-27)
+
+Fixed:
+- **GitHub:** an extra "GitHub" bar no longer shows above every screen when the Start page is Inbox.
+
 ## 1.0.0-dev.20 (2026-12-27)
 
 Added:
