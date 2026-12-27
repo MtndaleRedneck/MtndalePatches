@@ -169,6 +169,7 @@ internal val swiftKeyGalleryVisibility = patch {
         // Its items are the list the stock list adapter counts.
         val (differ, items) = classDefBy(adapter.superclass!!).methods.notNullOf { method ->
             val code = method.implementation?.instructions?.toList() ?: return@notNullOf null
+            if (code.none { it.method?.name == "size" }) return@notNullOf null
             val size = code.indexOfFirstOf { it.method?.let { call -> call.name == "size" } == true }
             if (method.returnType != "I" || method.parameterTypes.isNotEmpty() || size < 2) return@notNullOf null
             val list = code[size - 1].field?.takeIf { it.type == "Ljava/util/List;" }
