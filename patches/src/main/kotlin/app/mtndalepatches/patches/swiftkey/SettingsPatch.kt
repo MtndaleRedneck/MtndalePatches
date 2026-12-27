@@ -42,7 +42,7 @@ private val settingsActivity = resourcePatch {
 
 private object HomePreferences : Fingerprint(
     definingClass = "Lcom/touchtype/materialsettingsx/HomeScreenFragment;",
-    name = "u",
+    // The fragment's one method with this signature, its onCreatePreferences under a scrambled name.
     parameters = listOf("Ljava/lang/String;", "Landroid/os/Bundle;"),
     returnType = "V",
 )
