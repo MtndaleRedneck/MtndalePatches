@@ -15,6 +15,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import app.morphe.patcher.patch.classDefBy
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val SETTINGS = "Lcom/github/android/settings/SettingsFragment;"
@@ -30,7 +34,13 @@ private const val PATCH_SCREEN = "Lapp/mtndalepatches/extension/github/GitHubPat
 private const val INSTALL = "mtndaleAddPatchSettings"
 internal const val LOCAL_OPTIONS = "Lapp/mtndalepatches/extension/github/LocalOptions;"
 
-private object SettingsBuilder : Fingerprint(definingClass = SETTINGS, name = "r3", parameters = emptyList(), returnType = "V")
+/** Builds GitHub's Settings rows. Its name is scrambled, so it is found by the keys it gives them. */
+private object SettingsBuilder : Fingerprint(
+    definingClass = SETTINGS,
+    parameters = emptyList(),
+    returnType = "V",
+    strings = listOf("settings_preferences", "key_notifications"),
+)
 private object ApplicationStart : Fingerprint(definingClass = APP, name = "onCreate", parameters = emptyList(), returnType = "V")
 
 /** Declares a private screen of ours in GitHub's manifest. */
@@ -74,36 +84,60 @@ internal val githubPatchSettings = patch {
     dependsOn(githubScreen("GitHubPatchSettings", "Mtndale Patches"), managerVisibility)
     extendWith("extensions/github.mpe")
     execute {
+        // The preference library's members are renamed, so each is found by its type or by how GitHub uses it.
         val preference = mutableClassDefBy(PREF)
-        check(preference.methods.any { it.name == "A" && it.parameterTypes.singleOrNull()?.toString() == "Ljava/lang/String;" && it.returnType == "V" })
-        val intent = preference.fields.single { it.name == "C" && it.type == INTENT }
+        val intent = preference.fields.single { it.type == INTENT }
         check(AccessFlags.PUBLIC.isSet(intent.accessFlags) && !AccessFlags.STATIC.isSet(intent.accessFlags))
-        val icon = preference.fields.single { it.name == "A" && it.type == DRAWABLE }
+        val icon = preference.fields.single { it.type == DRAWABLE }
         check(AccessFlags.PUBLIC.isSet(icon.accessFlags) && !AccessFlags.STATIC.isSet(icon.accessFlags))
-        val layout = preference.fields.single { it.name == "V" && it.type == "I" }
-        check(AccessFlags.PUBLIC.isSet(layout.accessFlags))
-        val click = preference.methods.single { it.name == "s" && it.parameterTypes.singleOrNull() == "Landroid/view/View;" }
+        val click = preference.methods.single {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+                it.parameterTypes.singleOrNull()?.toString() == "Landroid/view/View;"
+        }
         val clickReferences = click.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
-        check("$PREF->C:$INTENT" in clickReferences && "${CONTEXT}->startActivity($INTENT)V" in clickReferences)
+        check("$PREF->${intent.name}:$INTENT" in clickReferences && "${CONTEXT}->startActivity($INTENT)V" in clickReferences)
         val start = ApplicationStart.method
         val boot = start.implementation!!.instructions
         val superCall = boot[1] as Instruction35c
         check(superCall.opcode == Opcode.INVOKE_SUPER && superCall.registerCount == 1 && superCall.registerC == 0)
-        check(superCall.reference.toString() == "Leaj;->onCreate()V")
+        val parent = classDefBy(APP).superclass
+        check(superCall.reference.toString() == "$parent->onCreate()V")
         start.addInstructions(2, "invoke-static {v0}, $LOCAL_OPTIONS->initialize($CONTEXT)V")
 
         val builder = SettingsBuilder.method
         val instructions = builder.implementation!!.instructions.toList()
-        // The row goes in as soon as the empty screen exists, ahead of every stock row.
-        val screenReady = instructions.withIndex().first { (_, ins) ->
-            (ins as? ReferenceInstruction)?.reference.toString().startsWith("$PREF->k(")
+        val calls = instructions.map { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        fun MethodReference.takes(vararg types: String) = parameterTypes.map(CharSequence::toString) == types.toList()
+        // The row goes in as soon as the empty screen exists, ahead of every stock row: that is when the screen is
+        // handed its manager, the first call that takes anything but text.
+        val screenReady = instructions.withIndex().first { (index, _) ->
+            calls[index]?.let { it.definingClass == PREF && it.returnType == "V" && it.parameterTypes.size == 1 } == true
         }
+        check(!calls[screenReady.index]!!.takes("Ljava/lang/String;"))
+        val context = calls.filterNotNull().first { it.returnType == CONTEXT && it.takes() }
+        // A row is keyed, then titled with a string resource, then told it changed.
+        val keyed = instructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "key_notifications"
+        }
+        val setKey = calls.drop(keyed).filterNotNull().first()
+        check(setKey.definingClass == PREF && setKey.takes("Ljava/lang/String;") && setKey.returnType == "V")
+        val titled = calls.indices.first { index ->
+            index > 0 && calls[index]?.let { it.definingClass == PREF && it.takes("Ljava/lang/String;") } == true &&
+                instructions[index - 1].opcode == Opcode.MOVE_RESULT_OBJECT
+        }
+        val setTitle = calls[titled]!!
+        val changed = calls[titled + 1]!!
+        check(setTitle.name != setKey.name && changed.definingClass == PREF && changed.takes() && changed.returnType == "V")
+        val add = calls.filterNotNull().first { it.definingClass == GROUP && it.takes(PREF) && it.returnType == "V" }
         val ready = screenReady.value as Instruction35c
         check(builder.implementation!!.registerCount == 15 && ready.registerC == 3)
         // Reuse the stock divider layout between sections.
         val dividerStore = instructions.withIndex().first { (_, ins) ->
-            (ins as? ReferenceInstruction)?.reference.toString() == "$PREF->V:I"
+            ins.opcode == Opcode.IPUT && (ins as ReferenceInstruction).reference.toString().startsWith("$PREF->")
         }
+        val layoutReference = (dividerStore.value as ReferenceInstruction).reference as FieldReference
+        val layout = preference.fields.single { it.name == layoutReference.name && it.type == "I" }
+        check(AccessFlags.PUBLIC.isSet(layout.accessFlags))
         val dividerRegister = (dividerStore.value as Instruction22c).registerA
         val divider = instructions[dividerStore.index - 1]
         check(divider.opcode == Opcode.CONST && (instructions[dividerStore.index - 1] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == dividerRegister)
@@ -113,28 +147,28 @@ internal val githubPatchSettings = patch {
             AccessFlags.STATIC.value or AccessFlags.PRIVATE.value, null, null, MutableMethodImplementation(7),
         ).toMutable()
         method.addInstructions(0, """
-            invoke-virtual {p0}, Lndi;->g3()$CONTEXT
+            invoke-virtual {p0}, $context
             move-result-object v0
             new-instance v1, $PREF
             const/4 v3, 0x0
             invoke-direct {v1, v0, v3}, $PREF-><init>(${CONTEXT}Landroid/util/AttributeSet;)V
             const-string v2, "mtndale_patches"
-            invoke-virtual {v1, v2}, $PREF->x(Ljava/lang/String;)V
+            invoke-virtual {v1, v2}, $setKey
             const-string v2, "Mtndale Patches"
-            invoke-virtual {v1, v2}, $PREF->A(Ljava/lang/String;)V
+            invoke-virtual {v1, v2}, $setTitle
             invoke-static {v0}, $PATCH_SCREEN->entry($CONTEXT)$INTENT
             move-result-object v2
-            iput-object v2, v1, $PREF->C:$INTENT
-            invoke-virtual {v1}, $PREF->w()V
+            iput-object v2, v1, $PREF->${intent.name}:$INTENT
+            invoke-virtual {v1}, $changed
             invoke-static {v0}, $PATCH_SCREEN->icon($CONTEXT)$DRAWABLE
             move-result-object v2
-            iput-object v2, v1, $PREF->A:$DRAWABLE
-            invoke-virtual {p1, v1}, $GROUP->F($PREF)V
+            iput-object v2, v1, $PREF->${icon.name}:$DRAWABLE
+            invoke-virtual {p1, v1}, $add
             new-instance v1, $CATEGORY
             invoke-direct {v1, v0, v3}, $CATEGORY-><init>(${CONTEXT}Landroid/util/AttributeSet;)V
             const v2, $dividerLayout
-            iput v2, v1, $PREF->V:I
-            invoke-virtual {p1, v1}, $GROUP->F($PREF)V
+            iput v2, v1, $PREF->${layout.name}:I
+            invoke-virtual {p1, v1}, $add
             return-void
         """.trimIndent())
         mutableClassDefBy(SETTINGS).methods.add(method)
