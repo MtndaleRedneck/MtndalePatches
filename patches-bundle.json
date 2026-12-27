@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-27T01:47:27",
-  "description": "MtndalePatches 1.0-dev.13\nDecember 26, 2026\n\nAdded:\n- SwiftKey: Combined emoji tab, a switch in Mtndale Patches, off by default. One tab shows a few suggestions, then your locked emoji, then recent ones, with no repeats. Hold an emoji there and tap the padlock to lock or unlock it. It replaces the search (magnifier) and Recent tabs.\n- SwiftKey: Clone patch, off by default, installs SwiftKey as a second copy. A clone cannot sign in to a Microsoft or Google account; the only way to sign in is to delete the original SwiftKey and patch without Clone.\n- GitHub: Preview for SVG files, off by default. Scripts and outside links in the file are not run or loaded.\n\nFixed:\n- SwiftKey: no clipboard hint on the emoji key in fields where holding it does nothing, such as passwords.\n- SwiftKey: Back leaves the emoji panel to SwiftKey if its tab row cannot be closed.\n- SwiftKey: Back also returns to letters from a PIN or phone pad shown in a text field.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.13/patches-1.0.0-dev.13.mpp",
+  "created_at": "2026-12-27T04:15:45",
+  "description": "MtndalePatches 1.0-dev.14\nDecember 26, 2026\n\nAdded:\n- SwiftKey: Save word, a switch in Mtndale Patches, off by default. Hold a word in the suggestion bar to Save it to your learned words, Remove it, or Cancel. Saving also brings back a word you removed earlier. Not offered in password fields or incognito.\n\nFixed:\n- SwiftKey: holding the emoji key for the clipboard now lets go of the key the way holding the mic does.\n- SwiftKey: the navigation bar shows the plain Back arrow while Back would return to the keyboard. Gesture navigation may not show a difference.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.14/patches-1.0.0-dev.14.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.13"
+  "version": "1.0.0-dev.14"
 }
