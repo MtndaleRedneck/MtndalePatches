@@ -48,6 +48,11 @@ public final class ProfileExtras {
                 && text.contains(", isOrganization=false,");
     }
 
+    /** Whether the Organizations row is left out: the switch is on and the profile is the signed-in user's own. */
+    public static boolean hideOrganizations(Object user) {
+        return Features.on("fakh_hide_organizations") && String.valueOf(user).contains(", isViewer=true,");
+    }
+
     /** Whether to show the "Follows you" indicator on user profiles. */
     public static boolean followsYouEnabled() {
         return Features.on("fakh_follows_you");

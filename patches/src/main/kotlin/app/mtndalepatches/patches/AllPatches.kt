@@ -20,6 +20,7 @@ import app.fakh.patches.github.hideAgentSessionButtonPatch
 import app.fakh.patches.github.hideCopilotDisclaimerPatch
 import app.fakh.patches.github.hideDiffSignsPatch
 import app.fakh.patches.github.hideLowQualityCommentsPatch
+import app.fakh.patches.github.hideOrganizationsPatch
 import app.fakh.patches.github.hideNavigationBarLabelsPatch
 import app.fakh.patches.github.hideZeroCountsPatch
 import app.fakh.patches.github.homeHeaderTextPatch
@@ -255,6 +256,7 @@ val githubProfileComponents = patch(
         linkifyLocationPatch,
         showContributionsPatch,
         accentContributionsPatch,
+        hideOrganizationsPatch,
     )
 }
 

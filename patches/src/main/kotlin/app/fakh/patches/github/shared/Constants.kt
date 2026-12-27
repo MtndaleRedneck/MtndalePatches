@@ -162,6 +162,9 @@ object Constants {
         "fakh_fork_count", "Show fork count", "Profiles", restart = false,
         group = "Pinned repositories",
     )
+    val HIDE_ORGANIZATIONS = Feature(
+        "fakh_hide_organizations", "Hide Organizations", "Profiles", restart = false,
+    )
     val HIDE_ZERO_COUNTS = Feature(
         "fakh_hide_zero_counts", "Hide zero stars and forks", "Profiles", restart = false,
         group = "Pinned repositories",

@@ -11,6 +11,7 @@ import app.fakh.patches.github.shared.Constants.SHOW_FOLLOWS_YOU
 import app.fakh.patches.github.shared.Constants.LINKIFY_LOCATION
 import app.fakh.patches.github.shared.Constants.ACCENT_CONTRIBUTIONS
 import app.fakh.patches.github.shared.Constants.SHOW_CONTRIBUTIONS
+import app.fakh.patches.github.shared.Constants.HIDE_ORGANIZATIONS
 import app.fakh.patches.github.shared.Constants.HIDE_ZERO_COUNTS
 import app.fakh.patches.github.shared.Constants.SHOW_FORK_COUNT
 import app.fakh.patches.github.shared.Constants.SHOW_JOIN_DATE
@@ -21,6 +22,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.string
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.PatchException
@@ -996,5 +999,60 @@ val hideZeroCountsPatch = patch(
 
     execute {
         register(HIDE_ZERO_COUNTS)
+    }
+}
+
+@Suppress("unused")
+val hideOrganizationsPatch = patch(
+    description = "Leaves the Organizations row out of your own profile.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GITHUB)
+    dependsOn(githubSettingsPatch)
+    extendWith("extensions/github.mpe")
+
+    execute {
+        register(HIDE_ORGANIZATIONS)
+
+        // The names of an enum's constants are strings, so they tell which field is which.
+        val kinds = methodsWith(string("TOP_REPOSITORIES")) { method, owner ->
+            method.name == "<clinit>" && owner.superclass == "Ljava/lang/Enum;"
+        }.single().first
+        val init = kinds.methods.single { it.name == "<clinit>" }.instructions.toList()
+        val named = init.indexOfFirst { it.string == "ORGANIZATIONS" }
+        val organizations = init.drop(named).first {
+            it.opcode == Opcode.SPUT_OBJECT && it.field?.type == kinds.type
+        }.field!!
+
+        val user = classesPrinting("UserOrOrganization(id=").lastOrNull()?.type
+            ?: throw PatchException("UserOrOrganization model not found")
+        val (owner, found) = methodsWith(fieldAccess(definingClass = kinds.type, name = organizations.name)) { method, _ ->
+            method.implementation?.instructions?.any {
+                it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == user
+            } == true
+        }.singleOrNull() ?: throw PatchException("The profile's list of rows not found")
+        val rows = mutableClassDefBy(owner).methods.single {
+            it.name == found.name && it.parameterTypes == found.parameterTypes && it.returnType == found.returnType
+        }
+        val code = rows.instructions.toList()
+        val at = code.indexOfFirst { it.opcode == Opcode.SGET_OBJECT && it.field?.name == organizations.name &&
+            it.field?.definingClass == kinds.type }
+        // The row is built from the line that makes it, one before its kind is read, to the line that adds it.
+        val start = at - 1
+        val added = (at until code.size).first { code[it].method?.name == "add" }
+        val model = code.subList(at, added).first { it.opcode == Opcode.IGET && it.field?.definingClass == user }
+        if (code[start].opcode != Opcode.NEW_INSTANCE) throw PatchException("The Organizations row has an unexpected shape")
+        val scratch = (code[start] as OneRegisterInstruction).registerA
+        val profile = (model as TwoRegisterInstruction).registerB
+
+        rows.addInstructionsWithLabels(
+            start,
+            """
+                invoke-static/range { v$profile .. v$profile }, $PROFILE_EXTRAS->hideOrganizations(Ljava/lang/Object;)Z
+                move-result v$scratch
+                if-nez v$scratch, :skip
+            """,
+            ExternalLabel("skip", code[added + 1]),
+        )
     }
 }

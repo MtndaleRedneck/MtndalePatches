@@ -13,7 +13,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -196,7 +195,7 @@ public final class ProfileAvatar {
                 ring.setStyle(Paint.Style.STROKE);
                 ring.setStrokeWidth(2 * density);
                 boolean night = app.mtndalepatches.extension.github.LocalOptions.darkMode(bar.getContext());
-                ring.setColor(night ? Color.WHITE : Color.BLACK);
+                ring.setColor(NavigationBar.selectedColor(night));
                 canvas.drawCircle(x, y, radius + density, ring);
             }
         }

@@ -858,6 +858,8 @@ private fun tintLabels(colors: String) {
             addInstructions(
                 0,
                 """
+                    iget-wide v0, p0, $colors->${stored[0]}:J
+                    invoke-static { v0, v1 }, $NAVIGATION_BAR->selectedColor(J)V
                     if-eqz p1, :unselected
                     iget-wide v0, p0, $colors->$selectedText:J
                     return-wide v0

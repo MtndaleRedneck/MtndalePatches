@@ -269,6 +269,19 @@ public final class NavigationBar {
      * rail they are stacked in its middle.
      */
     /** The selected tab while the bar draws its own pill, or -1. */
+    /** The colour of the selected tab's icon, as the app last drew it; 0 until a label was drawn. */
+    private static int selectedColor;
+
+    /** Injected where a tab label picks its colour, with the selected icon's packed Compose colour. */
+    public static void selectedColor(long color) {
+        selectedColor = (int) (color >>> 32);
+    }
+
+    /** The blue of the selected tab: the app's own, or GitHub's accent before it is known. */
+    static int selectedColor(boolean night) {
+        return selectedColor != 0 ? selectedColor : night ? 0xFF58A6FF : 0xFF0969DA;
+    }
+
     static int selected() {
         return slider == null || vertical ? -1 : selectedIndex;
     }
