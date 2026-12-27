@@ -88,41 +88,6 @@ private val keyboardReceivesBack = resourcePatch {
     }
 }
 
-private val emojiPanelClipboardSlot = resourcePatch {
-    execute {
-        // The row with the Emoji and GIF tabs is hub_top_row. The toolbar panel's own top bar is hidden there.
-        // Clipboard gets its own square at the right end; the stock button and the tabs end where it begins.
-        document("res/layout/hub_view.xml").use { doc ->
-            val android = "http://schemas.android.com/apk/res/android"
-            val elements = doc.getElementsByTagName("*").let { nodes ->
-                (0 until nodes.length).map { nodes.item(it) as Element }
-            }
-            fun Element.readId() = getAttributeNS(android, "id").substringAfter('/')
-            val row = elements.single { it.readId() == "hub_top_row" }
-            val button = elements.single { it.readId() == "action_button" }
-            val endAttribute = button.attributes.let { attributes ->
-                (0 until attributes.length).map { attributes.item(it) }.single { it.localName == "layout_constraintEnd_toEndOf" }
-            }
-            val app = requireNotNull(endAttribute.namespaceURI)
-            val prefix = requireNotNull(endAttribute.prefix)
-            val id = "mtndale_panel_clipboard_slot"
-            check(button.parentNode === row && elements.none { it.readId() == id })
-            val slot = doc.createElement("FrameLayout")
-            slot.setAttributeNS(android, "android:id", "@+id/$id")
-            slot.setAttributeNS(android, "android:visibility", "gone")
-            slot.setAttributeNS(android, "android:layout_width", "0dp")
-            slot.setAttributeNS(android, "android:layout_height", "0dp")
-            slot.setAttributeNS(app, "$prefix:layout_constraintDimensionRatio", "1:1")
-            slot.setAttributeNS(app, "$prefix:layout_constraintTop_toTopOf", "parent")
-            slot.setAttributeNS(app, "$prefix:layout_constraintBottom_toBottomOf", "parent")
-            slot.setAttributeNS(app, "$prefix:layout_constraintEnd_toEndOf", "parent")
-            button.removeAttributeNS(app, "layout_constraintEnd_toEndOf")
-            button.setAttributeNS(app, "$prefix:layout_constraintEnd_toStartOf", "@+id/$id")
-            row.appendChild(slot)
-        }
-    }
-}
-
 // SwiftKey's own classes are found by their text, layouts and shapes, never by their scrambled names, and the
 // names the patched code needs are read from what was found.
 
@@ -244,11 +209,11 @@ private val installedConfig = featureMarker(SWIFTKEY_CLIPBOARD_CONFIG)
 
 @Suppress("unused")
 val swiftKeyClipboardShortcuts = patch(
-    description = "Opens the clipboard from the suggestion bar, the GIF tab, or by holding the emoji key.",
+    description = "Opens the clipboard from the suggestion bar or by holding the emoji key.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(dedicatedCandidateClipboardSlot, emojiPanelClipboardSlot, keyboardReceivesBack, swiftKeyKeyFeedback, installedConfig)
+    dependsOn(dedicatedCandidateClipboardSlot, keyboardReceivesBack, swiftKeyKeyFeedback, installedConfig)
     extendWith("extensions/swiftkey.mpe")
 
     execute {
@@ -386,12 +351,6 @@ val swiftKeyClipboardShortcuts = patch(
                 it.name == "<init>" && it.types() == listOf(overlayType)
             } == true
         }
-        // The selected tab of that row, and the tab's id, as the panel's own getter reads them.
-        val selectedTab = hub.methods.single { it.name == "getSelectedToolbarTab" }
-        val tabReads = selectedTab.implementation!!.instructions.mapNotNull { it.field }
-        val tabField = tabReads.firstOf { it.definingClass == hub.type && it.type == selectedTab.returnType }.name
-        val tabIdField = tabReads.firstOf { it.definingClass == selectedTab.returnType && it.type == "I" }.name
-
         // The bar's icon colour: theme source, current theme, then three steps down to the colour itself.
         val themed = ExpandButtonTheme.method.implementation!!.instructions.toList()
         val value = themed.indexOfFirstOf { it.method?.returnType == "Ljava/lang/Integer;" }
@@ -516,8 +475,6 @@ val swiftKeyClipboardShortcuts = patch(
                 "backName" to back.name,
                 "richPanelClassName" to RichPanelState.method.definingClass.dotted(),
                 "hubClassName" to hub.type.dotted(),
-                "hubTabFieldName" to tabField,
-                "tabIdFieldName" to tabIdField,
                 "routerFieldName" to router.name,
                 "rowFieldName" to classDefBy(router.type).fields.single { it.type == overlayType }.name,
                 "rowStateFieldName" to rowState,

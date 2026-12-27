@@ -337,7 +337,7 @@ public abstract class SettingsBackupActivity extends Activity {
                         BackupStorage.write(resolver, picked, app, snapshot, job.signal, () -> job.abandoned);
                         finishFile(pending, job, "Settings exported.");
                     } else {
-                        Map<String, Boolean> decoded = BackupStorage.read(resolver, picked, app, allowlist.keys(), job.signal, () -> job.abandoned);
+                        Map<String, Boolean> decoded = BackupStorage.read(resolver, picked, app, allowlist.accepted(), job.signal, () -> job.abandoned);
                         MAIN.post(() -> {
                             if (!acceptFileResult(pending, job)) return;
                             Map<String, Boolean> changes = allowlist.delta(decoded);

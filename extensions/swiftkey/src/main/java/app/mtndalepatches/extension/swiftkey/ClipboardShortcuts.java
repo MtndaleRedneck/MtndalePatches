@@ -40,10 +40,7 @@ public final class ClipboardShortcuts {
     private static final int CLIPBOARD_ICON = 0x7f080209;
     private static final int CLIPBOARD_LABEL = 0x7f1400d7;
     private static final String PATCH_SLOT = "mtndale_clipboard_slot";
-    private static final String PANEL_SLOT = "mtndale_panel_clipboard_slot";
     private static final WeakHashMap<View, Boolean> PANEL_WATCHED = new WeakHashMap<>();
-    private static int panelSlotId;
-    private static WeakReference<View> panelSlot = new WeakReference<>(null);
     private static final int BUTTON_ID = View.generateViewId();
     private static final WeakHashMap<View, Boolean> CANDIDATE_CONTAINERS = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> HIDDEN_SYNC_ROWS = new WeakHashMap<>();
@@ -87,8 +84,6 @@ public final class ClipboardShortcuts {
     private static String backName() { return ""; }
     private static String richPanelClassName() { return ""; }
     private static String hubClassName() { return ""; }
-    private static String hubTabFieldName() { return ""; }
-    private static String tabIdFieldName() { return ""; }
     private static String routerFieldName() { return ""; }
     private static String rowFieldName() { return ""; }
     private static String rowStateFieldName() { return ""; }
@@ -139,8 +134,6 @@ public final class ClipboardShortcuts {
         Object controller = overlay.get();
         if (!clipboardAllowed(keyboard, controller) || !active(keyboard)
             || !PatchPreferences.enabled(keyboard, key)) return false;
-        // From the GIF tab the tab row has to go first, or it stays on top of the clipboard.
-        if (PatchPreferences.PANEL_CLIPBOARD.equals(key) && !dismissTabRow(keyboard)) return false;
         try {
             // This is the stock toolbar's Clipboard command, including its own eligibility checks.
             controller.getClass().getMethod(openName(), String.class).invoke(controller, (Object) null);
@@ -421,7 +414,7 @@ public final class ClipboardShortcuts {
     public static void inputViewStarted(InputMethodService keyboard) {
         activeInput = new WeakReference<>(keyboard);
         refreshCandidateContainers();
-        watchEmojiPanel(keyboard);
+        watchPanels(keyboard);
         // Keeps the last theme color saved, after the bar has taken the theme.
         View window = keyboard.getWindow().getWindow().getDecorView();
         window.postDelayed(ClipboardShortcuts::themeColor, 500);
@@ -432,89 +425,20 @@ public final class ClipboardShortcuts {
         hideCandidateContainers();
     }
 
-    /** The GIF tab is swapped in without a new input view, so the keyboard window is watched as it draws. */
-    private static void watchEmojiPanel(InputMethodService keyboard) {
+    /** Panels are swapped in without a new input view, so the keyboard window is watched as it draws. */
+    private static void watchPanels(InputMethodService keyboard) {
         Dialog dialog = keyboard.getWindow();
         if (dialog == null || dialog.getWindow() == null) return;
         View window = dialog.getWindow().getDecorView();
         if (PANEL_WATCHED.put(window, Boolean.TRUE) != null) return;
-        panelSlotId = keyboard.getResources().getIdentifier(PANEL_SLOT, "id", keyboard.getPackageName());
-        if (panelSlotId == 0) return;
         // A layout switch settles after the frame that shows it, so the arrow is checked again shortly after.
         Runnable settled = ClipboardShortcuts::syncBackArrow;
         window.getViewTreeObserver().addOnPreDrawListener(() -> {
-            syncPanelSlot(window);
             syncBackArrow();
             window.removeCallbacks(settled);
             window.postDelayed(settled, 150);
             return true;
         });
-    }
-
-    private static void syncPanelSlot(View window) {
-        InputMethodService keyboard = service.get();
-        boolean show = emojiPanelOpen() && active(keyboard) && clipboardAllowed(keyboard, overlay.get())
-            && PatchPreferences.get(keyboard).getBoolean(PatchPreferences.PANEL_CLIPBOARD, false);
-        View slot = panelSlot.get();
-        if (show && (slot == null || !slot.isAttachedToWindow())) {
-            slot = window.findViewById(panelSlotId);
-            panelSlot = new WeakReference<>(slot);
-        }
-        if (!(slot instanceof FrameLayout)) return;
-        show = show && panelHasRoom(slot);
-        FrameLayout frame = (FrameLayout) slot;
-        if (!show) {
-            if (frame.getVisibility() != View.GONE) frame.setVisibility(View.GONE);
-            return;
-        }
-        // The suggestion bar supplies the theme's colour; a mid grey reads on light and dark if none was built.
-        Integer themed = themeColor();
-        int color = themed != null ? themed : 0xff8a8a8a;
-        ImageButton button = frame.findViewById(BUTTON_ID);
-        if (button == null) {
-            button = clipboardButton(frame, PatchPreferences.PANEL_CLIPBOARD);
-            frame.addView(button, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        }
-        tint(button, color);
-        if (frame.getVisibility() != View.VISIBLE) frame.setVisibility(View.VISIBLE);
-    }
-
-    /**
-     * The icon shows on the GIF tab, not the Emoji screen, and only while SwiftKey has no button of its own at that
-     * end of the tab row.
-     */
-    private static boolean panelHasRoom(View slot) {
-        if (!(slot.getParent() instanceof View)) return false;
-        View row = (View) slot.getParent();
-        int stock = slot.getResources().getIdentifier("action_button", "id", slot.getContext().getPackageName());
-        View button = stock == 0 ? null : row.findViewById(stock);
-        if (button != null && button.getVisibility() == View.VISIBLE) return false;
-        Object hub = hubAbove(row);
-        if (hub == null) return false;
-        try {
-            // The id of the selected tab (3 emoji, 4 GIF).
-            Object tab = field(field(hub, hubTabFieldName()), tabIdFieldName());
-            return Integer.valueOf(4).equals(tab);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-            Failures.log(ignored);
-            return false;
-        }
-    }
-
-    /** The hub view a view of the tab row sits in: the panel that owns that row. */
-    private static Object hubAbove(View view) {
-        for (Object parent = view.getParent(); parent instanceof View; parent = ((View) parent).getParent()) {
-            if (parent.getClass().getName().equals(hubClassName())) return parent;
-        }
-        return null;
-    }
-
-    private static boolean emojiPanelOpen() {
-        Object controller = overlay.get();
-        if (controller == null) return false;
-        // The state of the emoji panel.
-        Object panel = currentPanel(controller);
-        return panel != null && panel.getClass().getName().equals(richPanelClassName());
     }
 
     private static Object currentPanel(Object controller) {

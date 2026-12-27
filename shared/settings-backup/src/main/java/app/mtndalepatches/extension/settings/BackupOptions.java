@@ -36,6 +36,21 @@ public final class BackupOptions {
 
     public Set<String> keys() { return defaults.keySet(); }
 
+    // An option that no longer exists, which older exports still carry. It is read and dropped.
+    private String removed;
+
+    public BackupOptions removed(String key) {
+        removed = key;
+        return this;
+    }
+
+    /** The keys a file may hold. */
+    public Set<String> accepted() {
+        Set<String> keys = new java.util.LinkedHashSet<>(defaults.keySet());
+        if (removed != null) keys.add(removed);
+        return keys;
+    }
+
     public Map<String, Boolean> snapshot() {
         Map<String, Boolean> data = new LinkedHashMap<>();
         for (Map.Entry<String, Boolean> entry : defaults.entrySet()) {
@@ -54,10 +69,12 @@ public final class BackupOptions {
 
     /** Return exactly what the restore confirmation will display, omitting unchanged values. */
     public Map<String, Boolean> delta(Map<String, Boolean> decoded) {
-        if (!valid(decoded)) return Collections.emptyMap();
+        if (decoded == null) return Collections.emptyMap();
+        Map<String, Boolean> incoming = new LinkedHashMap<>(decoded);
+        incoming.remove(removed);
+        if (!valid(incoming)) return Collections.emptyMap();
         Map<String, Boolean> current = snapshot();
         Map<String, Boolean> changes = new LinkedHashMap<>();
-        Map<String, Boolean> incoming = new LinkedHashMap<>(decoded);
         if (retired != null && incoming.containsKey(retired)) {
             if (!incoming.containsKey(replacement)) incoming.put(replacement, incoming.get(retired));
             if (!current.containsKey(retired)) current.put(retired, false);
