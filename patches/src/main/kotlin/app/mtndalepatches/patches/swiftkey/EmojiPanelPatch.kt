@@ -24,13 +24,13 @@ private const val SWITCHES = "$SWIFTKEY_RUNTIME/Switches;"
 private const val EMOJI_LOCK = "$SWIFTKEY_RUNTIME/EmojiLock;"
 
 /** The row of tabs above the panel (SwiftKey calls it the Hub): emoji, GIF, stickers, camera. */
-private object HubRow : Fingerprint(name = "<init>", strings = listOf("hubViewModel", "searchFieldViewModel"))
+internal object HubRow : Fingerprint(name = "<init>", strings = listOf("hubViewModel", "searchFieldViewModel"))
 
 /**
  * The tab a request asks for, by its toolbar item id. The toolbar's Rich media button asks for the last tab used,
  * or stickers, and the row above the panel highlights whatever id is asked for here.
  */
-private object AskedTab : Fingerprint(
+internal object AskedTab : Fingerprint(
     name = "<init>",
     parameters = listOf("I", "I", "Ljava/lang/String;", "Ljava/lang/String;"),
     strings = listOf("initialQuery"),
