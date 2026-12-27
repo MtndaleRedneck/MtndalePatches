@@ -536,7 +536,7 @@ val linkifyLocationPatch = patch(
 
 // The hooks of the join date and the contribution graph in the profile header, which the two patches share.
 internal val profileExtrasHookPatch = patch {
-    dependsOn(githubSettingsPatch)
+    dependsOn(githubSettingsPatch, apiTokenPatch)
     extendWith("extensions/github.mpe")
 
     execute {

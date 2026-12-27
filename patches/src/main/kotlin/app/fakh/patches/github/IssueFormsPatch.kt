@@ -200,6 +200,7 @@ val issueFormsPatch = patch(
     compatibleWith(COMPATIBILITY_GITHUB)
     dependsOn(
         githubSettingsPatch,
+        apiTokenPatch,
         issueFormIconPatch,
         issueFormSheetPatch,
         bytecodePatch {
