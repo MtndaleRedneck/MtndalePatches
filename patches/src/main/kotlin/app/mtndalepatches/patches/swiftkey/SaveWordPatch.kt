@@ -4,10 +4,12 @@ import app.mtndalepatches.patches.common.notNullOf
 import app.mtndalepatches.patches.common.indexOfFirstOf
 import app.mtndalepatches.patches.common.lastOf
 import app.mtndalepatches.patches.common.firstOf
-import app.mtndalepatches.patches.common.fillNames
+import app.mtndalepatches.patches.common.addMethod
+import app.mtndalepatches.patches.common.implement
 import app.mtndalepatches.patches.common.SWIFTKEY_SAVE_WORD_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
+import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -58,7 +60,6 @@ private object RemoveWordTask : Fingerprint(strings = listOf("User model must be
 private val Instruction.field get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private val Instruction.method get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private val Instruction.type get() = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
-private fun String.dotted() = removePrefix("L").removeSuffix(";").replace('/', '.')
 
 private val saveWordMarker = featureMarker(SWIFTKEY_SAVE_WORD_CONFIG)
 
@@ -160,29 +161,101 @@ val swiftKeySaveWord = patch(
         check(handler.definingClass == engineType && store.definingClass == handler.type &&
             folders.definingClass == store.type)
 
+        // SwiftKey's own classes take the extension's interfaces, each method using the members found above.
+        val bridge = SAVE_WORD.removeSuffix(";")
+        fun public(type: String) = classDefBy(type).also { check(AccessFlags.PUBLIC.isSet(it.accessFlags)) { type } }
+        fun invoke(type: String) =
+            if (AccessFlags.INTERFACE.isSet(public(type).accessFlags)) "invoke-interface" else "invoke-virtual"
+        fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+        fun FieldReference.smali() = "$definingClass->$name:$type"
+        fun bridged(type: String, role: String) = mutableClassDefBy(type).also { it.implement("$bridge\$$role;") }
+
         val controller = popup.parameterTypes[4].toString()
-        mutableClassDefBy(SAVE_WORD).fillNames(
-            mapOf(
-                "holderFieldName" to classDefBy(controller).fields.single { it.type == holderType }.name,
-                "modeFieldName" to mode,
-                "stateFieldName" to state.name,
-                "preferencesFieldName" to preferencesRead.name,
-                "consentName" to consent.name,
-                "serviceFieldName" to service,
-                "taskClassName" to wrapperField.type.dotted(),
-                "wrapperClassName" to wrapper.dotted(),
-                "wrapperFieldName" to wrapperField.name,
-                "queuedClassName" to submit.parameterTypes[0].toString().dotted(),
-                "submitName" to submit.name,
-                "engineFieldName" to engine.name,
-                "readyName" to ready.name,
-                "sessionFieldName" to session.name,
-                "writeName" to write.name,
-                "handlerFieldName" to handler.name,
-                "storeFieldName" to store.name,
-                "foldersFieldName" to folders.name,
-                "directoryName" to remove[directory].method!!.name,
-            ),
-        )
+        val holderField = classDefBy(controller).fields.single { it.type == holderType }
+        bridged(controller, "Controller").addMethod("mtndaleHolder", emptyList(), "Ljava/lang/Object;", 1, """
+            iget-object v0, p0, ${holderField.smali()}
+            return-object v0
+        """)
+
+        val holder = classDefBy(holderType)
+        fun member(name: String) = holder.fields.single { it.name == name }.smali()
+        check(AccessFlags.PUBLIC.isSet(public(wrapper).accessFlags))
+        val queued = submit.parameterTypes[0].toString()
+        bridged(holderType, "Learner").apply {
+            addMethod("mtndaleIncognitoState", emptyList(), "Ljava/lang/Object;", 1, """
+                iget-object v0, p0, ${member(mode)}
+                check-cast v0, ${state.definingClass}
+                iget-object v0, v0, ${state.smali()}
+                return-object v0
+            """)
+            addMethod("mtndaleConsentPending", emptyList(), "Z", 1, """
+                iget-object v0, p0, ${member(preferencesRead.name)}
+                check-cast v0, ${consent.definingClass}
+                ${invoke(consent.definingClass)} {v0}, ${consent.smali()}
+                move-result v0
+                return v0
+            """)
+            addMethod("mtndaleWrapperClass", emptyList(), "Ljava/lang/Class;", 1, """
+                const-class v0, $wrapper
+                return-object v0
+            """)
+            addMethod("mtndaleSubmit", listOf("Ljava/lang/Object;"), "V", 1, """
+                iget-object v0, p0, ${member(service)}
+                check-cast v0, ${submit.definingClass}
+                check-cast p1, $queued
+                ${invoke(submit.definingClass)} {v0, p1}, ${submit.smali()}
+                return-void
+            """)
+        }
+
+        val taskType = wrapperField.type
+        bridged(wrapper, "Wrapper").addMethod("mtndaleTask", listOf("Ljava/lang/Object;"), "V", 0, """
+            check-cast p1, $taskType
+            iput-object p1, p0, ${wrapperField.smali()}
+            return-void
+        """)
+        // The extension's task becomes SwiftKey's own kind.
+        val task = public(taskType)
+        check(AccessFlags.INTERFACE.isSet(task.accessFlags) && task.interfaces.isEmpty())
+        val run = task.methods.single()
+        check(run.returnType == "V" && run.parameterTypes.map(CharSequence::toString) == listOf(contextType))
+        mutableClassDefBy("$bridge\$Task;").apply {
+            implement(taskType)
+            addMethod(run.name, listOf(contextType), "V", 0, """
+                invoke-virtual {p0, p1}, $type->mtndaleRun(Ljava/lang/Object;)V
+                return-void
+            """)
+        }
+
+        bridged(contextType, "Running").apply {
+            addMethod("mtndaleEngine", emptyList(), "Ljava/lang/Object;", 1, """
+                iget-object v0, p0, ${engine.smali()}
+                return-object v0
+            """)
+            addMethod("mtndaleWrite", emptyList(), "V", 0, """
+                invoke-virtual {p0}, $contextType->${write.name}()V
+                return-void
+            """)
+        }
+        val directoryMethod = remove[directory].method!!
+        bridged(engineType, "Engine").apply {
+            addMethod("mtndaleReady", emptyList(), "Z", 1, """
+                ${invoke(engineType)} {p0}, ${ready.smali()}
+                move-result v0
+                return v0
+            """)
+            addMethod("mtndaleSession", emptyList(), "Ljava/lang/Object;", 1, """
+                iget-object v0, p0, ${session.smali()}
+                return-object v0
+            """)
+            addMethod("mtndaleDirectory", emptyList(), "Ljava/io/File;", 1, """
+                iget-object v0, p0, ${handler.smali()}
+                iget-object v0, v0, ${store.smali()}
+                iget-object v0, v0, ${folders.smali()}
+                ${invoke(directoryMethod.definingClass)} {v0}, ${directoryMethod.smali()}
+                move-result-object v0
+                return-object v0
+            """)
+        }
     }
 }
