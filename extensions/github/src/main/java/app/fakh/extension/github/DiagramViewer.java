@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.github.TopBar;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
@@ -19,7 +20,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -150,24 +151,14 @@ public final class DiagramViewer {
         });
         load(view, content, background);
 
-        float density = context.getResources().getDisplayMetrics().density;
-        int padding = Math.round(16 * density);
-        TextView close = new TextView(context);
-        close.setText("✕");
-        close.setContentDescription(context.getString(android.R.string.cancel));
-        close.setTextSize(22);
-        close.setTextColor(dark ? Color.WHITE : Color.BLACK);
-        close.setPadding(padding, padding, padding, padding);
-        close.setOnClickListener(ignored -> dialog.dismiss());
-
-        FrameLayout root = new FrameLayout(context);
-        root.setFitsSystemWindows(true);
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.addView(TopBar.titled(context, link == null ? "Diagram" : "Image", dark ? 0xFFF1F1F1 : 0xFF171717,
+                dialog::dismiss));
+        root.addView(view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         root.setBackgroundColor(Color.parseColor(background));
-        root.addView(view, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        root.addView(close, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
         dialog.setContentView(root);
+        TopBar.systemBars(dialog.getWindow(), root, Color.parseColor(background));
         dialog.setOnDismissListener(ignored -> {
             root.removeView(view);
             view.destroy();

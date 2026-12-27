@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.github.TopBar;
 import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Dialog;
@@ -80,32 +81,14 @@ final class HtmlPreview {
         settings.setJavaScriptEnabled(false);
         web.setWebViewClient(new Files(file, host, picture));
 
-        TextView close = button(activity, "←", text, density);
-        close.setContentDescription(I18n.tr("Close"));
-        close.setOnClickListener(v -> dialog.dismiss());
-        TextView title = new TextView(activity);
-        title.setText(file.name());
-        title.setTextColor(text);
-        title.setTextSize(18);
-        title.setSingleLine(true);
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.addView(close);
-        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout bar = TopBar.titled(activity, file.name(), text, dialog::dismiss);
         LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setBackgroundColor(surface);
         column.addView(bar);
         column.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        // The window draws behind the system bars.
-        column.setOnApplyWindowInsetsListener((view, insets) -> {
-            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
-                    | WindowInsets.Type.displayCutout());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return WindowInsets.CONSUMED;
-        });
-
         dialog.setContentView(column);
+        TopBar.systemBars(dialog.getWindow(), column, surface);
         dialog.setOnDismissListener(d -> web.destroy());
         dialog.show();
         Window window = dialog.getWindow();
@@ -129,17 +112,6 @@ final class HtmlPreview {
                 + "<style>html,body{margin:0;width:100%;height:100%;background:#fff}"
                 + "img{width:100%;height:100%;object-fit:contain}</style>"
                 + "<img alt='' src='" + TextUtils.htmlEncode(address) + "'>", "text/html", "utf-8", null);
-    }
-
-    /** A text button of the top bar. */
-    private static TextView button(Activity activity, String label, int color, float density) {
-        TextView view = new TextView(activity);
-        view.setText(label);
-        view.setTextColor(color);
-        view.setTextSize(22);
-        int pad = Math.round(16 * density);
-        view.setPadding(pad, pad * 3 / 4, pad, pad * 3 / 4);
-        return view;
     }
 
     /** Serves the files of the preview's host from the repository and sends tapped links to the browser. */

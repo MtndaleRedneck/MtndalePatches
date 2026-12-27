@@ -5,6 +5,7 @@
 
 package app.fakh.extension.github;
 
+import app.mtndalepatches.extension.github.TopBar;
 import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
@@ -315,13 +316,6 @@ public final class FindOnPage {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(surface);
-        // The dialog draws under the system bars; the root keeps clear of them.
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets;
-        });
-
         WebView page = new WebView(activity);
         page.setBackgroundColor(surface);
         page.setWebViewClient(new WebViewClient());
@@ -336,10 +330,8 @@ public final class FindOnPage {
                         + "<main class=\"markdown-body\" style=\"padding:16px\">" + body + "</main></body></html>",
                 "text/html", "utf-8", null);
 
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(pad, pad, pad, pad);
+        LinearLayout bar = TopBar.empty(activity, text, dialog::dismiss);
+        bar.setPadding(0, 0, pad, 0);
 
         EditText query = new EditText(activity);
         query.setHint(I18n.tr("Find on page"));
@@ -382,11 +374,11 @@ public final class FindOnPage {
         bar.addView(count);
         bar.addView(button(activity, "↑", text, () -> page.findNext(false)));
         bar.addView(button(activity, "↓", text, () -> page.findNext(true)));
-        bar.addView(button(activity, "✕", text, dialog::dismiss));
 
         root.addView(bar);
         root.addView(page, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         dialog.setContentView(root);
+        TopBar.systemBars(dialog.getWindow(), root, surface);
         dialog.setOnDismissListener(d -> {
             page.stopLoading();
             page.destroy();

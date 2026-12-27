@@ -298,20 +298,7 @@ public final class HomeLayout {
         void draw() {
             LinearLayout page = column();
             page.setBackgroundColor(surface);
-            page.setFitsSystemWindows(true);
-            LinearLayout bar = new LinearLayout(activity);
-            bar.setGravity(Gravity.CENTER_VERTICAL);
-            bar.setPadding(dp(16), 0, dp(4), 0);
-            TextView title = text("Home page layout", 20, ink);
-            title.setTypeface(Typeface.DEFAULT_BOLD);
-            bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView done = text("Done", 15, 0xFF0969DA);
-            done.setTypeface(Typeface.DEFAULT_BOLD);
-            done.setGravity(Gravity.CENTER);
-            done.setMinWidth(dp(64));
-            done.setOnClickListener(v -> dialog.dismiss());
-            bar.addView(done, new LinearLayout.LayoutParams(-2, dp(48)));
-            page.addView(bar, new LinearLayout.LayoutParams(-1, dp(56)));
+            page.addView(TopBar.titled(activity, "Home page layout", ink, dialog::dismiss));
 
             LinearLayout body = column();
             body.setPadding(dp(14), dp(8), dp(14), dp(16));
@@ -338,6 +325,7 @@ public final class HomeLayout {
             scroll.addView(body);
             page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
             dialog.setContentView(page);
+            TopBar.systemBars(dialog.getWindow(), page, surface);
         }
 
         private View row(LinearLayout shown, String name, boolean isHidden, boolean isEmpty) {
