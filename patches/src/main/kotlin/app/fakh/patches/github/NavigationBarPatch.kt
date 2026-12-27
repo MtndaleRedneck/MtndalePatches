@@ -5,6 +5,7 @@
 
 package app.fakh.patches.github
 
+import app.morphe.patcher.methodCall
 import app.mtndalepatches.patches.common.firstOf
 import app.fakh.patches.github.shared.Constants.NAV_TABS
 import app.fakh.patches.github.shared.Constants.BACKGROUND_BLUR
@@ -288,18 +289,14 @@ private fun addExtraTabs(tabType: String) {
     // A tap asks the selection method whether the tab is already open. It can be asked with the screen that showed
     // when the bar was last built, and the Profile screen then flips back to Home on a second tap, so for that tab the
     // answer is checked against the screen showing now.
-    val taps = mutableListOf<Pair<String, String>>()
-    classDefForEach { classDef ->
-        for (method in classDef.methods) {
-            val calls = method.implementation?.instructions?.mapNotNull {
-                (it as? ReferenceInstruction)?.reference as? MethodReference
-            } ?: continue
-            if (calls.any { it.definingClass == tabType && it.name == routeMethod.name } &&
-                calls.any { it.definingClass == screens.single().first && it.name == selection.name &&
-                    it.parameterTypes.firstOrNull()?.toString() == tabType }
-            ) taps += classDef.type to method.name
-        }
-    }
+    val taps = methodsWith(methodCall(definingClass = tabType, name = routeMethod.name)) { method, _ ->
+        val calls = method.implementation?.instructions?.mapNotNull {
+            (it as? ReferenceInstruction)?.reference as? MethodReference
+        }.orEmpty()
+        calls.any { it.definingClass == tabType && it.name == routeMethod.name } &&
+            calls.any { it.definingClass == screens.single().first && it.name == selection.name &&
+                it.parameterTypes.firstOrNull()?.toString() == tabType }
+    }.map { (classDef, method) -> classDef.type to method.name }
     if (taps.size != 1) throw PatchException("Tab tap method not found: $taps")
     mutableClassDefBy(taps.single().first).methods.first { it.name == taps.single().second && it.implementation != null }
         .apply {

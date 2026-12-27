@@ -5,6 +5,9 @@
 
 package app.fakh.patches.github
 
+import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.string
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.RELEASE_SWIPE
 import app.fakh.patches.shared.register
@@ -244,7 +247,7 @@ val releaseSwipePatch = patch(
         // The tag of a release is the field its toString prints after "tagName=", in the class that prints the id, the
         // name and then the tag.
         var releaseTag: String? = null
-        classDefForEach { classDef ->
+        methodsWith(string("Release(id=", StringComparisonType.EQUALS)) { method, _ -> method.name == "toString" }.map { it.first }.distinct().forEach { classDef ->
             classDef.methods.firstOrNull { it.name == "toString" }?.implementation?.instructions?.toList()?.let { code ->
                 fun has(text: String) = code.any { (((it as? ReferenceInstruction)?.reference as? StringReference)?.string) == text }
                 if (!has("Release(id=") || !has(", name=")) return@let

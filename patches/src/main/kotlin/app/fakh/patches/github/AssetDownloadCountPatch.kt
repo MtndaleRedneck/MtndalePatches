@@ -103,21 +103,14 @@ private fun addCountChip(method: MutableMethod, assetType: String, itemType: Str
     var rowAlign: FieldReference? = null
     var spacedInit: MethodReference? = null
     var commitType: String? = null
-    classDefForEach { classDef ->
-        if (classDef.methods.any { m -> m.name == "toString" && m.instructions.any { it.string == "SimpleCommit(id=" } }) {
-            commitType = classDef.type
-        }
-        if (spacedInit == null && classDef.methods.any { m ->
-                m.name == "toString" && m.instructions.any { it.string == "Arrangement#spacedAligned(" }
-            }
-        ) {
-            spacedInit = classDef.methods.singleOrNull { m ->
-                m.name == "<init>" && m.types.size == 3 && m.types[0] == "F" && m.types[1] == "Z"
-            }
+    commitType = classesPrinting("SimpleCommit(id=").lastOrNull()?.type
+    spacedInit = classesPrinting("Arrangement#spacedAligned(").firstNotNullOfOrNull { classDef ->
+        classDef.methods.singleOrNull { m ->
+            m.name == "<init>" && m.types.size == 3 && m.types[0] == "F" && m.types[1] == "Z"
         }
     }
-    classDefForEach { classDef ->
-        if (rowMeasure != null) return@classDefForEach
+    methodsWith(fieldAccess(definingClass = commitType!!)).map { it.first }.distinct().forEach { classDef ->
+        if (rowMeasure != null) return@forEach
         classDef.methods.forEach { m ->
             val body = m.instructions
             val commitAt = body.indexOfFirst { it.field?.definingClass == commitType }

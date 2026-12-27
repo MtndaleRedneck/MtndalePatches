@@ -5,6 +5,7 @@
 
 package app.fakh.patches.github
 
+import app.fakh.patches.shared.classesPrinting
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.SHOW_FOLLOWS_YOU
 import app.fakh.patches.github.shared.Constants.LINKIFY_LOCATION
@@ -111,13 +112,8 @@ val showFollowsYouPatch = patch(
 
         var userClass: ClassDef? = null
         var headerClass: ClassDef? = null
-        classDefForEach { classDef ->
-            classDef.methods.filter { it.name == "toString" }.forEach { method ->
-                val read = method.instructions.mapNotNull { it.string }
-                if ("UserOrOrganization(id=" in read) userClass = classDef
-                if ("ProfileHeaderItem(avatar=" in read) headerClass = classDef
-            }
-        }
+        userClass = classesPrinting("UserOrOrganization(id=").lastOrNull()
+        headerClass = classesPrinting("ProfileHeaderItem(avatar=").lastOrNull()
         val user = userClass ?: throw PatchException("UserOrOrganization model not found")
         val headerItem = headerClass ?: throw PatchException("ProfileHeaderItem model not found")
 
@@ -475,12 +471,7 @@ private fun RowParts.rowMethod(ownerType: String, name: String, click: String, e
 
 /** The model of the profile header, found by what it prints. */
 private fun findHeaderItem(): String {
-    var type: String? = null
-    classDefForEach { classDef ->
-        if (classDef.methods.any { m -> m.name == "toString" && m.instructions.any { it.string == "ProfileHeaderItem(avatar=" } }) {
-            type = classDef.type
-        }
-    }
+    val type = classesPrinting("ProfileHeaderItem(avatar=").lastOrNull()?.type
     return type ?: throw PatchException("ProfileHeaderItem not found")
 }
 

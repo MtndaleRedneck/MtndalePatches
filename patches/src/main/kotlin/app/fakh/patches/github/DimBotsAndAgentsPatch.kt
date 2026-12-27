@@ -5,6 +5,9 @@
 
 package app.fakh.patches.github
 
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.instanceOf
+import app.fakh.patches.shared.printingStart
 import app.fakh.patches.shared.classesPrinting
 import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
@@ -92,29 +95,16 @@ internal fun findAlpha(): Method {
  * card of a cross reference.
  */
 private fun fadeEvents() {
-    var card: String? = null
-    classDefForEach { classDef ->
-        if (classDef.methods.any { method ->
-                method.name == "toString" &&
-                    method.instructions.any { it.string?.startsWith("ListItemCrossReference(reference=") == true }
-            }
-        ) card = classDef.type
-    }
+    val card = printingStart("ListItemCrossReference(reference=").lastOrNull()
     val cardType = card ?: throw PatchException("Cross reference item not found")
     // The binding methods: a row's holder, an item and its position, and a check for the card's class.
-    val binders = mutableListOf<Target>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            val types = method.parameterTypes.map(CharSequence::toString)
-            if (!AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && types.size == 3 &&
-                types[2] == "I" && method.instructions.any {
-                    it.opcode == Opcode.INSTANCE_OF && (it as ReferenceInstruction).reference.toString() == cardType
-                }
-            ) {
-                binders += Target(classDef.type, method.signature)
+    val binders = methodsWith(instanceOf(cardType)) { method, _ ->
+        val types = method.parameterTypes.map(CharSequence::toString)
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && types.size == 3 &&
+            types[2] == "I" && method.instructions.any {
+                it.opcode == Opcode.INSTANCE_OF && (it as ReferenceInstruction).reference.toString() == cardType
             }
-        }
-    }
+    }.map { (classDef, method) -> Target(classDef.type, method.signature) }
     if (binders.isEmpty()) throw PatchException("Timeline row binding not found")
 
     binders.forEach { target ->
@@ -203,16 +193,14 @@ val dimBotsAndAgentsPatch = patch(
 
         // The composables that take a row and build the modifier it is drawn with.
         val builders = mutableMapOf<Target, String>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val types = method.parameterTypes.map(CharSequence::toString)
-                if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V" ||
-                    types.lastOrNull() != "I" || method.paddedAt() == null
-                ) {
-                    return@forEach
-                }
-                types.firstOrNull { it in items }?.let { builders[Target(classDef.type, method.signature)] = it }
+        methodsWith(methodCall(returnType = modifier, parameters = listOf(modifier, "F"))).forEach { (classDef, method) ->
+            val types = method.parameterTypes.map(CharSequence::toString)
+            if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V" ||
+                types.lastOrNull() != "I" || method.paddedAt() == null
+            ) {
+                return@forEach
             }
+            types.firstOrNull { it in items }?.let { builders[Target(classDef.type, method.signature)] = it }
         }
         if (!builders.values.containsAll(items)) throw PatchException("List rows not found: $builders")
 

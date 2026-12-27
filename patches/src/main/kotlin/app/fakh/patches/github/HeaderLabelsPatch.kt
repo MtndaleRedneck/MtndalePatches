@@ -137,7 +137,7 @@ private fun addLabelsRow(
     val startGroup = call("start group") { it.definingClass == composer && it.types == listOf("I") && it.returnType == "V" }
 
     var chipsMethod: MethodReference? = null
-    classDefForEach { classDef ->
+    methodsWith(methodCall(name = "getName", returnType = "Ljava/lang/String;")).map { it.first }.distinct().forEach { classDef ->
         classDef.methods.firstOrNull { it.drawsLabels(composer) }?.let {
             if (chipsMethod != null) throw PatchException("More than one label chips composable")
             chipsMethod = it

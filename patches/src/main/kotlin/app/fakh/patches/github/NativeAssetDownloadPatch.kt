@@ -5,6 +5,7 @@
 
 package app.fakh.patches.github
 
+import app.morphe.patcher.methodCall
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.DOWNLOAD_ASSETS_NATIVELY
 import app.fakh.patches.github.shared.Constants.DOWNLOAD_LOCATION
@@ -51,6 +52,8 @@ private fun Method.firstReads() = implementation?.instructions?.filter { it.opco
  * with `Authorization: Bearer <token>`.
  */
 private object ApiHostInterceptorFingerprint : Fingerprint(
+    // Narrows the search to methods that ask a set, through the patcher's index.
+    filters = listOf(methodCall(definingClass = "Ljava/util/Set;", name = "contains")),
     custom = { method, _ ->
         val calls = method.implementation?.instructions
             ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()

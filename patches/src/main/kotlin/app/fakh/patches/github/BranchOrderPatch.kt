@@ -5,6 +5,8 @@
 
 package app.fakh.patches.github
 
+import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.string
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.PIN_IMPORTANT_BRANCHES
 import app.fakh.patches.github.shared.Constants.PIN_RECENT_BRANCHES
@@ -131,17 +133,12 @@ private fun implementBranch(branch: ClassDef) {
 
 /** The view models of the branch picker: they read the repository and the current branch from their arguments. */
 internal fun branchPickers(): List<ClassDef> {
-    val found = mutableListOf<ClassDef>()
-    classDefForEach { classDef ->
-        if (classDef.methods.any { method ->
-                method.name == "<init>" && method.instructions.mapNotNull { it.string }
-                    .containsAll(listOf("EXTRA_REPO_OWNER", "EXTRA_REPO_NAME", "EXTRA_CURRENT_BRANCH"))
-            } && classDef.methods.any { it.returnType == STRING && it.parameterTypes.isEmpty() && it.name != "toString" }
-        ) {
-            found += classDef
-        }
+    return methodsWith(string("EXTRA_CURRENT_BRANCH", StringComparisonType.EQUALS)) { method, _ ->
+        method.name == "<init>" && method.instructions.mapNotNull { it.string }
+            .containsAll(listOf("EXTRA_REPO_OWNER", "EXTRA_REPO_NAME", "EXTRA_CURRENT_BRANCH"))
+    }.map { it.first }.distinct().filter { classDef ->
+        classDef.methods.any { it.returnType == STRING && it.parameterTypes.isEmpty() && it.name != "toString" }
     }
-    return found
 }
 
 /**
@@ -319,15 +316,10 @@ private fun hookRowBadge(row: ClassDef) {
     )
 
     val found = mutableListOf<Pair<String, Method>>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            if (AccessFlags.STATIC.isSet(method.accessFlags) && row.type in method.types &&
-                method.instructions.any { it.opcode == Opcode.IGET_BOOLEAN && it.field == isDefault }
-            ) {
-                found += classDef.type to method
-            }
-        }
-    }
+    methodsWith(fieldAccess(definingClass = isDefault.definingClass, name = isDefault.name)) { method, _ ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && row.type in method.types &&
+            method.instructions.any { it.opcode == Opcode.IGET_BOOLEAN && it.field == isDefault }
+    }.forEach { (classDef, method) -> found += classDef.type to method }
     val (owner, target) = found.singleOrNull()
         ?: throw PatchException("Expected one branch row composable, found ${found.map { it.first }}")
     val method = mutableClassDefBy(owner).methods.first {

@@ -1,3 +1,8 @@
+## 1.0.0-dev.19 (2026-12-27)
+
+Changed:
+- **GitHub:** patching is a little faster (about a tenth in our test). The patched app is the same.
+
 ## 1.0.0-dev.18 (2026-12-27)
 
 Changed:
