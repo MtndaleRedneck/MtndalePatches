@@ -1,5 +1,7 @@
 package app.mtndalepatches.extension.settings;
 
+import android.content.Context;
+import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -16,9 +18,12 @@ public final class PatchIcon extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final float density;
-    public PatchIcon(float density) {
-        this.density = density;
-        paint.setColor(0xFF757575);
+    public PatchIcon(Context context) {
+        density = context.getResources().getDisplayMetrics().density;
+        // The color of the row's text, as on the ReVanced row, in whichever theme the screen uses.
+        TypedArray values = context.obtainStyledAttributes(new int[] {android.R.attr.textColorPrimary});
+        paint.setColor(values.getColor(0, 0xFF757575));
+        values.recycle();
         path.moveTo(359.846f, 800f);
         path.lineTo(190.769f, 800f);
         path.quadTo(178.481f, 800f, 169.24f, 790.76f);

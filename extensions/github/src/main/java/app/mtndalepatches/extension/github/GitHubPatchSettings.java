@@ -48,7 +48,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     @Override protected String[] newSettings() { return NEW; }
 
     public static Intent entry(Context context) { return new Intent(context, GitHubPatchSettings.class); }
-    public static Drawable icon(Context context) { return new PatchIcon(context.getResources().getDisplayMetrics().density); }
+    public static Drawable icon(Context context) { return new PatchIcon(context); }
     @Override protected String appName() { return "GitHub"; }
     @Override protected SharedPreferences preferences() { return LocalOptions.store(this); }
     @Override protected boolean darkMode() { return LocalOptions.darkMode(this); }

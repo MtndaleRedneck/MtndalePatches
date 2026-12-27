@@ -75,7 +75,7 @@ public final class SettingsHooks {
             pref.getMethod(titleName(), CharSequence.class).invoke(row, "Mtndale Patches");
             Field icon = pref.getDeclaredField(iconFieldName());
             icon.setAccessible(true);
-            icon.set(row, new PatchIcon(activity.getResources().getDisplayMetrics().density));
+            icon.set(row, new PatchIcon(activity));
             pref.getField(listenerFieldName()).set(row, Proxy.newProxyInstance(loader, new Class<?>[] {listener}, (proxy, method, args) -> {
                 switch (method.getName()) {
                     case "equals": return args != null && proxy == args[0];
