@@ -7,6 +7,7 @@ import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -41,6 +42,8 @@ public final class ProfileAvatar {
     private static final WeakHashMap<View, Picture> BARS = new WeakHashMap<>();
     private static Bitmap bitmap;
     private static String loadedFor;
+    /** The login the shown picture belongs to: one account's picture is never drawn for another. */
+    private static String bitmapFor;
     private static boolean watching;
 
     private ProfileAvatar() {
@@ -51,6 +54,7 @@ public final class ProfileAvatar {
         watching = true;
         // The last picture, so that the Profile tab can be built without the person icon under it.
         bitmap = BitmapFactory.decodeFile(cache(application).getPath());
+        bitmapFor = owner(application).getString("login", null);
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity activity) {
                 View root = activity.getWindow().getDecorView();
@@ -70,9 +74,14 @@ public final class ProfileAvatar {
         return new File(context.getFilesDir(), "fakh_profile_avatar.png");
     }
 
+    private static SharedPreferences owner(Context context) {
+        return context.getSharedPreferences("fakh_profile_avatar", Context.MODE_PRIVATE);
+    }
+
     /** Whether the picture is drawn as the Profile tab's icon: it is loaded, on the portrait bar. */
     static boolean covers(Context context) {
-        return bitmap != null
+        String login = ExtraTab.login();
+        return bitmap != null && (login == null || login.equals(bitmapFor))
                 && context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
     }
 
@@ -99,7 +108,14 @@ public final class ProfileAvatar {
 
     private static void load(Activity activity, View bar) {
         String login = ExtraTab.login();
-        if (login == null || !login.matches("[A-Za-z0-9-]+") || login.equals(loadedFor)) return;
+        if (login == null || !login.matches("[A-Za-z0-9-]+")) return;
+        if (bitmap != null && !login.equals(bitmapFor)) {
+            // Another account: its own picture, or until it has loaded the person icon.
+            bitmap = null;
+            ExtraTab.refreshProfileIcon();
+            bar.invalidate();
+        }
+        if (login.equals(loadedFor)) return;
         loadedFor = login;
         new Thread(() -> {
             try {
@@ -110,11 +126,17 @@ public final class ProfileAvatar {
                 try (InputStream in = connection.getInputStream()) {
                     Bitmap loaded = BitmapFactory.decodeStream(in);
                     if (loaded == null) return;
-                    try (OutputStream out = new FileOutputStream(cache(activity))) {
-                        loaded.compress(Bitmap.CompressFormat.PNG, 100, out);
-                    }
                     activity.runOnUiThread(() -> {
+                        // The account may have changed while this was loading.
+                        if (!login.equals(loadedFor)) return;
+                        try (OutputStream out = new FileOutputStream(cache(activity))) {
+                            loaded.compress(Bitmap.CompressFormat.PNG, 100, out);
+                            owner(activity).edit().putString("login", login).apply();
+                        } catch (Exception failure) {
+                            Failures.log(failure);
+                        }
                         bitmap = loaded;
+                        bitmapFor = login;
                         ExtraTab.refreshProfileIcon();
                         bar.invalidate();
                     });

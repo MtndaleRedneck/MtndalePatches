@@ -119,7 +119,7 @@ val swiftKeyHideTranslateChip = patch(
             it.opcode == Opcode.SGET_OBJECT &&
                 ((it as ReferenceInstruction).reference as FieldReference).definingClass == translate
         })
-        check(offered.implementation!!.registerCount - 2 in 1..15)
+        check(offered.implementation!!.registerCount - 2 in 1..14)
         offered.addInstructionsWithLabels(
             0,
             """
