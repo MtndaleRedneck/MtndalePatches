@@ -146,6 +146,7 @@ public final class NavigationBar {
         // Kept without the glass look too: a swipe between tabs opens them the same way.
         tabClicks.put(index, onClick);
         if (selected) currentTab = index;
+        else if (currentTab == index) currentTab = -1;
         if (slider == null || pillBar == null || !glass()) return;
         if (!drawn) pillBar.post(NavigationBar::finishDraw);
         drawn = true;
@@ -183,6 +184,27 @@ public final class NavigationBar {
     /** Injected before each tab of the landscape rail is drawn, which takes no label. */
     public static void railTab(boolean selected, Object onClick, Object icon) {
         tab(selected, onClick, icon, null, null, null);
+    }
+
+    /** Whether the bar last drew this tab as the selected one. */
+    static boolean drawnSelected(Object tab) {
+        return currentTab >= 0 && currentTab == shownTabs.indexOf(tab);
+    }
+
+    /** Drops the clicks of a bar that is gone, so that {@link #open} only taps one drawn since. */
+    static void forgetClicks() {
+        tabClicks.clear();
+    }
+
+    /** Taps the shown tab whose label has this resource name; false while it has not been drawn. */
+    static boolean open(String labelName) {
+        for (int i = 0; i < shownTabs.size(); i++) {
+            if (labelName.equals(labelName(shownTabs.get(i))) && tabClicks.containsKey(i)) {
+                SLIDE_TABS.open(i);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The position in {@link #shownTabs} of the tab the click lambda opens, or -1 when it holds none. */

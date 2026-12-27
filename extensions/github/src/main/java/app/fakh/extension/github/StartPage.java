@@ -7,11 +7,14 @@ package app.fakh.extension.github;
 
 import app.mtndalepatches.extension.settings.Failures;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 
+import app.fakh.extension.shared.AppRuntime;
 import app.fakh.extension.shared.Features;
 
 /**
@@ -24,18 +27,23 @@ public final class StartPage {
     static final String HOME = "home";
     static final String ISSUES = "issues";
     static final String PULLS = "pulls";
+    /** The Inbox tab of the navigation bar, which has no link of its own: it is tapped once the bar is drawn. */
+    static final String INBOX = "inbox";
+    /** The resource name of the Inbox tab's label. */
+    private static final String INBOX_LABEL = "menu_inbox";
 
     private StartPage() {
     }
 
-    /** The chosen page: {@code "home"} (default), {@code "issues"} or {@code "pulls"}. */
+    /** The chosen page: {@code "home"} (default), {@code "issues"}, {@code "pulls"} or {@code "inbox"}. */
     static String page() {
         String saved = Features.text(KEY, HOME);
-        return ISSUES.equals(saved) || PULLS.equals(saved) ? saved : HOME;
+        return ISSUES.equals(saved) || PULLS.equals(saved) || INBOX.equals(saved) ? saved : HOME;
     }
 
     /** The label of a choice in the sheet. */
     static String choice(String page) {
+        if (INBOX.equals(page)) return inboxTitle();
         return app.fakh.extension.shared.I18n.tr(ISSUES.equals(page) ? "Issues" : PULLS.equals(page) ? "Pull requests" : "Home");
     }
 
@@ -53,10 +61,36 @@ public final class StartPage {
             if (HOME.equals(page)) return;
             Intent started = activity.getIntent();
             if (started == null || started.getData() != null || !Intent.ACTION_MAIN.equals(started.getAction())) return;
+            if (INBOX.equals(page)) {
+                openInbox(activity);
+                return;
+            }
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + page))
                     .setPackage(activity.getPackageName()));
         } catch (RuntimeException error) {
             Failures.log(error);
         }
+    }
+
+    /** The app's own name for the Inbox tab, in the phone's language. */
+    private static String inboxTitle() {
+        Context context = AppRuntime.application();
+        int id = context == null ? 0
+                : context.getResources().getIdentifier(INBOX_LABEL, "string", context.getPackageName());
+        return id == 0 ? "Inbox" : context.getString(id);
+    }
+
+    /** Taps the Inbox tab as soon as the bar has drawn it. Signed out or with the tab hidden, Home stays. */
+    private static void openInbox(Activity activity) {
+        NavigationBar.forgetClicks();
+        View root = activity.getWindow().getDecorView();
+        root.postDelayed(new Runnable() {
+            private int tries = 50;
+
+            @Override public void run() {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (!NavigationBar.open(INBOX_LABEL) && --tries > 0) root.postDelayed(this, 100);
+            }
+        }, 100);
     }
 }

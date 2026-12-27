@@ -175,47 +175,16 @@ public final class ExtraTab {
     }
 
     /**
-     * Called where a tap asks whether the tab is already open, so that a second tap on Profile does not navigate again.
+     * Called where a tap asks whether the tab is already open. The app answers from the screen that showed when the
+     * bar was last built, and for these tabs that can be the one before theirs: a second tap would then navigate
+     * again and land on Home. A tab the bar draws as selected is the open one.
      *
      * @param tab  the tapped tab
      * @param open what the app answered
-     * @return true when the app said so, or the Profile tab was tapped while the profile screen shows
+     * @return true when the app said so, or one of these tabs is drawn as selected
      */
     public static boolean opened(Object tab, boolean open) {
-        return open || tab instanceof ExtraTab && ((ExtraTab) tab).kind == PROFILE && profileShows();
-    }
-
-    /** Whether the screen in front is your own profile, by the fragments of GitHub 1.289.1. */
-    private static boolean profileShows() {
-        Activity activity = front.get();
-        if (activity == null) return false;
-        try {
-            Object host = primary(activity.getClass().getMethod(activityManagerName()).invoke(activity));
-            if (host == null) return false;
-            Object screen = primary(host.getClass().getMethod(childManagerName()).invoke(host));
-            return screen != null && screen.getClass().getName().endsWith(".ViewerProfileComposeFragment");
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            Failures.log(error);
-            return false;
-        }
-    }
-
-    // The patch writes the app's scrambled names into these.
-    private static String activityManagerName() { return ""; }
-    private static String childManagerName() { return ""; }
-    private static String primaryFieldName() { return ""; }
-
-    /** A fragment manager's primary navigation fragment, or null. */
-    private static Object primary(Object manager) throws ReflectiveOperationException {
-        for (Class<?> type = manager.getClass(); type != null; type = type.getSuperclass()) {
-            try {
-                Field field = type.getDeclaredField(primaryFieldName());
-                field.setAccessible(true);
-                return field.get(manager);
-            } catch (NoSuchFieldException ignored) {
-            }
-        }
-        throw new NoSuchFieldException(primaryFieldName());
+        return open || tab instanceof ExtraTab && NavigationBar.drawnSelected(tab);
     }
 
     @Override

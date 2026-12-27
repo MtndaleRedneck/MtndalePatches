@@ -67,7 +67,7 @@ final class ChoiceSheets {
     static final String THEME = "fakh_theme";
     private static final int[] RECENT_COUNTS = {0, 3, 5, 10, 15};
     private static final int[] TAB_WIDTHS = {2, 4, 8};
-    private static final String[] START_PAGES = {StartPage.HOME, StartPage.ISSUES, StartPage.PULLS};
+    private static final String[] START_PAGES = {StartPage.HOME, StartPage.ISSUES, StartPage.PULLS, StartPage.INBOX};
     private static final String[] HOME_MODES = {HomeHeaderText.MODE_USERNAME, HomeHeaderText.MODE_NAME, HomeHeaderText.MODE_HOME};
     /** The Fakh Patches page of the colors and the file icons. */
     static final String THEME_PAGE = "Theme";
@@ -957,14 +957,16 @@ final class ChoiceSheets {
                 null, colors[0], colors[1], colors[2], rows, null);
     }
 
-    /** The sheet of the screen the app opens on: Home, Issues or Pull requests, chosen with a tap, which also closes it. */
+    /** The sheet of the screen the app opens on: Home, Issues, Pull requests or Inbox, chosen with a tap, which also closes it. */
     private static void openStartPage() {
         Activity from = activity.get();
         if (from == null) return;
         int[] colors = colors(from);
-        String[] labels = new String[START_PAGES.length];
+        // Inbox, the last one, is a tab of the navigation bar, which only that patch can tap.
+        int count = Features.has(NAV_TABS) ? START_PAGES.length : START_PAGES.length - 1;
+        String[] labels = new String[count];
         int chosen = 0;
-        for (int i = 0; i < START_PAGES.length; i++) {
+        for (int i = 0; i < count; i++) {
             labels[i] = StartPage.choice(START_PAGES[i]);
             if (START_PAGES[i].equals(StartPage.page())) chosen = i;
         }
