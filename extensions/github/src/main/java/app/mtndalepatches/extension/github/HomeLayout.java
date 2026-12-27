@@ -31,7 +31,7 @@ import java.util.Map;
 
 /**
  * Home page layout: reorders and hides the sections of Home, leaves out empty ones, and adds the edit button and
- * editor. The class names it reads (nrl, orl, yql, zql) belong to the one GitHub version the patch supports.
+ * editor. The patch marks the app's row classes and its Home screen with the interfaces below.
  */
 public final class HomeLayout {
     private static final String ORDER = "mtndale_home_order";
