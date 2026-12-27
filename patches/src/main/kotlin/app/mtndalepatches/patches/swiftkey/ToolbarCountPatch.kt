@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -226,6 +227,28 @@ val swiftKeyToolbarCount = patch(
             it.returnType == "I" && it.parameterTypes.size == 2 &&
                 it.parameterTypes.first().toString() == "Landroidx/recyclerview/widget/RecyclerView;"
         }.addInstructions(0, "invoke-static/range {p1 .. p1}, $TOOLBAR_COUNT->picking(Landroid/view/View;)V")
+
+        // Android's list dragging then buzzes the picked button itself, in the method that asked.
+        val callback = classDefBy(drop.definingClass).superclass!!
+        val pickUp = Fingerprint(
+            returnType = "V",
+            custom = { method, _ ->
+                method.parameterTypes.size == 2 && method.parameterTypes[1].toString() == "I" &&
+                    method.implementation?.instructions?.mapNotNull { it.method() }?.let { calls ->
+                        calls.any { it.name == "performHapticFeedback" } && calls.any {
+                            it.definingClass == callback && it.returnType == "I" && it.parameterTypes.size == 2
+                        }
+                    } == true
+            },
+        ).method
+        val (at, buzz) = pickUp.implementation!!.instructions.withIndex()
+            .single { it.value.method()?.name == "performHapticFeedback" }
+        buzz as Instruction35c
+        check(pickUp.implementation!!.instructions.toList()[at + 1].opcode != Opcode.MOVE_RESULT)
+        pickUp.replaceInstruction(
+            at,
+            "invoke-static {v${buzz.registerC}, v${buzz.registerD}}, $TOOLBAR_COUNT->pickedUp(Landroid/view/View;I)V",
+        )
 
         val allow = mutableClassDefBy(drop.definingClass).methods.single {
             it.name != drop.name && it.returnType == "Z" &&
