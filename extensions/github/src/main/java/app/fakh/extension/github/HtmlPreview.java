@@ -10,6 +10,7 @@ import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -42,6 +43,9 @@ import app.fakh.extension.shared.MaterialYou;
  * host for is read from the repository at the same ref through the API, so private repositories show with their styles
  * and images. Scripts are always off, since they could read any file of the repository and send it
  * elsewhere.
+ * <p>
+ * An SVG file is shown as a picture inside a page of our own. A picture cannot run scripts or load anything, and the
+ * page is also given only that one file, so an SVG cannot reach the network.
  */
 final class HtmlPreview {
     private static final String TAG = "FakhHtmlPreview";
@@ -70,7 +74,10 @@ final class HtmlPreview {
         // A site of its own under the reserved top-level domain, named after the repository.
         String host = UUID.nameUUIDFromBytes((file.page.getHost() + "/" + file.owner + "/" + file.repository)
                 .toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8)) + ".invalid";
-        web.setWebViewClient(new Files(file, host));
+        boolean picture = file.name().toLowerCase(Locale.ROOT).endsWith(".svg");
+        // Already WebView's default. An SVG is another author's file, so it is stated.
+        settings.setJavaScriptEnabled(false);
+        web.setWebViewClient(new Files(file, host, picture));
 
         TextView close = button(activity, "←", text, density);
         close.setContentDescription(I18n.tr("Close"));
@@ -109,7 +116,18 @@ final class HtmlPreview {
         int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                 | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         if (controller != null) controller.setSystemBarsAppearance(night ? 0 : light, light);
-        web.loadUrl(new Uri.Builder().scheme("https").authority(host).path(file.path).toString());
+        String address = new Uri.Builder().scheme("https").authority(host).path(file.path).toString();
+        if (!picture) {
+            web.loadUrl(address);
+            return;
+        }
+        web.loadDataWithBaseURL("https://" + host + "/", "<!doctype html>"
+                + "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src https://" + host
+                + "; style-src 'unsafe-inline'\">"
+                + "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+                + "<style>html,body{margin:0;width:100%;height:100%;background:#fff}"
+                + "img{width:100%;height:100%;object-fit:contain}</style>"
+                + "<img alt='' src='" + TextUtils.htmlEncode(address) + "'>", "text/html", "utf-8", null);
     }
 
     /** A text button of the top bar. */
@@ -128,15 +146,23 @@ final class HtmlPreview {
         private final RepoFile file;
         private final String host;
 
-        Files(RepoFile file, String host) {
+        private final boolean picture;
+
+        Files(RepoFile file, String host, boolean picture) {
             this.file = file;
             this.host = host;
+            this.picture = picture;
         }
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
-            if (!host.equals(url.getHost()) || url.getPath() == null) return null;
+            boolean own = host.equals(url.getHost()) && url.getPath() != null;
+            // A picture's page asks for the picture and nothing else.
+            if (picture && !(own && url.getPath().substring(1).equals(file.path))) {
+                return failed(404, "blocked");
+            }
+            if (!own) return null;
             String path = url.getPath().substring(1);
             // An encoded "../" in a page's link would otherwise climb out of the repository's contents address.
             for (String segment : path.split("/")) {
@@ -144,7 +170,8 @@ final class HtmlPreview {
             }
             String extension = path.substring(path.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
             // The map of the system lacks scripts and some web files.
-            String mime = extension.equals("js") || extension.equals("mjs") ? "text/javascript"
+            String mime = extension.equals("svg") ? "image/svg+xml"
+                    : extension.equals("js") || extension.equals("mjs") ? "text/javascript"
                     : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
             try {
                 Uri source = file.api(path);

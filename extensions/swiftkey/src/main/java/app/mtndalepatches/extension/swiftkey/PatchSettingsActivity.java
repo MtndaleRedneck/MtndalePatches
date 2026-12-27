@@ -50,6 +50,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             }
             if (password) toggle("Password fields", "Show the toolbar and clipboard in password fields.", PatchPreferences.PASSWORD_TOOLBAR, false);
         } else if (folder.equals(PANEL)) {
+            toggle("Combined emoji tab", "Guesses, locked, then recent. Hold an emoji there to lock it.", PatchPreferences.COMBINED_EMOJI, false);
             toggle("Hide stickers", "Remove stickers from the emoji panel and toolbar.", PatchPreferences.HIDE_STICKERS, false);
             toggle("Hide camera", "Remove the camera from the emoji panel.", PatchPreferences.HIDE_CAMERA, false);
         } else {

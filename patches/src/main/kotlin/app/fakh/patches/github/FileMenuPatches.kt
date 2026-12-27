@@ -9,6 +9,7 @@ import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.FILE_DOWNLOAD_MENU
 import app.fakh.patches.github.shared.Constants.DOWNLOAD_LOCATION
 import app.fakh.patches.github.shared.Constants.HTML_PREVIEW_MENU
+import app.fakh.patches.github.shared.Constants.SVG_PREVIEW_MENU
 import app.fakh.patches.shared.register
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -111,5 +112,19 @@ val addHtmlPreviewMenuPatch = patch(
 
     execute {
         register(HTML_PREVIEW_MENU)
+    }
+}
+
+@Suppress("unused")
+val addSvgPreviewMenuPatch = patch(
+    description = "Adds Preview to the menu of an SVG file, which shows the picture without running its scripts or " +
+        "loading anything else.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GITHUB)
+    dependsOn(githubSettingsPatch, fileMenuPatch)
+
+    execute {
+        register(SVG_PREVIEW_MENU)
     }
 }

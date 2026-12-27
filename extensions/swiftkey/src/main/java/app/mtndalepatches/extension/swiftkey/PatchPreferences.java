@@ -16,6 +16,8 @@ final class PatchPreferences {
     static final String HIDE_STICKERS = "hide_stickers";
     static final String HIDE_CAMERA = "hide_camera";
 
+    static final String COMBINED_EMOJI = "combined_emoji";
+
     private PatchPreferences() {}
 
     static SharedPreferences get(Context context) {

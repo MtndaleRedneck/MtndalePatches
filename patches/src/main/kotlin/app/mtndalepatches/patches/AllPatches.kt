@@ -4,6 +4,7 @@ import app.fakh.patches.github.accentContributionsPatch
 import app.fakh.patches.github.addCollapsibleSectionPatch
 import app.fakh.patches.github.addFileDownloadMenuPatch
 import app.fakh.patches.github.addHtmlPreviewMenuPatch
+import app.fakh.patches.github.addSvgPreviewMenuPatch
 import app.fakh.patches.github.addTablePatch
 import app.fakh.patches.github.collapseBotAndAgentCommentsPatch
 import app.fakh.patches.github.conventionalCommitsPatch
@@ -302,13 +303,14 @@ val githubDownloads = patch(
 @Suppress("unused")
 val githubFileViewerComponents = patch(
     name = "File viewer components",
-    description = "HTML preview, image zoom, full-screen images, and Mermaid diagrams.",
+    description = "HTML and SVG preview, image zoom, full-screen images, and Mermaid diagrams.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
     dependsOn(
         githubPatchSettings,
         addHtmlPreviewMenuPatch,
+        addSvgPreviewMenuPatch,
         githubRepositoryImageZoom,
         openImagesPatch,
         drawMermaidDiagramsPatch,
@@ -357,7 +359,7 @@ val swiftKeyClipboard = patch(
 @Suppress("unused")
 val swiftKeyToolbarComponents = patch(
     name = "Toolbar components",
-    description = "The toolbar in password fields, and switches for stickers and the camera.",
+    description = "The toolbar in password fields, and switches for a combined emoji tab, stickers and the camera.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)

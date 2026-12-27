@@ -1,3 +1,15 @@
+## 1.0.0-dev.13 (2026-12-26)
+
+Added:
+- SwiftKey: Combined emoji tab, a switch in Mtndale Patches, off by default. One tab shows a few suggestions, then your locked emoji, then recent ones, with no repeats. Hold an emoji there and tap the padlock to lock or unlock it. It replaces the search (magnifier) and Recent tabs.
+- SwiftKey: Clone patch, off by default, installs SwiftKey as a second copy. A clone cannot sign in to a Microsoft or Google account; the only way to sign in is to delete the original SwiftKey and patch without Clone.
+- GitHub: Preview for SVG files, off by default. Scripts and outside links in the file are not run or loaded.
+
+Fixed:
+- SwiftKey: no clipboard hint on the emoji key in fields where holding it does nothing, such as passwords.
+- SwiftKey: Back leaves the emoji panel to SwiftKey if its tab row cannot be closed.
+- SwiftKey: Back also returns to letters from a PIN or phone pad shown in a text field.
+
 ## 1.0.0-dev.12 (2026-12-26)
 
 Fixed:

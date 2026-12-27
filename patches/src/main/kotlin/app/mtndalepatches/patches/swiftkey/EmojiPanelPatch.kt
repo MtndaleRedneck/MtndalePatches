@@ -4,6 +4,7 @@ import app.mtndalepatches.patches.common.SWIFTKEY_PANEL_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -32,11 +33,25 @@ private object ToolbarItems : Fingerprint(definingClass = "Lzd0/d1;", name = "o"
 /** Every request to open the panel on a tab, from the toolbar, a key or a link, makes one of these. */
 private object PanelRequest : Fingerprint(definingClass = "Lob0/o3;", name = "<init>", returnType = "V")
 
+private const val EMOJI_LOCK = "$SWIFTKEY_RUNTIME/EmojiLock;"
+
+/** Builds the emoji panel's pages: guesses, Recent, then the categories. */
+private object EmojiPages : Fingerprint(definingClass = "Lwe0/t;", name = "a", returnType = "Ljava/util/ArrayList;")
+
+/** Sets up the touch handling of one emoji button. */
+private object EmojiButtonSetup : Fingerprint(definingClass = "Lqp0/i;", name = "l", returnType = "Lze0/d;")
+
+/** Holding an emoji opens the skin tone popup. */
+private object EmojiHeld : Fingerprint(definingClass = "Lze0/h;", name = "a", returnType = "V")
+
+/** Draws the skin tone popup. */
+private object VariantPopup : Fingerprint(definingClass = "Lwe0/k0;", name = "e", returnType = "V")
+
 private val panelMarker = featureMarker(SWIFTKEY_PANEL_CONFIG)
 
 @Suppress("unused")
 val swiftKeyEmojiPanel = patch(
-    description = "Adds switches that remove stickers from the emoji panel and toolbar, and the camera from the emoji panel.",
+    description = "Adds switches for one emoji tab with locked emoji, and to remove stickers and the camera from the emoji panel.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
@@ -94,6 +109,69 @@ val swiftKeyEmojiPanel = patch(
                 move-result p1
             """.trimIndent(),
         )
+
+        val pages = EmojiPages.method
+        val end = pages.implementation!!.instructions.withIndex()
+            .single { (_, instruction) -> instruction.opcode == Opcode.RETURN_OBJECT }
+        val pageList = (end.value as OneRegisterInstruction).registerA
+        pages.addInstructions(end.index, "invoke-static/range {v$pageList .. v$pageList}, $EMOJI_LOCK->pages(Ljava/util/List;)V")
+        pages.addInstructions(0, "invoke-static/range {p1 .. p1}, $EMOJI_LOCK->tones(Ljava/lang/Object;)V")
+
+        val setup = EmojiButtonSetup.method
+        val setupCode = setup.implementation!!.instructions
+        val predicate = setupCode.withIndex().single { (_, instruction) ->
+            (instruction as? ReferenceInstruction)?.reference.toString() ==
+                "Li2/m;-><init>(ILjava/lang/Object;Ljava/lang/Object;)V"
+        }
+        val wrapped = predicate.value as Instruction35c
+        setup.addInstructions(
+            predicate.index + 1,
+            """
+                invoke-static {v${wrapped.registerC}, v${wrapped.registerF}}, $EMOJI_LOCK->hold(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v${wrapped.registerC}
+                check-cast v${wrapped.registerC}, Lnm0/d;
+            """.trimIndent(),
+        )
+        // The first instructions of a method this large still have every local register free.
+        setup.addInstructions(
+            0,
+            """
+                move-object/from16 v0, p2
+                move-object/from16 v1, p0
+                move-object/from16 v2, p10
+                invoke-static {v0, v1, v2}, $EMOJI_LOCK->bind(Landroid/view/View;Ljava/lang/Object;Ljava/lang/Object;)V
+            """.trimIndent(),
+        )
+
+        val hold = EmojiHeld.method
+        val holdCode = hold.implementation!!.instructions
+        val variants = holdCode.withIndex().single { (_, instruction) ->
+            (instruction as? ReferenceInstruction)?.reference.toString() ==
+                "Li2/o;->r(ILjava/lang/String;)Ljava/util/List;"
+        }.index + 1
+        val found = (holdCode[variants] as OneRegisterInstruction).registerA
+        hold.addInstructions(
+            variants + 1,
+            """
+                invoke-static/range {v$found .. v$found}, $EMOJI_LOCK->variants(Ljava/util/List;)Ljava/util/List;
+                move-result-object v$found
+            """.trimIndent(),
+        )
+        val button = holdCode.withIndex().first { (_, instruction) ->
+            (instruction as? ReferenceInstruction)?.reference.toString() == "Lze0/j;->a:Lwe0/d0;"
+        }
+        val held = (button.value as TwoRegisterInstruction).registerA
+        hold.addInstructions(button.index + 1, "invoke-static/range {v$held .. v$held}, $EMOJI_LOCK->held(Ljava/lang/Object;)V")
+
+        val popup = VariantPopup.method
+        popup.implementation!!.instructions.withIndex()
+            .filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_VOID }
+            .map { it.index }.asReversed().forEach { index ->
+                popup.replaceInstruction(index, "invoke-static {p0}, $EMOJI_LOCK->popup(Landroid/view/View;)V")
+                popup.addInstructions(index + 1, "return-void")
+            }
+
+        popup.addInstructions(0, "invoke-static {p2}, $EMOJI_LOCK->popupState(Ljava/lang/Object;)V")
 
         PanelRequest.method.addInstructions(
             0,

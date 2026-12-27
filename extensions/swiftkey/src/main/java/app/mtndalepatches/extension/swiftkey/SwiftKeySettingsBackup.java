@@ -25,6 +25,7 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PASSWORD)) defaults.put(PatchPreferences.PASSWORD_TOOLBAR, false);
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_TELEMETRY)) defaults.put(PatchPreferences.TELEMETRY_OFF, false);
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PANEL)) {
+            defaults.put(PatchPreferences.COMBINED_EMOJI, false);
             defaults.put(PatchPreferences.HIDE_STICKERS, false);
             defaults.put(PatchPreferences.HIDE_CAMERA, false);
         }
@@ -39,6 +40,7 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
             case PatchPreferences.HIDE_SYNC_ROW: return "Hide Syncing ON";
             case PatchPreferences.HIDE_AI_EXTRAS: return "Hide AI extras";
             case PatchPreferences.BACK_CLOSES_CLIPBOARD: return "Back to keyboard";
+            case PatchPreferences.COMBINED_EMOJI: return "Combined emoji tab";
             case PatchPreferences.HIDE_STICKERS: return "Hide stickers";
             case PatchPreferences.HIDE_CAMERA: return "Hide camera";
             case PatchPreferences.PASSWORD_TOOLBAR: return "Toolbar in password fields";

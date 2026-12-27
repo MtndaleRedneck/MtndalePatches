@@ -137,7 +137,8 @@ public final class ClipboardShortcuts {
             for (Object value : trigger.getEnumConstants()) {
                 if (((Enum<?>) value).name().equals("TOOLBAR_PANEL_BACK_BUTTON")) {
                     // ob0.o3 is the emoji panel. Its tab row is dismissed separately from the panel.
-                    if (panel.getClass().getName().equals("ob0.o3")) dismissTabRow(keyboard);
+                    // Without that, the row would stay on top of the keyboard, so Back is left to SwiftKey.
+                    if (panel.getClass().getName().equals("ob0.o3") && !dismissTabRow(keyboard)) return false;
                     controller.getClass().getMethod("c", trigger).invoke(controller, value);
                     return true;
                 }
@@ -160,7 +161,9 @@ public final class ClipboardShortcuts {
             Object switcher = field(field(field(keyboard, "j"), "e"), "z");
             Object layouts = field(field(switcher, "a"), "d");
             Object type = field(field(layouts, "m"), "y");
-            if (type == null || !((Enum<?>) type).name().startsWith("SYMBOLS")) return false;
+            if (type == null) return false;
+            String name = ((Enum<?>) type).name();
+            if (!name.startsWith("SYMBOLS") && !name.equals("PIN") && !name.equals("PHONE")) return false;
             // E.e() is the letters layout of the current language.
             Object list = field(layouts, "E");
             Object letters = list.getClass().getMethod("e").invoke(list);
@@ -369,7 +372,7 @@ public final class ClipboardShortcuts {
     }
 
     /** The colour SwiftKey's theme gives the suggestion bar, read from the last bar it built. */
-    private static Integer themeColor() {
+    static Integer themeColor() {
         for (View root : CANDIDATE_CONTAINERS.keySet().toArray(new View[0])) {
             try {
                 return themeColor(root);
@@ -508,6 +511,9 @@ public final class ClipboardShortcuts {
             Context context = (Context) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
             if (context == null || !PatchPreferences.enabled(context, PatchPreferences.EMOJI_HOLD)) return content;
+            // No hint where holding does nothing, such as a password field.
+            InputMethodService keyboard = service.get();
+            if (keyboard != null && !inOrdinaryField(keyboard)) return content;
             ClassLoader loader = content.getClass().getClassLoader();
             Class<?> part = Class.forName("vc0.g", false, loader);
             Class<?> state = Class.forName("oc0.l1", false, loader);
