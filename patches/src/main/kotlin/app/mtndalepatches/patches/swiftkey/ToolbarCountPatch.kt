@@ -1,6 +1,7 @@
 package app.mtndalepatches.patches.swiftkey
 
 import app.morphe.patcher.Fingerprint
+import app.mtndalepatches.patches.common.indexOfFirstOf
 import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -114,7 +115,7 @@ val swiftKeyToolbarCount = patch(
 
         val screen = ToolbarReorderScreen.method
         val screenCode = screen.implementation!!.instructions.toList()
-        val manager = screenCode.indexOfFirst {
+        val manager = screenCode.indexOfFirstOf {
             it.opcode == Opcode.NEW_INSTANCE &&
                 ((it as ReferenceInstruction).reference as TypeReference).type.endsWith("/OverrideExploreByTouchGridLayoutManager;")
         }
@@ -169,7 +170,7 @@ val swiftKeyToolbarCount = patch(
         // row of one cannot be spread, so it is drawn and put at the end of the bar.
         val layout = ToolbarLayout.method
         val before = layout.implementation!!.instructions.toList()
-        val clear = before.indexOfFirst { it.method()?.name == "removeAllViews" }
+        val clear = before.indexOfFirstOf { it.method()?.name == "removeAllViews" }
         check(clear > 2 && before[clear - 3].opcode == Opcode.CONST_4 && before[clear - 2].opcode == Opcode.IF_GE)
         val least = before[clear - 3] as OneRegisterInstruction
         check((least as NarrowLiteralInstruction).narrowLiteral == 2)
@@ -178,7 +179,7 @@ val swiftKeyToolbarCount = patch(
         layout.addInstructions(clear + 1, "const/4 v${least.registerA}, 0x2")
 
         val code3 = layout.implementation!!.instructions.toList()
-        val spread = code3.indexOfFirst {
+        val spread = code3.indexOfFirstOf {
             it.method()?.parameterTypes?.map(CharSequence::toString) == listOf("I", "I", "[I", "[F", "I")
         }
         val chain = code3[spread] as Instruction3rc
@@ -186,10 +187,10 @@ val swiftKeyToolbarCount = patch(
         val rowEnd = set + 2
         val ids = set + 3
         check(set + chain.registerCount <= 11)
-        val connect = code3.mapNotNull { it.method() }.first {
+        val connect = code3.mapNotNull { it.method() }.filter {
             it.definingClass == chain.method()!!.definingClass &&
                 it.parameterTypes.map(CharSequence::toString) == listOf("I", "I", "I", "I")
-        }
+        }.distinctBy { it.toString() }.single()
         layout.addInstructionsWithLabels(
             spread,
             """
@@ -213,9 +214,9 @@ val swiftKeyToolbarCount = patch(
         val refusals = dropCode.withIndex().filter { it.value.opcode == Opcode.IF_EQ }
         check(refusals.size == 2)
         val line = (refusals.first().value as TwoRegisterInstruction).registerA
-        val adapterPosition = dropCode.mapNotNull { it.method() }.first {
+        val adapterPosition = dropCode.mapNotNull { it.method() }.filter {
             it.returnType == "I" && it.parameterTypes.isEmpty()
-        }
+        }.distinctBy { it.toString() }.single()
         val second = refusals.last().index
         drop.addInstructionsWithLabels(
             second,
@@ -258,8 +259,9 @@ val swiftKeyToolbarCount = patch(
         }
         // Only a button's holder is dragged; the line's holder is not of this class.
         val button = allow.implementation!!.instructions
-            .first { it.opcode == Opcode.INSTANCE_OF }
-            .let { ((it as ReferenceInstruction).reference as TypeReference).type }
+            .filter { it.opcode == Opcode.INSTANCE_OF }
+            .map { ((it as ReferenceInstruction).reference as TypeReference).type }
+            .distinct().single()
         check(allow.implementation!!.registerCount - 4 >= 1)
         allow.addInstructionsWithLabels(
             0,

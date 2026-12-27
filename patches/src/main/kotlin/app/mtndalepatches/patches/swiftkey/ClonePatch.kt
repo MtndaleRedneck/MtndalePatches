@@ -87,7 +87,7 @@ val swiftKeyClone = patch(
         fun own(text: String) = text == STOCK || text.startsWith("$STOCK/") || text.startsWith("$STOCK:")
         var replaced = 0
         methodsWith(string(STOCK, StringComparisonType.STARTS_WITH)).forEach { (classDef, found) ->
-            val method = mutableClassDefBy(classDef.type).methods.first {
+            val method = mutableClassDefBy(classDef.type).methods.single {
                 it.name == found.name && it.returnType == found.returnType &&
                     it.parameterTypes.map(CharSequence::toString) == found.parameterTypes.map(CharSequence::toString)
             }
