@@ -83,6 +83,8 @@ public final class ClipboardShortcuts {
     private static String backName() { return ""; }
     private static String richPanelClassName() { return ""; }
     private static String hubClassName() { return ""; }
+    private static String hubTabFieldName() { return ""; }
+    private static String tabIdFieldName() { return ""; }
     private static String routerFieldName() { return ""; }
     private static String rowFieldName() { return ""; }
     private static String rowStateFieldName() { return ""; }
@@ -456,15 +458,15 @@ public final class ClipboardShortcuts {
         Object hub = hubAbove(row);
         if (hub == null) return false;
         try {
-            // v is the selected tab and b that tab's id (3 emoji, 4 GIF).
-            Object tab = field(field(hub, "v"), "b");
+            // The id of the selected tab (3 emoji, 4 GIF).
+            Object tab = field(field(hub, hubTabFieldName()), tabIdFieldName());
             return Integer.valueOf(4).equals(tab);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
         }
     }
 
-    /** The vd0.g view a view of the tab row sits in: the panel that owns that row. */
+    /** The hub view a view of the tab row sits in: the panel that owns that row. */
     private static Object hubAbove(View view) {
         for (Object parent = view.getParent(); parent instanceof View; parent = ((View) parent).getParent()) {
             if (parent.getClass().getName().equals(hubClassName())) return parent;
@@ -475,7 +477,7 @@ public final class ClipboardShortcuts {
     private static boolean emojiPanelOpen() {
         Object controller = overlay.get();
         if (controller == null) return false;
-        // ob0.o3 is the emoji panel's state.
+        // The state of the emoji panel.
         Object panel = currentPanel(controller);
         return panel != null && panel.getClass().getName().equals(richPanelClassName());
     }

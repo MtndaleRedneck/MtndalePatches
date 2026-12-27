@@ -386,6 +386,12 @@ val swiftKeyClipboardShortcuts = patch(
                 it.name == "<init>" && it.types() == listOf(overlayType)
             } == true
         }
+        // The selected tab of that row, and the tab's id, as the panel's own getter reads them.
+        val selectedTab = hub.methods.single { it.name == "getSelectedToolbarTab" }
+        val tabReads = selectedTab.implementation!!.instructions.mapNotNull { it.field }
+        val tabField = tabReads.first { it.definingClass == hub.type && it.type == selectedTab.returnType }.name
+        val tabIdField = tabReads.first { it.definingClass == selectedTab.returnType && it.type == "I" }.name
+
         // The bar's icon colour: theme source, current theme, then three steps down to the colour itself.
         val themed = ExpandButtonTheme.method.implementation!!.instructions.toList()
         val value = themed.indexOfFirst { it.method?.returnType == "Ljava/lang/Integer;" }
@@ -509,6 +515,8 @@ val swiftKeyClipboardShortcuts = patch(
                 "backName" to back.name,
                 "richPanelClassName" to RichPanelState.method.definingClass.dotted(),
                 "hubClassName" to hub.type.dotted(),
+                "hubTabFieldName" to tabField,
+                "tabIdFieldName" to tabIdField,
                 "routerFieldName" to router.name,
                 "rowFieldName" to classDefBy(router.type).fields.single { it.type == overlayType }.name,
                 "rowStateFieldName" to rowState,
