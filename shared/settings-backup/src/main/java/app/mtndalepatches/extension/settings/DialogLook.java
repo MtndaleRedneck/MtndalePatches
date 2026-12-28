@@ -38,8 +38,12 @@ public final class DialogLook {
         if (choices != null) choices.post(() -> {
             for (int i = 0; i < choices.getChildCount(); i++) {
                 View row = choices.getChildAt(i);
-                if (row instanceof CheckedTextView) ((CheckedTextView) row).setCheckMarkTintList(new ColorStateList(
-                        new int[][]{{android.R.attr.state_checked}, {}}, new int[]{0xFF1F6FEB, 0xFF8B8F98}));
+                if (!(row instanceof CheckedTextView)) continue;
+                // The framework draws the radio button beside the text, not as a check mark.
+                ColorStateList tint = new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
+                        new int[]{0xFF1F6FEB, 0xFF8B8F98});
+                ((CheckedTextView) row).setCheckMarkTintList(tint);
+                ((CheckedTextView) row).setCompoundDrawableTintList(tint);
             }
         });
     }
