@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-28T19:53:13",
-  "description": "MtndalePatches 1.0-dev.37\nDecember 28, 2026\n\nAdded:\n- **AccuWeather:** a Mtndale Patches screen in Settings. It has a switch for every change. You can search it, switch its colors, and back up your settings.\n- **AccuWeather:** Clone, to install a second copy next to the original.\n\nChanged:\n- **SwiftKey:** Tidy up is now a small button in the top row. It has Undo and Redo.\n- **SwiftKey / GitHub:** commas tidied in app text.\n\nFixed:\n- **SwiftKey:** the radio button in the account picker is now blue.\n\nNot tried on a phone:\n- **AccuWeather:** the new settings screen, its row in Settings, and Clone.\n- **SwiftKey:** the new Tidy up button.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.37/patches-1.0.0-dev.37.mpp",
+  "created_at": "2026-12-28T21:27:08",
+  "description": "MtndalePatches 1.0-dev.38\nDecember 28, 2026\n\nFixed:\n- **AccuWeather:** Indoor Humidity, Air Quality, Visibility, and Cloud Ceiling are now hidden in the hourly details too.\n\nNot tried on a phone:\n- **AccuWeather:** this fix.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.38/patches-1.0.0-dev.38.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.37"
+  "version": "1.0.0-dev.38"
 }
