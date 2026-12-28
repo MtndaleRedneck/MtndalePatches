@@ -1,3 +1,14 @@
+## 1.0.0-dev.39 (2026-12-28)
+
+Added:
+- **AccuWeather:** Hide Premium prompts, with its own switch. It removes Premium+ upgrade buttons and offers. Paid features stay locked.
+
+Removed:
+- **AccuWeather:** the Clone patch.
+
+Not tried on a phone:
+- **AccuWeather:** Hide Premium prompts.
+
 ## 1.0.0-dev.38 (2026-12-28)
 
 Fixed:

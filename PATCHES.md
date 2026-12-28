@@ -10,8 +10,8 @@
 
 | Patch | Details |
 |---|---|
-| **Clone** | Installs as a second copy next to the original. Cannot sign into your AccuWeather account.<br><sub>Options: Clone ID, App name</sub> |
 | **Fewer detail rows** | Removes Indoor Humidity, Air Quality, Visibility, and Cloud Ceiling from the built-in Today screen. |
+| **Hide Premium prompts** | Hides Premium+ upgrade buttons and offers. Paid features stay locked. |
 | **Mtndale Patches** | Adds the Mtndale Patches screen to AccuWeather settings. Required. |
 | **Remove ads** | Stops AccuWeather's ads from loading. Paid features stay as they are. |
 | **Remove clutter from web pages** | Hides the UV &amp; Sun, School, and Pets tabs, the Top Weather News and Trending Today cards, and four detail rows without touching alerts. |

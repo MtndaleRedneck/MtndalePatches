@@ -23,6 +23,7 @@ public final class Options {
     static final String ADS = "remove_ads";
     static final String ANALYTICS = "analytics_off";
     static final String CRASHES = "crash_reporting_off";
+    static final String PREMIUM = "hide_premium";
 
     /** Folder, key, title and note of every switch, in the order shown. */
     static final String[][] SWITCHES = {
@@ -35,6 +36,7 @@ public final class Options {
         {"Tabs", PETS, "Hide Pets tab", ""},
         {"News cards", TOP_NEWS, "Hide Top Weather News", ""},
         {"News cards", TRENDING, "Hide Trending Today", ""},
+        {"Ads and privacy", PREMIUM, "Hide Premium prompts", "No Premium+ buttons or offers."},
         {"Ads and privacy", ADS, "Remove ads", "Stop ads from loading."},
         {"Ads and privacy", ANALYTICS, "Turn off analytics", "Stop usage analytics."},
         {"Ads and privacy", CRASHES, "Turn off crash reporting", "Stop sending crash reports to AccuWeather."},
@@ -58,11 +60,12 @@ public final class Options {
         boolean web = PatchFeatures.installed(context, "app.mtndalepatches.enabled.accuweather.web");
         boolean ads = PatchFeatures.installed(context, "app.mtndalepatches.enabled.accuweather.ads");
         boolean tracking = PatchFeatures.installed(context, "app.mtndalepatches.enabled.accuweather.tracking");
+        boolean premium = PatchFeatures.installed(context, "app.mtndalepatches.enabled.accuweather.premium");
         List<String[]> found = new ArrayList<>();
         for (String[] item : SWITCHES) {
             String key = item[1];
             boolean row = key.equals(HUMIDITY) || key.equals(AIR) || key.equals(VISIBILITY) || key.equals(CEILING);
-            if (row ? rows || web : key.equals(ADS) ? ads : key.equals(ANALYTICS) || key.equals(CRASHES) ? tracking : web) {
+            if (row ? rows || web : key.equals(PREMIUM) ? premium : key.equals(ADS) ? ads : key.equals(ANALYTICS) || key.equals(CRASHES) ? tracking : web) {
                 found.add(item);
             }
         }
@@ -84,6 +87,7 @@ public final class Options {
         }
     }
 
+    public static boolean hidePremium() { return on(PREMIUM); }
     public static boolean removeAds() { return on(ADS); }
     public static boolean analyticsOff() { return on(ANALYTICS); }
     public static boolean crashReportingOff() { return on(CRASHES); }
