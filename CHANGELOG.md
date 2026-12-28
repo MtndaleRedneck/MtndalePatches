@@ -1,3 +1,8 @@
+## 1.0.0-dev.34 (2026-12-28)
+
+Changed:
+- **SwiftKey:** shorter description for Better voice typing.
+
 ## 1.0.0-dev.33 (2026-12-28)
 
 Fixed:
