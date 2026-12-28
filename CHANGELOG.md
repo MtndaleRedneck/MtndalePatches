@@ -1,3 +1,11 @@
+## 1.0.0-dev.30 (2026-12-28)
+
+Changed:
+- **SwiftKey:** new description for Better voice typing.
+
+Fixed:
+- **SwiftKey:** voice typing error messages show on the voice panel again.
+
 ## 1.0.0-dev.29 (2026-12-28)
 
 Changed:
