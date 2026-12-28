@@ -5,6 +5,8 @@ Added:
 
 Changed:
 - **SwiftKey:** new descriptions for Better voice typing and Mtndale Patches.
+- **SwiftKey:** pop-up boxes now match the settings screen, disconnecting Cloudflare asks first, and Delete Parakeet shows how much space it frees.
+- **GitHub:** the restore-settings pop-up now matches the settings screen.
 
 ## 1.0.0-dev.35 (2026-12-28)
 

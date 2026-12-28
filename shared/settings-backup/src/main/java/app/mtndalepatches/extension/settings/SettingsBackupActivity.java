@@ -374,7 +374,7 @@ public abstract class SettingsBackupActivity extends Activity {
             if (preview.length() > 0) preview.append('\n');
             preview.append(optionLabel(entry.getKey())).append(": ").append(entry.getValue() ? "On" : "Off");
         }
-        restoreDialog = new AlertDialog.Builder(this).setTitle("Restore patch settings?").setMessage(preview)
+        restoreDialog = DialogLook.builder(this, darkMode()).setTitle("Restore patch settings?").setMessage(preview)
             .setNegativeButton("Cancel", (dialog, which) -> {
                 buzz(((AlertDialog) dialog).getButton(which));
                 work.preview = null;
@@ -385,7 +385,7 @@ public abstract class SettingsBackupActivity extends Activity {
             }).create();
         restoreDialog.setOnCancelListener(ignored -> work.preview = null);
         restoreDialog.setOnDismissListener(ignored -> restoreDialog = null);
-        restoreDialog.show();
+        DialogLook.show(restoreDialog, darkMode(), false);
     }
 
     private void commit(Map<String, Boolean> changes) {

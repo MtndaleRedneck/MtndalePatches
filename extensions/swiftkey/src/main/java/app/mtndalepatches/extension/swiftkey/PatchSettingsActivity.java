@@ -15,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import java.lang.ref.WeakReference;
 import android.app.AlertDialog;
+import app.mtndalepatches.extension.settings.DialogLook;
 import android.net.Uri;
 import android.widget.TextView;
 import android.widget.LinearLayout;
@@ -206,8 +207,8 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         } else if (!downloaded) {
             choiceRow("Download Parakeet", "Takes 661 MB.", this::askDownload);
         } else {
-            // With voice typing off it still works, and says what the model costs while unused.
-            removeRow("Delete Parakeet", Store.on(this) ? "Frees 661 MB." : "Currently taking up 661 MB.",
+            // This one keeps working with voice typing off.
+            removeRow("Delete Parakeet", "Frees up 661 MB.",
                     this::askDelete);
             deleteRow = content.getChildAt(content.getChildCount() - 1);
         }
@@ -229,7 +230,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         }
         if (Cloudflare.signedIn(this)) {
             testRow();
-            choiceRow("Connected to Cloudflare", "Tap to disconnect.", this::disconnect);
+            choiceRow("Connected to Cloudflare", "Tap to disconnect.", this::askDisconnect);
             return;
         }
         if (Cloudflare.unreadable(this)) note("Sign in again", "What was saved can't be read any more.");
@@ -267,7 +268,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         Connect.Pending found = Connect.pending(this);
         if (found == null) return;
         int[] chosen = {0};
-        new AlertDialog.Builder(this).setTitle("Use this Cloudflare account?")
+        AlertDialog box = DialogLook.builder(this, darkMode()).setTitle("Use this Cloudflare account?")
                 .setSingleChoiceItems(found.names, 0, (dialog, which) -> chosen[0] = which)
                 .setPositiveButton("Use it", (dialog, which) -> {
                     boolean saved = Connect.confirm(getApplicationContext(), found, chosen[0]);
@@ -283,7 +284,8 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
                 .setOnCancelListener(dialog -> {
                     Connect.cancel(this);
                     redraw();
-                }).show();
+                }).create();
+        DialogLook.show(box, darkMode(), false);
     }
 
     private void testRow() {
@@ -296,6 +298,13 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
                         Toast.LENGTH_LONG).show());
             }, "mtndale-tidy-test").start();
         });
+    }
+
+    private void askDisconnect() {
+        AlertDialog box = DialogLook.builder(this, darkMode()).setTitle("Disconnect Cloudflare?")
+                .setPositiveButton("Disconnect", (dialog, which) -> disconnect())
+                .setNegativeButton("Cancel", null).create();
+        DialogLook.show(box, darkMode(), true);
     }
 
     private void disconnect() {
@@ -312,14 +321,15 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     }
 
     private void askDelete() {
-        new AlertDialog.Builder(this).setTitle("Delete Parakeet?")
+        AlertDialog box = DialogLook.builder(this, darkMode()).setTitle("Delete Parakeet?")
                 .setPositiveButton("Delete", (dialog, which) -> {
                     if (!Store.delete(this, Store.model(this))) {
                         Toast.makeText(this, "Couldn't remove it.", Toast.LENGTH_LONG).show();
                     }
                     redraw();
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton("Cancel", null).create();
+        DialogLook.show(box, darkMode(), true);
     }
 
     /** The download shows its progress in a notification, so Android 13 and later asks for that first. */
