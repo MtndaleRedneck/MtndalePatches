@@ -1,3 +1,12 @@
+## 1.0.0-dev.29 (2026-12-27)
+
+Changed:
+- **SwiftKey:** emoji lock and key vibration hold up better against SwiftKey updates.
+- **SwiftKey:** clearer descriptions for the Clone, Toolbar components and Better voice typing patches.
+
+Fixed:
+- **SwiftKey:** switching Better voice typing back on now copies your learned words right away.
+
 ## 1.0.0-dev.28 (2026-12-27)
 
 Changed:

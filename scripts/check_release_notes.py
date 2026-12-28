@@ -24,9 +24,33 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
-def changed_apps(paths):
+# One file declaring the patches of both apps: there, the changed lines say which app changed.
+BOTH_IN_ONE = "patches/src/main/kotlin/app/mtndalepatches/patches/AllPatches.kt"
+
+
+def apps_of_lines(previous, path):
+    """The apps whose patch declarations hold the changed lines; both for any other line."""
+    lines = Path(path).read_text().splitlines()
+    apps = set()
+    for start, count in re.findall(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", git("diff", "-U0", previous, "HEAD", "--", path), re.M):
+        for number in range(int(start), int(start) + max(int(count or 1), 1)):
+            app = None
+            for line in reversed(lines[:number]):
+                declared = re.match(r"(?:private |internal )?val (github|swiftKey)\w* = (?:\w+Patch|patch)\(", line)
+                if declared:
+                    app = "GitHub" if declared.group(1) == "github" else "SwiftKey"
+                if declared or line.startswith((")", "}")):
+                    break
+            apps |= {app} if app else set(APPS)
+    return apps
+
+
+def changed_apps(paths, previous):
     apps = set()
     for path in paths:
+        if path == BOTH_IN_ONE:
+            apps |= apps_of_lines(previous, path)
+            continue
         own = {app for app, rx in OWN.items() if rx.search(path)}
         apps |= own or (set(APPS) if SHARED.search(path) else set())
     return apps
@@ -62,7 +86,7 @@ def main():
     if "-" not in version:
         describe += ["--exclude", "*-dev.*"]
     previous = git(*describe)
-    changed = changed_apps(git("diff", "--name-only", "--no-renames", previous, "HEAD").splitlines())
+    changed = changed_apps(git("diff", "--name-only", "--no-renames", previous, "HEAD").splitlines(), previous)
     notes = Path(args.notes).read_text() if args.notes else section(version)
     labeled = labeled_apps(notes)
     problems = [f"{app} changed since {previous} but no note starts with **{app}:**" for app in sorted(changed - labeled)]
