@@ -14,6 +14,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
@@ -27,7 +28,6 @@ import org.w3c.dom.Element
 
 private const val VOICE = "$SWIFTKEY_RUNTIME/VoiceRoute;"
 private const val NAMES = "$SWIFTKEY_RUNTIME/VoiceNames;"
-private const val LISTEN = "Landroid/speech/SpeechRecognizer;->startListening(Landroid/content/Intent;)V"
 
 /** Which speech service SwiftKey records with. */
 private object SpeechComponent : Fingerprint(
@@ -83,27 +83,57 @@ private object Guesses : Fingerprint(
     strings = listOf("results_recognition", "confidence_scores"),
 )
 
-/** The one place SwiftKey starts listening. */
-private object StartListening : Fingerprint(
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == LISTEN } == true
-    },
-)
-
 /** Runs the engine's tasks one at a time. */
 private object TaskRunner : Fingerprint(strings = listOf("Failed to load dynamic model:\n"))
 
-private val helperVisible = resourcePatch {
+private const val VOICE_PACKAGE = "app.mtndalepatches.extension.swiftkey.voice"
+
+/** The speech service, in a process of its own, and the model download. Neither is reachable by other apps. */
+private val voiceServices = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { doc ->
             val android = "http://schemas.android.com/apk/res/android"
             val app = doc.getElementsByTagName("application").item(0) as Element
             val manifest = doc.documentElement
-            val queries = manifest.getElementsByTagName("queries").item(0) as? Element
-                ?: doc.createElement("queries").also { manifest.insertBefore(it, app) }
-            queries.appendChild(doc.createElement("package").apply {
-                setAttributeNS(android, "android:name", "app.mtndale.voice")
+            fun service(name: String) = doc.createElement("service").apply {
+                setAttributeNS(android, "android:name", "$VOICE_PACKAGE.$name")
+                setAttributeNS(android, "android:exported", "false")
+                app.appendChild(this)
+            }
+            val recognizer = service("VoiceService")
+            recognizer.setAttributeNS(android, "android:process", ":mtndalevoice")
+            val filter = doc.createElement("intent-filter")
+            filter.appendChild(doc.createElement("action").apply {
+                setAttributeNS(android, "android:name", "android.speech.RecognitionService")
             })
+            recognizer.appendChild(filter)
+            service("DownloadService").setAttributeNS(android, "android:foregroundServiceType", "dataSync")
+            val held = doc.getElementsByTagName("uses-permission")
+            val names = (0 until held.length).map { (held.item(it) as Element).getAttributeNS(android, "name") }
+            listOf(
+                "RECORD_AUDIO", "INTERNET", "POST_NOTIFICATIONS", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC",
+            ).map { "android.permission.$it" }.filterNot { it in names }.forEach { permission ->
+                manifest.insertBefore(doc.createElement("uses-permission").apply {
+                    setAttributeNS(android, "android:name", permission)
+                }, app)
+            }
+        }
+    }
+}
+
+/** The speech engine and the speech detector. The build is described in the resources' own README. */
+private val voiceFiles = rawResourcePatch {
+    execute {
+        mapOf(
+            "libsherpa-onnx-jni.so" to "lib/arm64-v8a/libsherpa-onnx-jni.so",
+            "libonnxruntime_mtndale.so" to "lib/arm64-v8a/libonnxruntime_mtndale.so",
+            "silero_vad.onnx" to "assets/mtndale_silero_vad.onnx",
+        ).forEach { (resource, target) ->
+            val file = get(target)
+            file.parentFile.mkdirs()
+            object {}.javaClass.getResourceAsStream("/swiftkey-voice/$resource")!!.use { input ->
+                file.outputStream().use { input.copyTo(it) }
+            }
         }
     }
 }
@@ -112,12 +142,13 @@ private val voiceMarker = featureMarker(SWIFTKEY_VOICE_CONFIG)
 
 @Suppress("unused")
 val swiftKeyOfflineVoice = patch(
-    name = "Offline voice typing",
-    description = "Sends the microphone to the Mtndale Voice helper app, which types on the phone. No Google voice.",
+    name = "Better voice typing",
+    description = "Replaces Google voice typing with NVIDIA's Parakeet speech model, running on your phone. Cleans up the text and " +
+        "adds proper punctuation. A switch brings back SwiftKey's own. One-time model download. 64-bit ARM phones.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(swiftKeyPatchSettings, helperVisible, voiceMarker, swiftKeyKeyFeedback)
+    dependsOn(swiftKeyPatchSettings, voiceServices, voiceFiles, voiceMarker, swiftKeyKeyFeedback)
     extendWith("extensions/swiftkey.mpe")
 
     execute {
@@ -125,16 +156,40 @@ val swiftKeyOfflineVoice = patch(
         val context = SpeechComponent.classDef.fields.toList()
             .filter { it.type == "Landroid/content/Context;" }
             .let { requireMatches(it, 1).single().name }
-        SpeechComponent.method.addInstructions(
+        // Both answers are replaced only while the switch is on; off runs SwiftKey's own code. Each needs a register
+        // besides the owner to ask with.
+        fun Method.spare() = implementation!!.registerCount - parameterTypes.size - 1
+        val component = SpeechComponent.method
+        check(component.spare() >= 1)
+        component.addInstructionsWithLabels(
             0,
             """
-                invoke-static {p1}, $VOICE->component(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
+                iget-object v0, p0, $speech->$context:Landroid/content/Context;
+                invoke-static {v0}, $VOICE->on(Landroid/content/Context;)Z
+                move-result v0
+                if-eqz v0, :stock
+                iget-object v0, p0, $speech->$context:Landroid/content/Context;
+                invoke-static {v0}, $VOICE->component(Landroid/content/Context;)Landroid/content/ComponentName;
                 move-result-object v0
                 return-object v0
             """.trimIndent(),
+            ExternalLabel("stock", component.getInstruction(0)),
         )
-        // Always SwiftKey's own panel: its other answers lead to Google's voice keyboard or popup.
-        OwnPanel.method.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+        // Switched on, always SwiftKey's own panel: its other answers lead to Google's voice keyboard or popup.
+        val panel = OwnPanel.method
+        check(panel.spare() >= 1)
+        panel.addInstructionsWithLabels(
+            0,
+            """
+                iget-object v0, p0, $speech->$context:Landroid/content/Context;
+                invoke-static {v0}, $VOICE->on(Landroid/content/Context;)Z
+                move-result v0
+                if-eqz v0, :stock
+                const/4 v0, 0x1
+                return v0
+            """.trimIndent(),
+            ExternalLabel("stock", panel.getInstruction(0)),
+        )
         val tapped = MicTapped.method
         val code = tapped.implementation!!.instructions.toList()
         val asked = code.indices.single {
@@ -147,22 +202,28 @@ val swiftKeyOfflineVoice = patch(
         val answer = (result as OneRegisterInstruction).registerA
         // The added code reads the owner again after the answer is written, and only takes low registers.
         check(answer != route && answer < 16 && route < 16)
-        // Without a helper that can type, stop here: the later branches can hand the microphone to Google.
+        // Switched on without its model, stop here: the later branches can hand the microphone to Google.
+        // Asking wrote over SwiftKey's own answer, so its question is asked again: off, that is the stock answer.
+        val ask = (code[asked] as ReferenceInstruction).reference as MethodReference
+        val question = "${code[asked].opcode.name} {v$route}, $ask"
         tapped.addInstructionsWithLabels(
             asked + 2,
             """
                 iget-object v$answer, v$route, $speech->$context:Landroid/content/Context;
                 invoke-static {v$answer}, $VOICE->ready(Landroid/content/Context;)Z
                 move-result v$answer
-                if-nez v$answer, :installed
+                if-nez v$answer, :go
                 iget-object v$answer, v$route, $speech->$context:Landroid/content/Context;
                 invoke-static {v$answer}, $VOICE->setup(Landroid/content/Context;)V
                 return-void
+                :go
+                $question
+                move-result v$answer
             """.trimIndent(),
             ExternalLabel("installed", tapped.getInstruction(asked + 2)),
         )
 
-        // The helper has to be able to take back live words that turned out to be nothing. SwiftKey ignores a
+        // The speech service has to be able to take back live words that turned out to be nothing. SwiftKey ignores a
         // blank guess, so a bundle marked for that gives one empty guess instead.
         val guesses = Guesses.matchAll().map { it.method }.distinct().let {
             check(it.size == 1) { "Expected one result reader, found ${it.size}" }
@@ -192,17 +253,7 @@ val swiftKeyOfflineVoice = patch(
             ExternalLabel("words", guesses.getInstruction(0)),
         )
 
-        // Each dictation takes the names SwiftKey has learned along.
-        val listen = StartListening.matchAll().map { it.method }.distinct().let {
-            check(it.size == 1) { "Expected one place that starts listening, found ${it.size}" }
-            it.single()
-        }
-        val start = listen.implementation!!.instructions.toList()
-        val at = start.indices.single { (start[it] as? ReferenceInstruction)?.reference?.toString() == LISTEN }
-        val intent = (start[at] as Instruction35c).registerD
-        listen.addInstructions(at, "invoke-static {v$intent}, $NAMES->add(Landroid/content/Intent;)V")
-
-        // They are copied whenever SwiftKey writes its learned words; its own add-word task shows the way there.
+        // The learned words are copied whenever SwiftKey writes its learned words; its own add-word task shows the way there.
         val add = AddWordTask.method
         val addCode = add.implementation!!.instructions.toList()
         fun field(index: Int) = (addCode[index] as? ReferenceInstruction)?.reference as? FieldReference

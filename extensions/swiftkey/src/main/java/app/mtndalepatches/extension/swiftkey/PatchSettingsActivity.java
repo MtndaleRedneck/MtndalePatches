@@ -1,8 +1,13 @@
 package app.mtndalepatches.extension.swiftkey;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import app.mtndalepatches.extension.swiftkey.voice.DownloadService;
+import app.mtndalepatches.extension.swiftkey.voice.Store;
 import android.net.Uri;
-import android.os.Bundle;
+import android.widget.TextView;
 import android.widget.Toast;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -27,10 +32,9 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     private static final String AI = "AI and privacy";
     private static final String PANEL = "Emoji panel";
 
-    static final String VOICE = "Voice typing";
-    private static final int ASK_HELPER = 4611;
-    private static final int ASK_REMOVE = 4612;
-    private static final String HELPER_DOWNLOAD = "https://github.com/MtndaleRedneck/MtndaleVoice/releases/latest";
+    static final String VOICE = "Better voice typing";
+    private static final int ASK_DOWNLOAD = 4612;
+    private static final String PARAKEET_PAGE = "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2";
     private String folder() { return getIntent().getStringExtra(FOLDER); }
     @Override protected String title() { return folder() == null ? TITLE : folder(); }
     @Override protected boolean header() { return folder() == null; }
@@ -74,81 +78,81 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         }
     }
 
-    /** What the helper says about itself; null when it is not installed. */
-    private Bundle helper() {
-        if (!VoiceRoute.available(this)) return null;
-        try {
-            return getContentResolver().call(Uri.parse("content://" + VoiceRoute.HELPER + ".status"), "status", null, null);
-        } catch (RuntimeException missing) {
-            return null;
-        }
-    }
-
-    private void askHelper(String model, boolean download, boolean mic) {
-        askHelper(model, download, mic, false);
-    }
-
-    private void askHelper(String model, boolean download, boolean mic, boolean revoke) {
-        if (!VoiceRoute.available(this)) {
-            Toast.makeText(this, "Mtndale Voice is not installed.", Toast.LENGTH_SHORT).show();
-            redraw();
-            return;
-        }
-        Intent intent = new Intent().setClassName(VoiceRoute.HELPER, VoiceRoute.HELPER + ".SetupActivity")
-                .putExtra("download", download).putExtra("mic", mic).putExtra("revoke", revoke);
-        if (model != null) intent.putExtra("model", model);
-        try {
-            startActivityForResult(intent, revoke ? ASK_REMOVE : ASK_HELPER);
-        } catch (RuntimeException missing) {
-            Toast.makeText(this, "Mtndale Voice is not installed.", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    @Override protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        // The page shows what the helper now says; this only explains why the row is still there.
-        if (request == ASK_REMOVE && result != RESULT_OK) {
-            Toast.makeText(this, "Permission not removed. Try again.", Toast.LENGTH_LONG).show();
-        }
+    /** Reading text spaced like the rows around it: a note without its title, a size up. */
+    private void reading(String text) {
+        note("", text);
+        content.getChildAt(content.getChildCount() - 2).setVisibility(View.GONE);
+        TextView body = (TextView) content.getChildAt(content.getChildCount() - 1);
+        body.setTextSize(13);
+        int space = Math.round(getResources().getDisplayMetrics().density * 12);
+        body.setPadding(0, space, 0, space);
     }
 
     private void voiceRows() {
-        Bundle state = helper();
-        if (state == null) {
-            choiceRow("Install Mtndale Voice", "The small helper that does the typing on your phone.", () ->
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(HELPER_DOWNLOAD))));
-        } else if (!state.getBoolean("allowed")) {
-            choiceRow("Allow this keyboard", "Mtndale Voice asks once before it types for a keyboard.",
-                    () -> askHelper(null, false, false));
-        } else {
-            String picked = state.getString("model", "parakeet");
-            String downloading = state.getString("downloading");
-            section("VOICE MODEL");
-            modelRow("Parakeet", "parakeet", picked, state.getBoolean("parakeet"));
-            modelRow("Cohere", "cohere", picked, state.getBoolean("cohere"));
-            if (downloading != null) {
-                note("Downloading " + state.getInt("percent") + "%", "You can leave this page.");
-                content.removeCallbacks(poll);
-                content.postDelayed(poll, 2000);
-            } else if (!state.getBoolean(picked)) {
-                choiceRow("Download voice model", picked.equals("cohere") ? "955 MB, once. Use Wi-Fi." : "661 MB, once. Use Wi-Fi.",
-                        () -> askHelper(picked, true, true));
-            }
-            if (state.getBoolean("failed")) note("Download failed", "Check the connection and tap Download again.");
-            choiceRow("Remove this keyboard's permission", "Mtndale Voice stops typing for it until you allow it again.",
-                    () -> askHelper(null, false, false, true));
-            if (!state.getBoolean("mic")) {
-                choiceRow("Allow microphone", "Mtndale Voice needs it to hear you.", () -> askHelper(null, false, true));
-            }
+        toggle("Use Better voice typing", "Off uses SwiftKey's own voice typing.", Store.on(this),
+                on -> {
+                    boolean changed = Store.setOn(this, on);
+                    if (!Store.on(this)) VoiceNames.forget(this);
+                    if (changed) return;
+                    Toast.makeText(this, "Couldn't change it. Check free storage and try again.", Toast.LENGTH_LONG).show();
+                    recreate();
+                });
+        reading("SwiftKey's built-in voice typing sends your voice to Google. This "
+                + "replaces it with a more modern speech-to-text model that runs on your phone, cleans up your text "
+                + "and adds proper punctuation. After a one-time download, it works offline and your voice is not "
+                + "sent anywhere.");
+        section("VOICE MODEL");
+        String model = Store.model(this);
+        String downloading = DownloadService.running();
+        boolean downloaded = Store.ready(this, model);
+        choiceRow("Parakeet (661 MB" + (downloaded ? ", downloaded)" : ")"), "Made by NVIDIA. Uses your SwiftKey "
+                + "learned words. English only. Tap to visit NVIDIA's page.", () -> open(PARAKEET_PAGE));
+        if (downloading != null) {
+            note("Downloading Parakeet " + DownloadService.percent() + "%", "You can leave this page.");
+            content.removeCallbacks(poll);
+            content.postDelayed(poll, 2000);
+        } else if (!downloaded) {
+            choiceRow("Download Parakeet", "661 MB, one-time download. Wi-Fi recommended.", this::askDownload);
         }
+        if (DownloadService.failed()) note("Download failed", "Check your connection, then tap Download again.");
+    }
+
+    private void open(String page) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)).addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (RuntimeException unavailable) {
+            Toast.makeText(this, "No app can open this page.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** The download shows its progress in a notification, so Android 13 and later asks for that first. */
+    private void askDownload() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK_DOWNLOAD);
+        } else download();
+    }
+
+    private void download() {
+        Intent intent = new Intent(this, DownloadService.class).putExtra("model", Store.model(this));
+        try {
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
+            else startService(intent);
+        } catch (RuntimeException refused) {
+            Toast.makeText(this, "The download could not start. Try again.", Toast.LENGTH_LONG).show();
+        }
+        // The service has not run yet; the page is drawn again shortly after.
+        if (content != null) content.postDelayed(poll, 500);
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        // The download starts whether or not its notification was allowed.
+        if (request == ASK_DOWNLOAD) download();
     }
 
     /** One timer, however often the page is redrawn. */
     private final Runnable poll = () -> { if (!isFinishing()) redraw(); };
-
-    private void modelRow(String name, String id, String picked, boolean ready) {
-        radio(name + (ready ? "" : " (not downloaded)"), id.equals(picked), () -> askHelper(id, false, false));
-    }
 
     @Override protected void onPause() {
         if (content != null) content.removeCallbacks(poll);

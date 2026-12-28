@@ -59,3 +59,16 @@ SwiftKey switches
 The places where the password-field toolbar and telemetry switches hook into SwiftKey were found with the help of the
 public patches of MadKarma (https://git.reseam.app/reseam-community/madkarma-patches) and arandomhooman
 (https://github.com/arandomhooman/hoomans-morphe-patches). The code is this project's own.
+
+Better voice typing (SwiftKey)
+------------------------------
+patches/src/main/resources/swiftkey-voice contains, for 64-bit ARM Android:
+- libsherpa-onnx-jni.so, from sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx, commit 372085d3), Apache License 2.0.
+  The Java classes in extensions/swiftkey/src/main/java/com/k2fsa/sherpa/onnx are from the same commit and license.
+- libonnxruntime_mtndale.so, ONNX Runtime (https://github.com/microsoft/onnxruntime), MIT License, copyright Microsoft
+  Corporation. Renamed from libonnxruntime.so so that it does not clash with SwiftKey's own copy.
+- silero_vad.onnx, Silero VAD (https://github.com/snakers4/silero-vad), MIT License, copyright Silero Team.
+
+The speech model is not part of the patch bundle. The phone downloads it:
+- Parakeet TDT 0.6B v2 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), CC BY 4.0, int8 ONNX conversion
+  by the sherpa-onnx project.

@@ -1,0 +1,510 @@
+package app.mtndalepatches.extension.swiftkey.voice;
+
+import app.mtndalepatches.extension.swiftkey.VoiceNames;
+import android.Manifest;
+import android.content.Context;
+import android.content.ContextParams;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.ContentObserver;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.os.Process;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.speech.RecognitionService;
+import android.speech.RecognitionSupport;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.util.Log;
+import com.k2fsa.sherpa.onnx.SileroVadModelConfig;
+import com.k2fsa.sherpa.onnx.Vad;
+import com.k2fsa.sherpa.onnx.VadModelConfig;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * The recognizer SwiftKey's own microphone talks to, inside SwiftKey but in a process of its own, so a failure
+ * in the speech engine never takes the keyboard down. Not exported. Audio never leaves the phone.
+ */
+public final class VoiceService extends RecognitionService {
+    private static final String TAG = "MtndaleVoice";
+    private static final long SESSION_LIMIT_MS = 5 * 60_000L;
+    private static final long STUCK_MS = 60_000L;
+
+    private static final class Session {
+        final Callback cb;
+        final VoiceService owner;
+        /** Android 12 and later: the context the microphone is opened with. */
+        Context recordAs;
+        /** Words the keyboard asked us to listen out for. Kept for this session only, never stored or logged. */
+        String names = "";
+        final Turn turn;
+        /** The time limit on the last callback, once the session is meant to be finishing. */
+        volatile Runnable deadline;
+
+        Session(Callback cb, VoiceService owner) {
+            this.cb = cb;
+            this.owner = owner;
+            this.turn = new Turn(() -> {
+                Runnable limit = deadline;
+                if (limit != null) owner.main.removeCallbacks(limit);
+            });
+        }
+    }
+
+    /*
+     * Everything that touches native code belongs to the process, not to a service instance, so unbinding and
+     * binding again shares it: one capture thread (so there is never a second microphone), one decoder thread,
+     * one model. A native call that does not come back can neither be interrupted nor freed, so there is one
+     * answer to all of them: this voice process ends, which closes the microphone, and no callback is claimed.
+     */
+    private static final ExecutorService CAPTURE = Executors.newSingleThreadExecutor();
+    private static final ThreadPoolExecutor DECODER =
+            new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(64));
+    /** Its own thread: the time limit does not depend on the main looper or on any lock. */
+    private static final Handler HANG;
+    static {
+        HandlerThread thread = new HandlerThread("hang");
+        thread.start();
+        HANG = new Handler(thread.getLooper());
+    }
+    /** Only used on the decoder thread. */
+    private static Engine engine;
+    /** The newest session. Replaced only holding LOCK. */
+    private static volatile Session current;
+    private static final Object LOCK = new Object();
+
+    /** A time limit for one native call, or one step of a loop of them; moved() again before the next. */
+    private static final class Limit {
+        private final Runnable kill = () -> {
+            Log.e(TAG, "native call stuck");
+            Process.killProcess(Process.myPid());
+        };
+        void moved() {
+            HANG.removeCallbacks(kill);
+            HANG.postDelayed(kill, STUCK_MS);
+        }
+        void done() { HANG.removeCallbacks(kill); }
+    }
+
+    /** Callbacks that arrive on the main thread: keyboard switches and the last-callback time limit. */
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    /** Words are heard only while this SwiftKey is the keyboard in use and may still use the microphone. */
+    private boolean currentKeyboard() {
+        String keyboard = Settings.Secure.getString(getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
+        return keyboard != null && keyboard.startsWith(getPackageName() + "/");
+    }
+
+    private boolean eligible() {
+        return currentKeyboard() && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** A callback along the way, only while this session is open and the keyboard is still in use. */
+    private void give(Session s, Runnable send) {
+        s.turn.words(() -> {
+            if (!eligible()) fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
+            else send.run();
+        });
+    }
+
+    private interface Call { void run() throws android.os.RemoteException; }
+
+    private static void deliver(Call call) {
+        try {
+            call.run();
+        } catch (android.os.RemoteException | RuntimeException failure) {
+            Log.w(TAG, "callback not delivered", failure);
+        }
+    }
+
+    /** No more words from this moment; the error itself is sent once the microphone is off. */
+    private static void fail(Session s, int error) {
+        s.turn.end(() -> report(s.cb, error));
+    }
+
+    private static void report(Callback cb, int error) { deliver(() -> cb.error(error)); }
+
+    /** A switch of keyboard ends the live session at once, even if it is undone. */
+    private final ContentObserver keyboardSwitched = new ContentObserver(main) {
+        @Override public void onChange(boolean self) {
+            synchronized (LOCK) {
+                Session s = current;
+                if (s != null) fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
+            }
+        }
+    };
+
+    @Override public void onCreate() {
+        super.onCreate();
+        getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, keyboardSwitched);
+    }
+
+    /** From here the keyboard hears the end within the limit, whatever inference is doing. */
+    private void expectEnd(Session s) {
+        synchronized (s) {
+            if (s.deadline == null) {
+                s.deadline = () -> fail(s, SpeechRecognizer.ERROR_CLIENT);
+                main.postDelayed(s.deadline, STUCK_MS);
+            }
+        }
+    }
+
+    /** Only called on the decoder thread. A new pick in settings reloads on the next use. */
+    private Engine engine(String name) {
+        if (engine != null) {
+            if (engine.name.equals(name)) return engine;
+            engine.release();
+            engine = null;
+        }
+        engine = new Engine(getApplicationContext(), name);
+        return engine;
+    }
+
+    private AudioRecord recorder(Session s) {
+        if (Build.VERSION.SDK_INT >= 31 && s.recordAs != null) {
+            return new AudioRecord.Builder()
+                    .setContext(s.recordAs)
+                    .setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(16000)
+                            .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                    .setBufferSizeInBytes(16000 * 2 * 4)
+                    .build();
+        }
+        return new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, 16000 * 2 * 4);
+    }
+
+    /**
+     * Returns only once the native object is released. If it cannot be, the process ends, which closes the
+     * microphone, and no callback claims anything.
+     */
+    private static void orDie(String what, Runnable release) {
+        try {
+            release.run();
+        } catch (Throwable failure) {
+            Log.e(TAG, what + " not released: " + failure.getClass().getName());
+            Process.killProcess(Process.myPid());
+            while (true) SystemClock.sleep(1000);
+        }
+    }
+
+    private static void close(AudioRecord recorder) {
+        orDie("microphone", () -> {
+            try {
+                recorder.stop();
+            } catch (IllegalStateException neverStarted) {
+                // Released below either way.
+            }
+            recorder.release();
+        });
+    }
+
+    private static Bundle bundle(String text) {
+        Bundle bundle = new Bundle();
+        bundle.putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, new ArrayList<>(Collections.singletonList(text)));
+        bundle.putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES, new float[]{0.9f});
+        return bundle;
+    }
+
+    /** Work for the decoder thread, each piece under its own time limit. */
+    private static boolean queue(Runnable work) {
+        try {
+            DECODER.execute(() -> {
+                Limit limit = new Limit();
+                limit.moved();
+                try {
+                    work.run();
+                } finally {
+                    limit.done();
+                }
+            });
+            return true;
+        } catch (RejectedExecutionException full) {
+            return false;
+        }
+    }
+
+    @Override protected void onStartListening(Intent intent, Callback cb) {
+        // Taken first, on this thread: once it exists Android leaves the permission verdict to this service, so a
+        // refusal below is the only error the keyboard gets.
+        Context recordAs = Build.VERSION.SDK_INT >= 31 ? createContext(new ContextParams.Builder()
+                .setNextAttributionSource(cb.getCallingAttributionSource()).build()) : null;
+        if (cb.getCallingUid() != Process.myUid() || !eligible()) {
+            report(cb, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
+            return;
+        }
+        // Switched off, nothing is recorded, even for a keyboard still holding on to this service.
+        if (!Store.on(this)) {
+            report(cb, SpeechRecognizer.ERROR_CLIENT);
+            return;
+        }
+        String model = Store.model(this);
+        if (!Store.ready(this, model)) {
+            report(cb, Build.VERSION.SDK_INT >= 31 ? SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE : SpeechRecognizer.ERROR_CLIENT);
+            return;
+        }
+        boolean segmented = Build.VERSION.SDK_INT >= 33 && intent.hasExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION);
+        Session s = new Session(cb, this);
+        s.recordAs = recordAs;
+        s.names = Clean.names(VoiceNames.read(this));
+        synchronized (LOCK) {
+            // Android runs one session at a time; if one is still open, it is ended before it is replaced.
+            if (current != null) fail(current, SpeechRecognizer.ERROR_RECOGNIZER_BUSY);
+            current = s;
+        }
+        // Waits behind the previous session's capture, whichever service instance it came from.
+        CAPTURE.execute(() -> {
+            // Speech detection and the microphone are native code too: the loop must keep moving.
+            Limit limit = new Limit();
+            try {
+                limit.moved();
+                listen(s, segmented, model, limit);
+            } catch (Throwable failure) {
+                Log.e(TAG, "listening failed: " + failure.getClass().getName());
+                fail(s, SpeechRecognizer.ERROR_CLIENT);
+            } finally {
+                limit.done();
+                // Whatever happened above, the recorder is released by now.
+                s.turn.micOff();
+            }
+        });
+    }
+
+    private void listen(Session s, boolean segmented, String model, Limit limit) throws IOException, InterruptedException {
+        Callback cb = s.cb;
+        if (!s.turn.open()) return;
+        if (!s.turn.listening()) {
+            fail(s, SpeechRecognizer.ERROR_NO_MATCH);
+            return;
+        }
+        AudioRecord record = null;
+        Vad vad = null;
+        // From here this thread holds native capture objects: no last callback is made until micOff(), which only
+        // follows their release. So success or an error never arrives ahead of a release that hangs or fails.
+        if (!s.turn.micOn(null)) {
+            fail(s, SpeechRecognizer.ERROR_NO_MATCH);
+            return;
+        }
+        try {
+            limit.moved();
+            // The microphone opens only once the decoder has answered: its thread is free and the model is
+            // loaded. A decoder that is stuck runs into its own limit while nothing is being recorded.
+            CountDownLatch decoding = new CountDownLatch(1);
+            boolean asked = queue(() -> {
+                try {
+                    Engine.load();
+                    if (s.turn.open()) engine(model);
+                } catch (Throwable failure) {
+                    Log.e(TAG, "model load failed: " + failure.getClass().getName(), failure);
+                    fail(s, SpeechRecognizer.ERROR_CLIENT);
+                } finally {
+                    decoding.countDown();
+                }
+            });
+            if (!asked) {
+                fail(s, SpeechRecognizer.ERROR_CLIENT);
+                return;
+            }
+            while (!decoding.await(100, TimeUnit.MILLISECONDS)) {
+                limit.moved();
+                if (!s.turn.listening()) break;
+            }
+            if (!s.turn.listening()) {
+                fail(s, SpeechRecognizer.ERROR_NO_MATCH);
+                return;
+            }
+            Engine.load();
+            Vad detector = new Vad(VadModelConfig.builder()
+                    .setSileroVadModelConfig(SileroVadModelConfig.builder()
+                            .setModel(Engine.detector(this)).setThreshold(0.5f).setMinSilenceDuration(0.6f)
+                            .setMinSpeechDuration(0.25f).setWindowSize(512).setMaxSpeechDuration(30f).build())
+                    .setSampleRate(16000).setDebug(false).build());
+            vad = detector;
+            AudioRecord recorder = recorder(s);
+            record = recorder;
+            // Belongs to the decoder thread, whose single queue keeps everything in order.
+            Transcript words = new Transcript(segmented,
+                    text -> give(s, () -> deliver(() -> cb.partialResults(bundle(text)))),
+                    text -> {
+                        if (Build.VERSION.SDK_INT >= 33) give(s, () -> deliver(() -> cb.segmentResults(bundle(text))));
+                    },
+                    // SwiftKey drops blank words; the patch makes it take these and empty what it is composing.
+                    () -> give(s, () -> {
+                        Bundle clear = bundle("");
+                        clear.putBoolean("app.mtndale.clear", true);
+                        deliver(() -> cb.partialResults(clear));
+                    }));
+            AtomicBoolean busy = new AtomicBoolean();
+            boolean[] began = {false};
+            Capture capture = new Capture(new Capture.Sink() {
+                private void later(Runnable work) {
+                    boolean queued = queue(() -> {
+                        if (!s.turn.open()) return;
+                        try {
+                            work.run();
+                        } catch (Throwable failure) {
+                            Log.e(TAG, "decoding failed: " + failure.getClass().getName());
+                            fail(s, SpeechRecognizer.ERROR_CLIENT);
+                        }
+                    });
+                    // A full queue means decoding has stopped keeping up.
+                    if (!queued) fail(s, SpeechRecognizer.ERROR_CLIENT);
+                }
+
+                @Override public void started() {
+                    later(words::keep);
+                    if (!began[0]) {
+                        began[0] = true;
+                        give(s, () -> deliver(cb::beginningOfSpeech));
+                    }
+                }
+
+                @Override public boolean live(Capture.Audio samples) {
+                    if (!busy.compareAndSet(false, true)) return false;
+                    float[] audio = samples.copy();
+                    boolean queued = queue(() -> {
+                        try {
+                            if (s.turn.listening()) {
+                                String text = engine(model).decode(audio, s.names);
+                                if (s.turn.listening()) words.speaking(text);
+                            }
+                        } catch (Throwable failure) {
+                            Log.e(TAG, "live decoding failed: " + failure.getClass().getName());
+                            fail(s, SpeechRecognizer.ERROR_CLIENT);
+                        } finally {
+                            busy.set(false);
+                        }
+                    });
+                    if (!queued) {
+                        busy.set(false);
+                        fail(s, SpeechRecognizer.ERROR_CLIENT);
+                    }
+                    return queued;
+                }
+
+                @Override public void sentence(float[] samples) {
+                    later(() -> words.sentence(engine(model).decode(samples, s.names)));
+                }
+            });
+            if (!eligible()) {
+                fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
+                return;
+            }
+            limit.moved();
+            // False once a cancel or an end got there first. From true until micOff() the session cannot report its end.
+            if (!s.turn.micOn(this::eligible)) {
+                fail(s, eligible() ? SpeechRecognizer.ERROR_NO_MATCH : SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
+                return;
+            }
+            // Outside the lock: a cancel or withdrawal during the start call is not held up by it.
+            if (s.turn.listening()) recorder.startRecording();
+            if (s.turn.listening() && recorder.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                fail(s, SpeechRecognizer.ERROR_AUDIO);
+                return;
+            }
+            if (s.turn.listening()) give(s, () -> deliver(() -> cb.readyForSpeech(new Bundle())));
+            short[] buffer = new short[512];
+            long started = SystemClock.elapsedRealtime();
+            int reads = 0;
+            // A room that never goes quiet must not keep the microphone open.
+            while (s.turn.listening() && SystemClock.elapsedRealtime() - started < SESSION_LIMIT_MS) {
+                limit.moved();
+                int got = recorder.read(buffer, 0, buffer.length);
+                // After a cancel or withdrawal nothing more is used. A stop keeps what this read already heard.
+                if (!s.turn.open()) break;
+                if (got <= 0) {
+                    fail(s, eligible() ? SpeechRecognizer.ERROR_AUDIO : SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
+                    break;
+                }
+                // Permission can be taken back while listening.
+                if (++reads % 64 == 0 && !eligible()) {
+                    fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
+                    break;
+                }
+                float[] chunk = new float[got];
+                for (int i = 0; i < got; i++) chunk[i] = buffer[i] / 32768f;
+                detector.acceptWaveform(chunk);
+                boolean speech = detector.isSpeechDetected();
+                while (!detector.empty()) detector.pop();
+                if (!capture.feed(chunk, speech)) break;
+            }
+            // The microphone goes off first, on this thread. A cancel or an end then has nothing left to wait for.
+            expectEnd(s);
+            limit.moved();
+            record = null;
+            close(recorder);
+            vad = null;
+            orDie("speech detector", detector::release);
+            s.turn.micOff();
+            if (!s.turn.open()) return;
+            capture.end();
+            boolean queued = queue(() -> {
+                if (!s.turn.open()) return;
+                if (!eligible()) fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
+                // Audio was decoded, but none of it was words; any live guess has already been taken back.
+                else if (words.all().isEmpty()) fail(s, SpeechRecognizer.ERROR_NO_MATCH);
+                else s.turn.end(() -> {
+                    deliver(cb::endOfSpeech);
+                    deliver(() -> {
+                        if (segmented && Build.VERSION.SDK_INT >= 33) cb.endOfSegmentedSession();
+                        else cb.results(bundle(words.all()));
+                    });
+                });
+            });
+            if (!queued) fail(s, SpeechRecognizer.ERROR_CLIENT);
+        } finally {
+            // Only reached with a recorder when the session ended early or something threw.
+            if (record != null) close(record);
+            if (vad != null) orDie("speech detector", vad::release);
+        }
+    }
+
+    @Override protected void onStopListening(Callback cb) {
+        // Android hands back the same callback object it started the session with.
+        Session s = current;
+        if (s != null && s.cb == cb) {
+            s.turn.stop();
+            expectEnd(s);
+        }
+    }
+
+    @Override protected void onCancel(Callback cb) {
+        Session s = current;
+        if (s != null && s.cb == cb) s.turn.cancel();
+    }
+
+    @Override public void onCheckRecognitionSupport(Intent intent, SupportCallback cb) {
+        if (Build.VERSION.SDK_INT < 33) return;
+        RecognitionSupport.Builder support = new RecognitionSupport.Builder().addSupportedOnDeviceLanguage("en-US");
+        if (Store.ready(this, Store.model(this))) support.addInstalledOnDeviceLanguage("en-US");
+        cb.onSupportResult(support.build());
+    }
+
+    @Override public void onDestroy() {
+        getContentResolver().unregisterContentObserver(keyboardSwitched);
+        // Its capture and decode threads carry on under their time limits until each call returns. The loaded
+        // model stays with the process, so the next tap is quick.
+        Session s = current;
+        if (s != null && s.owner == this) s.turn.cancel();
+        super.onDestroy();
+    }
+}

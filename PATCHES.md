@@ -38,7 +38,7 @@
 | **Clipboard shortcuts** | Clipboard shortcuts on the keyboard. |
 | **Clone** | Installs SwiftKey as a second copy next to the original. A clone cannot sign in to a Microsoft or Google account. The only way to sign in is to delete the original SwiftKey and patch without Clone.<br><sub>Options: Clone ID, App name</sub> |
 | **Mtndale Patches** | The Mtndale Patches screen in SwiftKey settings, and crash reports. |
-| **Offline voice typing** | Sends the microphone to the Mtndale Voice helper app, which types on the phone. No Google voice. |
+| **Better voice typing** | Replaces SwiftKey's Google voice typing with a modern speech model that runs on the phone and works offline after one download. It cleans up the text and adds proper punctuation. 64-bit ARM phones. |
 | **Toolbar components** | The toolbar in password fields, undo and redo buttons, a toolbar that holds only what you leave on it, and switches for saving words, a combined emoji tab, stickers and the camera. Also hides the Translate button next to the paste suggestion. |
 
 ---
