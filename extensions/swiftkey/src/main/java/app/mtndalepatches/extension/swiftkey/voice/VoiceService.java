@@ -5,7 +5,9 @@ import android.media.AudioAttributes;
 import android.media.MediaDataSource;
 import app.mtndalepatches.extension.swiftkey.VoiceNames;
 import android.Manifest;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.IntentFilter;
 import android.content.ContextParams;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -156,8 +158,25 @@ public final class VoiceService extends RecognitionService {
         }
     };
 
+    /**
+     * The screen going off ends the dictation as a stop does. The keyboard does not end it then by itself: it would
+     * keep recording a locked phone, and SwiftKey crashes if its voice panel goes away while it is still listening.
+     */
+    private final BroadcastReceiver screenOff = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            Session s = current;
+            if (s != null && s.owner == VoiceService.this) {
+                s.turn.stop();
+                expectEnd(s);
+            }
+        }
+    };
+
     @Override public void onCreate() {
         super.onCreate();
+        IntentFilter off = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, off, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(screenOff, off);
         getContentResolver().registerContentObserver(
                 Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, keyboardSwitched);
     }
@@ -543,6 +562,7 @@ public final class VoiceService extends RecognitionService {
 
     @Override public void onDestroy() {
         getContentResolver().unregisterContentObserver(keyboardSwitched);
+        unregisterReceiver(screenOff);
         // Its capture and decode threads carry on under their time limits until each call returns. The loaded
         // model stays with the process, so the next tap is quick.
         Session s = current;
