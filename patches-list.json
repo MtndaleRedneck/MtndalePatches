@@ -1,10 +1,44 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0-dev.27",
+  "version": "1.0.0-dev.28",
   "patches": [
     {
       "name": "AI and privacy",
       "description": "Hide AI extras and turn off usage telemetry.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": {
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Better voice typing",
+      "description": "Replaces Google voice typing with NVIDIA's Parakeet speech model, running on your phone. Cleans up the text and adds proper punctuation. A switch brings back SwiftKey's own. One-time model download. 64-bit ARM phones.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -523,40 +557,6 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": "ARM64 build 961."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Offline voice typing",
-      "description": "Sends the microphone to the Mtndale Voice helper app, which types on the phone. No Google voice.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey Keyboard",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0078D4",
-          "signatures": [
-            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": {
-                "ARM64_V8A": 1236598848,
-                "ARMEABI_V7A": 1236598848,
-                "X86_64": 1236598848,
-                "X86": 1236598848
-              },
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
             }
           ]
         }
