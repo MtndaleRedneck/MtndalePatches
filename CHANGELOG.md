@@ -1,3 +1,16 @@
+## 1.0.0-dev.40 (2026-12-28)
+
+Added:
+- **AccuWeather:** Remove ads also stops the app's "rate us" prompt.
+- **AccuWeather:** Turn off tracking also removes the app's permission to read your advertising ID. No switch can turn that back on.
+- **AccuWeather:** Turn off analytics also tells analytics not to use the advertising ID or personalize ads.
+
+Fixed:
+- **AccuWeather:** Remove ads now blocks only the ad servers on its list, not other sites whose names end the same way.
+
+Not tried on a phone:
+- **AccuWeather:** everything in this release.
+
 ## 1.0.0-dev.39 (2026-12-28)
 
 Added:
