@@ -34,9 +34,11 @@ import java.util.Set;
 public final class VoiceNames {
     private VoiceNames() {}
 
-    private static final String FILE = "mtndale-voice-words";
-    /** A safety ceiling, far above a normal vocabulary: preparing a longer list starts to cost time on every decode. */
-    public static final int MOST = 30_000;
+    // A new name each time what goes in changes, so a list made the old way is never read.
+    private static final String FILE = "mtndale-voice-own-words";
+    private static final String OLD_FILE = "mtndale-voice-words";
+    /** The most used of the user's own words. A long list makes the model write words nobody said. */
+    public static final int MOST = 2_000;
 
     // Filled in by the patch with SwiftKey's own names.
     private static String engineFieldName() { return ""; }
@@ -63,6 +65,7 @@ public final class VoiceNames {
             if (app == null) return;
             // The list an earlier version kept is no longer used.
             app.deleteSharedPreferences("mtndale_voice_names");
+            new File(app.getNoBackupFilesDir(), OLD_FILE).delete();
             if (!VoiceRoute.on(app)) {
                 forget(app);
                 return;
@@ -73,22 +76,20 @@ public final class VoiceNames {
             Class<?> type = loader.loadClass("com.microsoft.fluency.Trainer");
             Method term = loader.loadClass("com.microsoft.fluency.Term").getMethod("getTerm");
             Set<String> words = new LinkedHashSet<>();
-            // Words of the user's own first, then every other word they have typed; most used first.
-            for (String source : new String[]{"getNovelTerms", "getTermCounts"}) {
-                List<Map.Entry<?, ?>> entries = new ArrayList<>(
-                        ((Map<?, ?>) type.getMethod(source).invoke(trainer)).entrySet());
-                Collections.sort(entries, (a, b) -> Long.compare(
-                        ((Number) b.getValue()).longValue(), ((Number) a.getValue()).longValue()));
-                for (Map.Entry<?, ?> entry : entries) {
-                    if (words.size() >= MOST) break;
-                    String word = (String) term.invoke(entry.getKey());
-                    words.add(word);
-                    // The decoder tells capitals apart, and SwiftKey often keeps a name in lower case. Its
-                    // dictionary doesn't have the user's own words, so those are favoured with a capital too.
-                    if (source.equals("getNovelTerms") && !word.isEmpty()
-                            && word.equals(word.toLowerCase(Locale.ROOT))) {
-                        words.add(Character.toUpperCase(word.charAt(0)) + word.substring(1));
-                    }
+            // Only the user's own words, the ones SwiftKey's dictionary doesn't have, most used first. Never everything
+            // they type: favouring common words makes the model invent sentences from quiet ("the bottom of the
+            // bottom of the").
+            List<Map.Entry<?, ?>> entries = new ArrayList<>(
+                    ((Map<?, ?>) type.getMethod("getNovelTerms").invoke(trainer)).entrySet());
+            Collections.sort(entries, (a, b) -> Long.compare(
+                    ((Number) b.getValue()).longValue(), ((Number) a.getValue()).longValue()));
+            for (Map.Entry<?, ?> entry : entries) {
+                if (words.size() >= MOST) break;
+                String word = (String) term.invoke(entry.getKey());
+                words.add(word);
+                // The decoder tells capitals apart, and SwiftKey often keeps a name in lower case.
+                if (!word.isEmpty() && word.equals(word.toLowerCase(Locale.ROOT))) {
+                    words.add(Character.toUpperCase(word.charAt(0)) + word.substring(1));
                 }
             }
             save(TextUtils.join("\n", words));
@@ -123,6 +124,7 @@ public final class VoiceNames {
     /** Removes the copy; SwiftKey's own learned words are untouched. */
     static synchronized void forget(Context context) {
         new File(context.getNoBackupFilesDir(), FILE).delete();
+        new File(context.getNoBackupFilesDir(), OLD_FILE).delete();
         new File(context.getNoBackupFilesDir(), FILE + ".new").delete();
     }
 
