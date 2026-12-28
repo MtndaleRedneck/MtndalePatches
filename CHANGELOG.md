@@ -3,6 +3,9 @@
 Added:
 - **AccuWeather:** first patches, for version 21.2.3: no ads, analytics and crash reports off, and the UV & Sun, School and Pets tabs, the two news cards and four detail rows hidden. Push alerts do not work on a patched app.
 
+Changed:
+- **SwiftKey:** new descriptions for Better voice typing and Mtndale Patches.
+
 ## 1.0.0-dev.35 (2026-12-28)
 
 Changed:

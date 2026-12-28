@@ -1,6 +1,19 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.35** (`main`) · **22 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.36** (`main`) · **26 patches** across **3 apps** · back to [README](README.md)
+
+---
+
+## AccuWeather (com.accuweather.android)
+
+**Supported versions:** `21.2.3-1-rc`
+
+| Patch | Details |
+|---|---|
+| **Fewer detail rows** | Removes Indoor Humidity, Air Quality, Visibility and Cloud Ceiling from the built-in Today screen. |
+| **Remove ads** | Stops AccuWeather's ads from loading. Paid features stay as they are. |
+| **Remove clutter from web pages** | Hides the UV &amp; Sun, School and Pets tabs, the Top Weather News and Trending Today cards and four detail rows without touching alerts. |
+| **Turn off tracking** | Turns off Firebase analytics and crash reports. Your privacy choices screen stays. |
 
 ---
 
@@ -35,10 +48,10 @@
 | Patch | Details |
 |---|---|
 | **AI and privacy** | Hide AI extras and turn off usage telemetry. |
-| **Better voice typing** | Replaces SwiftKey voice typing model with NVIDIA's Parakeet, running locally on your phone. Cleans up the text and adds proper punctuation. English only. |
+| **Better voice typing** | Replaces SwiftKey's voice typing model with NVIDIA's Parakeet, running locally on your phone. Automatically cleans up the text and adds proper punctuation. English only. |
 | **Clipboard shortcuts** | Clipboard shortcuts on the keyboard. |
 | **Clone** | Installs as a second copy next to the original. Cannot sign into your Microsoft account. The only way to sign in is to delete the original SwiftKey and patch without Clone.<br><sub>Options: Clone ID, App name</sub> |
-| **Mtndale Patches** | The Mtndale Patches screen in SwiftKey settings, and crash reports. |
+| **Mtndale Patches** | Adds the Mtndale Patches screen to SwiftKey settings. Required. |
 | **Tidy up** | A Tidy up button rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch. |
 | **Toolbar components** | Modify toolbar components. |
 

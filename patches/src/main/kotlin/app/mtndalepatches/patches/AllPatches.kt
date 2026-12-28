@@ -333,7 +333,7 @@ val githubHapticFeedback = patch(
 @Suppress("unused")
 val swiftKeyCore = patch(
     name = "Mtndale Patches",
-    description = "The Mtndale Patches screen in SwiftKey settings, and crash reports.",
+    description = "Adds the Mtndale Patches screen to SwiftKey settings. Required.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)

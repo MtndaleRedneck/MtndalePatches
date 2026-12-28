@@ -243,7 +243,7 @@ private val tidyMarker = featureMarker("app.mtndalepatches.enabled.swiftkey.tidy
 @Suppress("unused")
 val swiftKeyOfflineVoice = patch(
     name = "Better voice typing",
-    description = "Replaces SwiftKey voice typing model with NVIDIA's Parakeet, running locally on your phone. Cleans up the text and adds proper punctuation. English only.",
+    description = "Replaces SwiftKey's voice typing model with NVIDIA's Parakeet, running locally on your phone. Automatically cleans up the text and adds proper punctuation. English only.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
