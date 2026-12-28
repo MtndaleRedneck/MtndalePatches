@@ -1,3 +1,8 @@
+## 1.0.0-dev.31 (2026-12-28)
+
+Changed:
+- **SwiftKey:** clipboard shortcuts hold up better against SwiftKey updates.
+
 ## 1.0.0-dev.30 (2026-12-28)
 
 Changed:
