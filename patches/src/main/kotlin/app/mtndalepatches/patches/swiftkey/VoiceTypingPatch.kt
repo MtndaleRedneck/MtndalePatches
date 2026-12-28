@@ -14,6 +14,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -28,6 +29,64 @@ import org.w3c.dom.Element
 
 private const val VOICE = "$SWIFTKEY_RUNTIME/VoiceRoute;"
 private const val NAMES = "$SWIFTKEY_RUNTIME/VoiceNames;"
+private const val TIDY = "$SWIFTKEY_RUNTIME/tidy/TidyUp;"
+
+/** SwiftKey's listener for one dictation. */
+private fun listener(name: String, vararg parameters: String) = Fingerprint(
+    definingClass = "Lx50/w0;",
+    name = name,
+    parameters = parameters.toList(),
+    returnType = "V",
+)
+
+/** Where SwiftKey throws its recognizer away. A tap on the mic ends a dictation here, with no results callback. */
+private object StockRecognizerEnd : Fingerprint(
+    definingClass = "Lx50/n;",
+    name = "destroy",
+    parameters = emptyList(),
+    returnType = "V",
+)
+
+/** Tidy up: notes where a dictation starts and ends, and where the suggestion bar is. */
+private val tidyHooks = bytecodePatch {
+    execute {
+        listener("onReadyForSpeech", "Landroid/os/Bundle;").method
+            .addInstructions(0, "invoke-static/range {p0 .. p0}, $TIDY->listening(Ljava/lang/Object;)V")
+        mapOf("onPartialResults" to "partial", "onSegmentResults" to "segment", "onResults" to "results")
+            .forEach { (callback, hook) ->
+                listener(callback, "Landroid/os/Bundle;").method.addInstructions(
+                    0,
+                    "invoke-static/range {p0 .. p1}, $TIDY->$hook(Ljava/lang/Object;Landroid/os/Bundle;)V",
+                )
+            }
+        for (end in listOf(listener("onEndOfSegmentedSession"), listener("onResults", "Landroid/os/Bundle;"))) {
+            end.method.addInstructions(0, "invoke-static/range {p0 .. p0}, $TIDY->heard(Ljava/lang/Object;)V")
+        }
+        StockRecognizerEnd.method.addInstructions(0, "invoke-static/range {p0 .. p0}, $TIDY->stopped(Ljava/lang/Object;)V")
+        // Which holder each listener belongs to, so throwing away an older recognizer ends nothing.
+        val starting = Fingerprint(
+            definingClass = "Lx50/n;",
+            name = "m",
+            parameters = listOf("Ljava/lang/Object;"),
+            returnType = "V",
+        ).method
+        val set = starting.implementation!!.instructions.withIndex().single {
+            ((it.value as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setRecognitionListener"
+        }
+        val listenerRegister = (set.value as Instruction35c).registerD
+        starting.addInstructions(set.index, "invoke-static {p0, v$listenerRegister}, $TIDY->attached(Ljava/lang/Object;Ljava/lang/Object;)V")
+        StockInputStart.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $TIDY->inputStarted(Landroid/inputmethodservice/InputMethodService;)V",
+        )
+        StockInputEnd.method.addInstructions(0, "invoke-static {}, $TIDY->inputFinished()V")
+        val bar = StockCandidateContainer.method
+        bar.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
+            .map { it.index }.asReversed()
+            .also { check(it.isNotEmpty()) }
+            .forEach { bar.addInstructions(it, "invoke-static/range {p0 .. p0}, $TIDY->suggestionBar(Landroid/view/View;)V") }
+    }
+}
 
 /** Which speech service SwiftKey records with. */
 private object SpeechComponent : Fingerprint(
@@ -153,11 +212,12 @@ private val voiceMarker = featureMarker(SWIFTKEY_VOICE_CONFIG)
 val swiftKeyOfflineVoice = patch(
     name = "Better voice typing",
     description = "Replaces SwiftKey voice typing model with NVIDIA's Parakeet, running locally on your phone. Cleans up the text and " +
-        "adds proper punctuation. A switch brings back SwiftKey's own. English only. One-time model download. 64-bit ARM phones.",
+        "adds proper punctuation. An optional Tidy up button rewrites what you just " +
+        "dictated, online, with your own Cloudflare account. A switch brings back SwiftKey's own. English only. One-time model download. 64-bit ARM phones.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(swiftKeyPatchSettings, voiceServices, voiceFiles, voiceMarker, swiftKeyKeyFeedback)
+    dependsOn(swiftKeyPatchSettings, voiceServices, voiceFiles, voiceMarker, swiftKeyKeyFeedback, tidyHooks)
     extendWith("extensions/swiftkey.mpe")
 
     execute {

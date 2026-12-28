@@ -120,7 +120,7 @@ private object CandidateContainerView : Fingerprint(
 )
 
 /** Lays the bar out again. */
-private object StockCandidateContainer : Fingerprint(
+internal object StockCandidateContainer : Fingerprint(
     classFingerprint = CandidateContainerView,
     parameters = emptyList(),
     returnType = "V",
@@ -141,14 +141,14 @@ private object StockKeyUp : Fingerprint(
     returnType = "Z",
 )
 
-private object StockInputStart : Fingerprint(
+internal object StockInputStart : Fingerprint(
     definingClass = "Lcom/touchtype/KeyboardService;",
     name = "onStartInputView",
     parameters = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
     returnType = "V",
 )
 
-private object StockInputEnd : Fingerprint(
+internal object StockInputEnd : Fingerprint(
     definingClass = "Lcom/touchtype/KeyboardService;",
     name = "onFinishInputView",
     parameters = listOf("Z"),

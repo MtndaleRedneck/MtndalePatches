@@ -2,10 +2,21 @@ package app.mtndalepatches.extension.swiftkey;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import app.mtndalepatches.extension.swiftkey.voice.DownloadService;
 import app.mtndalepatches.extension.swiftkey.voice.Store;
+import app.mtndalepatches.extension.swiftkey.tidy.Cloudflare;
+import app.mtndalepatches.extension.swiftkey.tidy.Connect;
+import app.mtndalepatches.extension.swiftkey.tidy.TidyUp;
+import android.os.Handler;
+import android.os.Looper;
+import java.lang.ref.WeakReference;
+import android.app.AlertDialog;
+import android.text.InputType;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.net.Uri;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -67,7 +78,10 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             }
             if (password) toggle("Password fields", "Show the toolbar and clipboard in password fields.", PatchPreferences.PASSWORD_TOOLBAR, false);
         } else if (folder.equals(VOICE)) {
-            if (voice) voiceRows();
+            if (voice) {
+                voiceRows();
+                tidyRows();
+            }
         } else if (folder.equals(PANEL)) {
             toggle("Combined emoji tab", "Guesses, locked, then recent. Hold any emoji to lock it there.", PatchPreferences.COMBINED_EMOJI, false);
             toggle("Hide stickers", "Remove stickers from the emoji panel and toolbar.", PatchPreferences.HIDE_STICKERS, false);
@@ -118,6 +132,128 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         if (DownloadService.failed()) note("Download failed", "Check your connection, then tap Download again.");
     }
 
+    private void tidyRows() {
+        section("TIDY UP");
+        if (TidyUp.hasOriginal()) choiceRow("Copy words from before Tidy up", "Kept for ten minutes.", () -> {
+            TidyUp.copyOriginal(this);
+            redraw();
+        });
+        toggle("Tidy up button", "Cleans up what you just dictated.", PatchPreferences.TIDY_UP, true);
+        reading("After voice typing, tap Tidy up to have the words you just said rewritten so they read clearly. "
+                + "Only that text is sent to Cloudflare, only when you tap, and never your voice. Undo puts your "
+                + "own words back. It uses your own free Cloudflare account, with a daily limit.");
+        if (Connect.pending(this) != null) {
+            choiceRow("Finish connecting", "Choose the Cloudflare account to use.", this::confirmAccount);
+            return;
+        }
+        if (Cloudflare.signedIn(this)) {
+            testRow();
+            choiceRow("Connected to Cloudflare", "Tap to disconnect.", this::disconnect);
+            return;
+        }
+        if (Cloudflare.unreadable(this)) note("Sign in again", "What was saved can't be read any more.");
+        boolean pasted = !Cloudflare.key(this).isEmpty() && !Cloudflare.account(this).isEmpty();
+        choiceRow("Connect Cloudflare", "Opens your browser. Sign in or sign up, then tap Authorize.", this::connect);
+        section("OR PASTE A KEY");
+        choiceRow("Get a Cloudflare key", "Opens Cloudflare. Sign in or sign up, choose Use REST API, then Create a "
+                + "Workers AI API Token, and copy the token and the Account ID. Keep what Cloudflare fills in for the token (Workers AI Read and Edit).",
+                () -> open(Cloudflare.KEY_PAGE));
+        choiceRow(pasted ? "Key and account ID (saved)" : "Paste your key and account ID",
+                pasted ? "Tap to change them." : "Only if you don't use Connect.", this::paste);
+        if (pasted) {
+            testRow();
+            choiceRow("Remove key and account ID", "Deletes them from this phone.", this::disconnect);
+        }
+    }
+
+    /** The settings screen now in front; a rotated or rebuilt one takes over. */
+    private static WeakReference<PatchSettingsActivity> front = new WeakReference<>(null);
+
+    /** Leaving the voice settings gives up a sign-in that is still waiting. */
+    @Override protected void onDestroy() {
+        if (isFinishing() && VOICE.equals(folder())) Connect.cancel(this);
+        super.onDestroy();
+    }
+
+    private void connect() {
+        Context app = getApplicationContext();
+        String page = Connect.start(app, problem -> new Handler(Looper.getMainLooper()).post(() -> {
+            if (problem != null) Toast.makeText(app, problem, Toast.LENGTH_LONG).show();
+            PatchSettingsActivity now = front.get();
+            if (now == null || now.isFinishing() || now.isDestroyed()) return;
+            now.redraw();
+            if (problem == null) now.confirmAccount();
+        }));
+        if (page == null) Toast.makeText(this, "Couldn't start. Close other sign-in tabs and try again.",
+                Toast.LENGTH_LONG).show();
+        else open(page);
+    }
+
+    private void confirmAccount() {
+        Connect.Pending found = Connect.pending(this);
+        if (found == null) return;
+        int[] chosen = {0};
+        new AlertDialog.Builder(this).setTitle("Use this Cloudflare account?")
+                .setSingleChoiceItems(found.names, 0, (dialog, which) -> chosen[0] = which)
+                .setPositiveButton("Use it", (dialog, which) -> {
+                    boolean saved = Connect.confirm(getApplicationContext(), found, chosen[0]);
+                    Toast.makeText(this, saved ? "Cloudflare is connected." : "This phone couldn't save it. Try again.",
+                            Toast.LENGTH_LONG).show();
+                    redraw();
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> {
+                    Connect.cancel(this);
+                    redraw();
+                })
+                // Back, or a tap outside, gives the sign-in up too.
+                .setOnCancelListener(dialog -> {
+                    Connect.cancel(this);
+                    redraw();
+                }).show();
+    }
+
+    private void testRow() {
+        choiceRow("Test connection", "Sends a few test words to Cloudflare.", () -> {
+            Context app = getApplicationContext();
+            Toast.makeText(app, "Testing…", Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                String problem = Cloudflare.check(app);
+                runOnUiThread(() -> Toast.makeText(app, problem == null ? "It works." : problem,
+                        Toast.LENGTH_LONG).show());
+            }, "mtndale-tidy-test").start();
+        });
+    }
+
+    private void disconnect() {
+        if (!Cloudflare.forget(this)) Toast.makeText(this, "Couldn't remove it.", Toast.LENGTH_LONG).show();
+        redraw();
+    }
+
+    private EditText field(String title, boolean secret) {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                | (secret ? InputType.TYPE_TEXT_VARIATION_PASSWORD : 0));
+        input.setHint(title);
+        input.setContentDescription(title);
+        return input;
+    }
+
+    private void paste() {
+        LinearLayout fields = new LinearLayout(this);
+        fields.setOrientation(LinearLayout.VERTICAL);
+        EditText key = field("Key", true), account = field("Account ID", false);
+        fields.addView(key);
+        fields.addView(account);
+        new AlertDialog.Builder(this).setTitle("Cloudflare key and account ID").setView(fields)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    if (!Cloudflare.setManual(this, key.getText().toString(), account.getText().toString())) {
+                        Toast.makeText(this, "Not saved. Fill in both.", Toast.LENGTH_LONG).show();
+                    }
+                    redraw();
+                })
+                .setNegativeButton("Cancel", null).show();
+    }
+
     private void open(String page) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)).addCategory(Intent.CATEGORY_BROWSABLE));
@@ -162,6 +298,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
 
     @Override protected void onResume() {
         super.onResume();
+        front = new WeakReference<>(this);
         if (VOICE.equals(folder())) redraw();
     }
 }
