@@ -1,4 +1,4 @@
-## 1.0.0-dev.29 (2026-12-27)
+## 1.0.0-dev.29 (2026-12-28)
 
 Changed:
 - **SwiftKey:** emoji lock and key vibration hold up better against SwiftKey updates.
