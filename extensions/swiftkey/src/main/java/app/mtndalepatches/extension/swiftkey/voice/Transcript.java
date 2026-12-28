@@ -4,8 +4,9 @@ import java.util.ArrayList;
 
 /**
  * What has been said so far and what the keyboard has been told of it. In a segmented session the keyboard keeps
- * one composing sentence: show replaces it, commit makes it permanent, and at the end of the session it commits
- * what is still composing itself. Used from one thread.
+ * one composing sentence: show replaces it and commit makes it permanent. A finished sentence is committed at once.
+ * One left composing is written again by the keyboard after the user has sent or cleared the text, so it comes back.
+ * Used from one thread.
  */
 final class Transcript {
     interface Text { void send(String text); }
@@ -17,19 +18,12 @@ final class Transcript {
     /** True while live words are on screen that no finished sentence has confirmed. */
     private boolean guessing;
     private final ArrayList<String> said = new ArrayList<>();
-    private String composing;
 
     Transcript(boolean segmented, Text show, Text commit, Runnable clear) {
         this.segmented = segmented;
         this.show = show;
         this.commit = commit;
         this.clear = clear;
-    }
-
-    /** Makes the finished sentence permanent, once. Called before anything newer is shown. */
-    void keep() {
-        if (composing != null) commit.send(composing);
-        composing = null;
     }
 
     /** Live words of the sentence still being spoken. */
@@ -51,10 +45,9 @@ final class Transcript {
             }
             return;
         }
-        if (segmented) keep();
         said.add(text);
         show.send(segmented ? text : all());
-        if (segmented) composing = text;
+        if (segmented) commit.send(text);
     }
 
     String all() { return String.join(" ", said); }

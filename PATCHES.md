@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.34** (`main`) · **21 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.35** (`main`) · **22 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -35,10 +35,11 @@
 | Patch | Details |
 |---|---|
 | **AI and privacy** | Hide AI extras and turn off usage telemetry. |
+| **Better voice typing** | Replaces SwiftKey voice typing model with NVIDIA's Parakeet, running locally on your phone. Cleans up the text and adds proper punctuation. English only. |
 | **Clipboard shortcuts** | Clipboard shortcuts on the keyboard. |
-| **Clone** | Installs SwiftKey as a second copy next to the original. A clone cannot sign in to a Microsoft or Google account. The only way to sign in is to delete the original SwiftKey and patch without Clone.<br><sub>Options: Clone ID, App name</sub> |
+| **Clone** | Installs as a second copy next to the original. Cannot sign into your Microsoft account. The only way to sign in is to delete the original SwiftKey and patch without Clone.<br><sub>Options: Clone ID, App name</sub> |
 | **Mtndale Patches** | The Mtndale Patches screen in SwiftKey settings, and crash reports. |
-| **Better voice typing** | Replaces SwiftKey voice typing model with NVIDIA's Parakeet, running locally on your phone. Cleans up the text and adds proper punctuation. An optional Tidy up button rewrites what you just dictated, online, with your own Cloudflare account. A switch brings back SwiftKey's own. English only. |
-| **Toolbar components** | The toolbar in password fields, undo and redo buttons, a toolbar that holds only what you leave on it, and switches for saving words, a combined emoji tab, stickers and the camera. Also hides the Translate button next to the paste suggestion. |
+| **Tidy up** | A Tidy up button rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch. |
+| **Toolbar components** | Modify toolbar components. |
 
 ---

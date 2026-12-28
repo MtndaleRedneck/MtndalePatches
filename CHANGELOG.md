@@ -1,3 +1,12 @@
+## 1.0.0-dev.35 (2026-12-28)
+
+Changed:
+- **SwiftKey:** clearer voice settings, with a button to delete the voice model.
+- **SwiftKey:** Tidy up is now its own patch. Keep it selected when patching to keep the button.
+
+Fixed:
+- **SwiftKey:** Connect Cloudflare works after you approve, voice typing starts more reliably, sent words no longer come back, noise no longer turns into made-up sentences, and the start and stop sounds are the stock ones.
+
 ## 1.0.0-dev.34 (2026-12-28)
 
 Changed:

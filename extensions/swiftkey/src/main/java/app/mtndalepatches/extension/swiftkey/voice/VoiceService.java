@@ -13,6 +13,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.Build;
@@ -36,7 +38,6 @@ import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -313,8 +314,53 @@ public final class VoiceService extends RecognitionService {
         });
     }
 
-    /** Plays one of the voice typing tones at media volume and says how long it lasts. A failure only loses the tone. */
-    private int tone(String asset) {
+    /** Stock voice typing on SwiftKey is Google's speech service, which plays these two sounds itself. */
+    private static final String SPEECH = "com.google.android.tts";
+
+    /**
+     * Plays Google's own sound out of the installed speech service, the way it plays it: raw 16 kHz mono
+     * samples at notification volume. False when the service or the sound isn't there.
+     */
+    private boolean stockTone(String name) {
+        AudioTrack track = null;
+        try {
+            android.content.res.Resources theirs = getPackageManager().getResourcesForApplication(SPEECH);
+            int id = theirs.getIdentifier(name, "raw", SPEECH);
+            if (id == 0) return false;
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (InputStream in = theirs.openRawResource(id)) {
+                byte[] part = new byte[4096];
+                for (int n; (n = in.read(part)) > 0; ) bytes.write(part, 0, n);
+            }
+            byte[] sound = bytes.toByteArray();
+            // A later version may ship a file with a header; that must not be played as samples.
+            if (sound.length < 4 || sound[0] == 'O' && sound[1] == 'g' && sound[2] == 'g' && sound[3] == 'S'
+                    || sound[0] == 'R' && sound[1] == 'I' && sound[2] == 'F' && sound[3] == 'F') return false;
+            track = new AudioTrack(
+                    new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).build(),
+                    new AudioFormat.Builder().setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(16000).build(),
+                    sound.length, AudioTrack.MODE_STREAM, AudioManager.AUDIO_SESSION_ID_GENERATE);
+            track.write(sound, 0, sound.length);
+            track.setNotificationMarkerPosition(sound.length / 2);
+            track.setPlaybackPositionUpdateListener(new AudioTrack.OnPlaybackPositionUpdateListener() {
+                @Override public void onMarkerReached(AudioTrack done) { done.release(); }
+
+                @Override public void onPeriodicNotification(AudioTrack playing) {}
+            }, new Handler(Looper.getMainLooper()));
+            track.play();
+            return true;
+        } catch (PackageManager.NameNotFoundException | IOException | RuntimeException absent) {
+            Log.w(TAG, "stock tone not played: " + absent.getClass().getName());
+            if (track != null) track.release();
+            return false;
+        }
+    }
+
+    /** Plays one of the voice typing tones at notification volume. A failure only loses the tone. */
+    private void tone(String stock, String asset) {
+        if (stockTone(stock)) return;
         MediaPlayer player = new MediaPlayer();
         try (InputStream in = getAssets().open(asset)) {
             // Read into memory: a patched app may store the file compressed, and then it cannot be opened in place.
@@ -322,8 +368,9 @@ public final class VoiceService extends RecognitionService {
             byte[] part = new byte[4096];
             for (int n; (n = in.read(part)) > 0; ) bytes.write(part, 0, n);
             byte[] sound = bytes.toByteArray();
-            player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            // As the phone's own speech service plays them, so they sound at the same volume.
+            player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             player.setDataSource(new MediaDataSource() {
                 @Override public int readAt(long position, byte[] target, int offset, int size) {
                     if (position >= sound.length) return -1;
@@ -339,11 +386,9 @@ public final class VoiceService extends RecognitionService {
             player.prepare();
             player.setOnCompletionListener(MediaPlayer::release);
             player.start();
-            return player.getDuration();
         } catch (IOException | RuntimeException silent) {
             Log.w(TAG, "tone not played: " + silent.getClass().getName());
             player.release();
-            return 0;
         }
     }
 
@@ -364,9 +409,8 @@ public final class VoiceService extends RecognitionService {
         }
         try {
             limit.moved();
-            // The microphone opens only once the decoder has answered: its thread is free and the model is
-            // loaded. A decoder that is stuck runs into its own limit while nothing is being recorded.
-            CountDownLatch decoding = new CountDownLatch(1);
+            // The model loads while the microphone already records, so nothing said meanwhile is lost: sentences
+            // queue behind the load on the decoder's one thread. A decoder that is stuck runs into its own limit.
             boolean asked = queue(() -> {
                 try {
                     Engine.load();
@@ -374,22 +418,34 @@ public final class VoiceService extends RecognitionService {
                 } catch (Throwable failure) {
                     Log.e(TAG, "model load failed: " + failure.getClass().getName(), failure);
                     fail(s, SpeechRecognizer.ERROR_CLIENT);
-                } finally {
-                    decoding.countDown();
                 }
             });
             if (!asked) {
                 fail(s, SpeechRecognizer.ERROR_CLIENT);
                 return;
             }
-            while (!decoding.await(100, TimeUnit.MILLISECONDS)) {
-                limit.moved();
-                if (!s.turn.listening()) break;
-            }
-            if (!s.turn.listening()) {
-                fail(s, SpeechRecognizer.ERROR_NO_MATCH);
+            AudioRecord recorder = recorder(s);
+            record = recorder;
+            if (!eligible()) {
+                fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
                 return;
             }
+            limit.moved();
+            // False once a cancel or an end got there first. From true until micOff() the session cannot report its end.
+            if (!s.turn.micOn(this::eligible)) {
+                fail(s, eligible() ? SpeechRecognizer.ERROR_NO_MATCH : SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
+                return;
+            }
+            // Outside the lock: a cancel or withdrawal during the start call is not held up by it.
+            if (s.turn.listening()) recorder.startRecording();
+            if (s.turn.listening() && recorder.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                fail(s, SpeechRecognizer.ERROR_AUDIO);
+                return;
+            }
+            // The tone sounds while the microphone already records; nothing waits for it.
+            if (s.turn.listening()) tone("open", "mtndale_mic_on.ogg");
+            if (s.turn.listening()) give(s, () -> deliver(() -> cb.readyForSpeech(new Bundle())));
+            // What is said while the detector is made waits in the recorder's four second buffer.
             Engine.load();
             Vad detector = new Vad(VadModelConfig.builder()
                     .setSileroVadModelConfig(SileroVadModelConfig.builder()
@@ -397,8 +453,6 @@ public final class VoiceService extends RecognitionService {
                             .setMinSpeechDuration(0.25f).setWindowSize(512).setMaxSpeechDuration(30f).build())
                     .setSampleRate(16000).setDebug(false).build());
             vad = detector;
-            AudioRecord recorder = recorder(s);
-            record = recorder;
             // Belongs to the decoder thread, whose single queue keeps everything in order.
             Transcript words = new Transcript(segmented,
                     text -> give(s, () -> deliver(() -> cb.partialResults(bundle(text)))),
@@ -429,7 +483,6 @@ public final class VoiceService extends RecognitionService {
                 }
 
                 @Override public void started() {
-                    later(words::keep);
                     if (!began[0]) {
                         began[0] = true;
                         give(s, () -> deliver(cb::beginningOfSpeech));
@@ -463,25 +516,6 @@ public final class VoiceService extends RecognitionService {
                     later(() -> words.sentence(engine(model).decode(samples, s.names)));
                 }
             });
-            if (!eligible()) {
-                fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
-                return;
-            }
-            limit.moved();
-            // False once a cancel or an end got there first. From true until micOff() the session cannot report its end.
-            if (!s.turn.micOn(this::eligible)) {
-                fail(s, eligible() ? SpeechRecognizer.ERROR_NO_MATCH : SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
-                return;
-            }
-            // The start tone is over before the microphone records, so it is never heard as speech.
-            if (s.turn.listening()) SystemClock.sleep(tone("mtndale_mic_on.ogg"));
-            // Outside the lock: a cancel or withdrawal during the start call is not held up by it.
-            if (s.turn.listening()) recorder.startRecording();
-            if (s.turn.listening() && recorder.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
-                fail(s, SpeechRecognizer.ERROR_AUDIO);
-                return;
-            }
-            if (s.turn.listening()) give(s, () -> deliver(() -> cb.readyForSpeech(new Bundle())));
             short[] buffer = new short[512];
             long started = SystemClock.elapsedRealtime();
             int reads = 0;
@@ -512,7 +546,7 @@ public final class VoiceService extends RecognitionService {
             limit.moved();
             record = null;
             close(recorder);
-            tone("mtndale_mic_off.ogg");
+            tone("success", "mtndale_mic_off.ogg");
             vad = null;
             orDie("speech detector", detector::release);
             s.turn.micOff();

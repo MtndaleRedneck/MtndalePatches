@@ -112,6 +112,14 @@ public final class Store {
         }
     }
 
+    /** Removes the downloaded model, finished files and partial ones. False if anything is left. */
+    public static boolean delete(Context context, String model) {
+        File[] files = dir(context, model).listFiles();
+        boolean gone = true;
+        if (files != null) for (File file : files) gone &= file.delete();
+        return gone;
+    }
+
     static long bytes(String model) {
         long total = 0;
         for (Catalog.ModelFile file : Catalog.files(model)) total += file.size;

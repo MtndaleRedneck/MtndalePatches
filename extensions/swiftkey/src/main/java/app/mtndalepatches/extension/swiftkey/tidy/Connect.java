@@ -9,6 +9,9 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -24,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.util.Properties;
 
 /**
  * Sign in with Cloudflare, so nobody has to copy a key. The user approves in their browser, which comes back to a
@@ -37,7 +41,8 @@ public final class Connect {
     private static final String PATH = "/tidyup";
     private static final String REDIRECT = "http://127.0.0.1:" + PORT + PATH;
     private static final String SCOPES = "ai.read account-settings.read offline_access";
-    private static final long WAIT_MS = 10 * 60 * 1000;
+    /** Long enough to sign up and confirm an email address on the way. */
+    private static final long WAIT_MS = 30 * 60 * 1000;
 
     /** Told once, on the listener's thread: null when an account is waiting to be confirmed, otherwise the problem. */
     public interface Done {
@@ -59,6 +64,7 @@ public final class Connect {
     }
 
     private static ServerSocket listening;
+    private static long until;
     private static Pending pending;
     /** Goes up on every new try and every cancel, so a late answer is thrown away. */
     private static int attempt;
@@ -102,17 +108,19 @@ public final class Connect {
     public static synchronized String start(Context context, Done done) {
         cancel(context);
         try {
-            ServerSocket server = new ServerSocket();
-            server.setReuseAddress(true);
-            server.bind(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), PORT));
+            ServerSocket server = bind();
             listening = server;
+            until = System.currentTimeMillis() + WAIT_MS;
             String verifier = random(48);
             String state = random(16);
             String challenge = encode(MessageDigest.getInstance("SHA-256")
                     .digest(verifier.getBytes(StandardCharsets.US_ASCII)));
             int mine = attempt;
             Context app = context.getApplicationContext();
-            new Thread(() -> listen(app, mine, server, verifier, state, done), "mtndale-tidy-connect").start();
+            long end = until;
+            save(app, verifier, state, end);
+            new Thread(() -> listen(app, mine, server, verifier, state, end, done), "mtndale-tidy-connect").start();
+            ConnectService.hold(app);
             return "https://dash.cloudflare.com/oauth2/auth?response_type=code&client_id=" + CLIENT
                     + "&redirect_uri=" + form(REDIRECT) + "&scope=" + form(SCOPES).replace("+", "%20")
                     + "&state=" + state + "&code_challenge=" + challenge + "&code_challenge_method=S256";
@@ -122,8 +130,86 @@ public final class Connect {
         }
     }
 
+    /** A sign-in that is still waiting for the browser or for the account to be picked. */
+    static synchronized boolean waiting() {
+        long now = System.currentTimeMillis();
+        return (pending != null && now <= pending.until)
+                || (listening != null && !listening.isClosed() && now <= until);
+    }
+
+    /**
+     * Listens again for a sign-in begun before this app's process was closed, so the browser can still come back.
+     * False when there is none.
+     */
+    public static synchronized boolean resume(Context context, Done done) {
+        if (waiting()) return true;
+        Context app = context.getApplicationContext();
+        Properties kept = load(app);
+        if (kept == null) return false;
+        try {
+            long end = Long.parseLong(kept.getProperty("until", "0"));
+            String verifier = kept.getProperty("verifier"), state = kept.getProperty("state");
+            if (verifier == null || state == null || System.currentTimeMillis() >= end) {
+                forgetWaiting(app);
+                return false;
+            }
+            ServerSocket server = bind();
+            listening = server;
+            until = end;
+            int mine = attempt;
+            new Thread(() -> listen(app, mine, server, verifier, state, end, done), "mtndale-tidy-connect").start();
+            return true;
+        } catch (IOException | NumberFormatException failure) {
+            return false;
+        }
+    }
+
+    private static ServerSocket bind() throws IOException {
+        ServerSocket server = new ServerSocket();
+        try {
+            server.setReuseAddress(true);
+            server.bind(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), PORT));
+            return server;
+        } catch (IOException failure) {
+            close(server);
+            throw failure;
+        }
+    }
+
+    // App-private and outside backup. Without the browser's code these two values are good for nothing.
+    private static File waitingFile(Context context) {
+        return new File(context.getNoBackupFilesDir(), "mtndale_tidy_signin");
+    }
+
+    private static void save(Context context, String verifier, String state, long end) {
+        Properties values = new Properties();
+        values.setProperty("verifier", verifier);
+        values.setProperty("state", state);
+        values.setProperty("until", Long.toString(end));
+        try (OutputStream out = new FileOutputStream(waitingFile(context))) {
+            values.store(out, null);
+        } catch (IOException full) {
+            // Still listening; it just can't be resumed.
+        }
+    }
+
+    private static Properties load(Context context) {
+        try (InputStream in = new FileInputStream(waitingFile(context))) {
+            Properties values = new Properties();
+            values.load(in);
+            return values;
+        } catch (IOException | IllegalArgumentException none) {
+            return null;
+        }
+    }
+
+    private static void forgetWaiting(Context context) {
+        waitingFile(context).delete();
+    }
+
     public static synchronized void cancel(Context context) {
         attempt++;
+        forgetWaiting(context.getApplicationContext());
         if (pending != null) {
             revoke(context, pending.tokens.optString("refresh_token"));
             pending = null;
@@ -149,8 +235,12 @@ public final class Connect {
         return true;
     }
 
-    private static void listen(Context context, int mine, ServerSocket server, String verifier, String state, Done done) {
-        long end = System.currentTimeMillis() + WAIT_MS;
+    private static synchronized void answered(Context context, int mine) {
+        if (mine == attempt) forgetWaiting(context);
+    }
+
+    private static void listen(Context context, int mine, ServerSocket server, String verifier, String state, long end,
+            Done done) {
         try {
             while (System.currentTimeMillis() < end) {
                 server.setSoTimeout((int) Math.max(1, end - System.currentTimeMillis()));
@@ -164,6 +254,8 @@ public final class Connect {
                         answer(browser, "404 Not Found", "Nothing here.");
                         continue;
                     }
+                    // The code works once, so there is nothing to resume from here on.
+                    answered(context, mine);
                     String problem = finish(context, mine, value(query, "code"), verifier);
                     answer(browser, "200 OK", problem == null
                             ? "Almost done. Go back to your keyboard settings to confirm the account."

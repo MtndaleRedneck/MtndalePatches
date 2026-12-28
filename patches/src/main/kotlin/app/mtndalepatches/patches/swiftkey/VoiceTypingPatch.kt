@@ -47,8 +47,33 @@ private object StockRecognizerEnd : Fingerprint(
     returnType = "V",
 )
 
+/** Keeps the app running while a Cloudflare sign-in waits for the browser. Not reachable by other apps. */
+private val tidySignInService = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { doc ->
+            val android = "http://schemas.android.com/apk/res/android"
+            val app = doc.getElementsByTagName("application").item(0) as Element
+            app.appendChild(doc.createElement("service").apply {
+                setAttributeNS(android, "android:name", "app.mtndalepatches.extension.swiftkey.tidy.ConnectService")
+                setAttributeNS(android, "android:exported", "false")
+                setAttributeNS(android, "android:foregroundServiceType", "dataSync")
+            })
+            val manifest = doc.documentElement
+            val held = doc.getElementsByTagName("uses-permission")
+            val names = (0 until held.length).map { (held.item(it) as Element).getAttributeNS(android, "name") }
+            listOf("INTERNET", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC")
+                .map { "android.permission.$it" }.filterNot { it in names }.forEach { permission ->
+                    manifest.insertBefore(doc.createElement("uses-permission").apply {
+                        setAttributeNS(android, "android:name", permission)
+                    }, app)
+                }
+        }
+    }
+}
+
 /** Tidy up: notes where a dictation starts and ends, and where the suggestion bar is. */
 private val tidyHooks = bytecodePatch {
+    dependsOn(tidySignInService)
     execute {
         listener("onReadyForSpeech", "Landroid/os/Bundle;").method
             .addInstructions(0, "invoke-static/range {p0 .. p0}, $TIDY->listening(Ljava/lang/Object;)V")
@@ -173,6 +198,12 @@ private val voiceServices = resourcePatch {
             })
             recognizer.appendChild(filter)
             service("DownloadService").setAttributeNS(android, "android:foregroundServiceType", "dataSync")
+            // Lets the voice process read the mic sounds out of the installed Google speech service.
+            val queries = manifest.getElementsByTagName("queries").item(0) as? Element
+                ?: doc.createElement("queries").also { manifest.insertBefore(it, app) }
+            queries.appendChild(doc.createElement("package").apply {
+                setAttributeNS(android, "android:name", "com.google.android.tts")
+            })
             val held = doc.getElementsByTagName("uses-permission")
             val names = (0 until held.length).map { (held.item(it) as Element).getAttributeNS(android, "name") }
             listOf(
@@ -207,17 +238,17 @@ private val voiceFiles = rawResourcePatch {
 }
 
 private val voiceMarker = featureMarker(SWIFTKEY_VOICE_CONFIG)
+private val tidyMarker = featureMarker("app.mtndalepatches.enabled.swiftkey.tidy")
 
 @Suppress("unused")
 val swiftKeyOfflineVoice = patch(
     name = "Better voice typing",
-    description = "Replaces SwiftKey voice typing model with NVIDIA's Parakeet, running locally on your phone. Cleans up the text and adds proper punctuation. " +
-        "An optional Tidy up button rewrites what you just dictated, online, with your own Cloudflare account. A switch brings back SwiftKey's own. English only.",
+    description = "Replaces SwiftKey voice typing model with NVIDIA's Parakeet, running locally on your phone. Cleans up the text and adds proper punctuation. English only.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
     dependsOn(
-        swiftKeyPatchSettings, voiceServices, voiceFiles, voiceMarker, swiftKeyKeyFeedback, swiftKeyThemeColor, tidyHooks,
+        swiftKeyPatchSettings, voiceServices, voiceFiles, voiceMarker, swiftKeyKeyFeedback, swiftKeyThemeColor,
     )
     extendWith("extensions/swiftkey.mpe")
 
@@ -387,4 +418,14 @@ val swiftKeyOfflineVoice = patch(
                 "$VOICE->cardText(Landroid/content/Context;I[Ljava/lang/Object;)Ljava/lang/String;",
         )
     }
+}
+
+@Suppress("unused")
+val swiftKeyTidyUp = patch(
+    name = "Tidy up",
+    description = "A Tidy up button rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch.",
+    default = true,
+) {
+    compatibleWith(SWIFTKEY)
+    dependsOn(swiftKeyOfflineVoice, tidyHooks, tidyMarker)
 }

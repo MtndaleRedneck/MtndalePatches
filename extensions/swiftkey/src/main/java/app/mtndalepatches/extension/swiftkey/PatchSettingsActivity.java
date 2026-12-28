@@ -9,16 +9,18 @@ import app.mtndalepatches.extension.swiftkey.voice.DownloadService;
 import app.mtndalepatches.extension.swiftkey.voice.Store;
 import app.mtndalepatches.extension.swiftkey.tidy.Cloudflare;
 import app.mtndalepatches.extension.swiftkey.tidy.Connect;
+import app.mtndalepatches.extension.swiftkey.tidy.ConnectService;
 import app.mtndalepatches.extension.swiftkey.tidy.TidyUp;
 import android.os.Handler;
 import android.os.Looper;
 import java.lang.ref.WeakReference;
 import android.app.AlertDialog;
-import android.text.InputType;
-import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.net.Uri;
 import android.widget.TextView;
+import android.widget.LinearLayout;
+import android.view.ViewGroup;
+import android.graphics.drawable.GradientDrawable;
+import app.mtndalepatches.extension.settings.SettingsChevron;
 import android.widget.Toast;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -27,6 +29,8 @@ import app.mtndalepatches.extension.settings.PatchFeatures;
 import app.mtndalepatches.extension.settings.PatchSettingsBase;
 
 public final class PatchSettingsActivity extends PatchSettingsBase {
+    /** Written by the Tidy up patch; without it there are no Tidy up rows and no sign-in. */
+    private static final String TIDY_MARKER = "app.mtndalepatches.enabled.swiftkey.tidy";
     @Override protected String appName() { return "SwiftKey"; }
     @Override protected void buzz(View pressed) { ClipboardShortcuts.vibrateLikeAKey(pressed); }
     @Override protected SharedPreferences preferences() { return PatchPreferences.get(this); }
@@ -79,8 +83,15 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             if (password) toggle("Password fields", "Show the toolbar and clipboard in password fields.", PatchPreferences.PASSWORD_TOOLBAR, false);
         } else if (folder.equals(VOICE)) {
             if (voice) {
-                voiceRows();
-                tidyRows();
+                deleteRow = null;
+                boolean tidy = PatchFeatures.installed(this, TIDY_MARKER);
+                card(this::voiceRows);
+                if (tidy) card(this::tidyRows);
+                // With the top switch off none of the rest is in use; only that switch, the first row, stays live.
+                if (!Store.on(this)) {
+                    grayOut(content.getChildCount() - (tidy ? 2 : 1), 1, deleteRow);
+                    if (tidy) grayOut(content.getChildCount() - 1, 0, null);
+                }
             }
         } else if (folder.equals(PANEL)) {
             toggle("Combined emoji tab", "Guesses, locked, then recent. Hold any emoji to lock it there.", PatchPreferences.COMBINED_EMOJI, false);
@@ -102,10 +113,76 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         body.setPadding(0, space, 0, space);
     }
 
+    /** A bordered box around one section, so it is plain where it ends and the next begins. */
+    private void card(Runnable rows) {
+        LinearLayout page = content;
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(px(14), px(4), px(14), px(8));
+        GradientDrawable box = new GradientDrawable();
+        box.setColor(dark ? 0xFF1C1E22 : 0xFFFAFAFC);
+        box.setCornerRadius(px(14));
+        box.setStroke(px(1), dark ? 0xFF393B42 : 0xFFE1E3E8);
+        content.setBackground(box);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.bottomMargin = px(20);
+        page.addView(content, p);
+        rows.run();
+        content = page;
+    }
+
+    private int px(int value) {
+        return Math.round(getResources().getDisplayMetrics().density * value);
+    }
+
+    /** Grays out a box's rows from the given one down, but not the one to keep, and stops them taking taps. */
+    private void grayOut(int box, int from, View keep) {
+        ViewGroup rows = (ViewGroup) content.getChildAt(box);
+        for (int i = from; i < rows.getChildCount(); i++) {
+            if (rows.getChildAt(i) == keep) continue;
+            rows.getChildAt(i).setAlpha(0.38f);
+            disable(rows.getChildAt(i));
+        }
+    }
+
+    private static void disable(View view) {
+        view.setEnabled(false);
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) disable(group.getChildAt(i));
+    }
+
+    /** A row that only reports, laid out like the rows that can be tapped. */
+    private void statusRow(String title, String subtitle) {
+        choiceRow(title, subtitle, () -> { });
+        ViewGroup row = (ViewGroup) content.getChildAt(content.getChildCount() - 1);
+        row.removeViewAt(1);
+        row.setOnClickListener(null);
+        row.setClickable(false);
+        row.setFocusable(false);
+        row.setBackground(null);
+    }
+
+    /** A row that removes something, in red. */
+    private void removeRow(String title, String subtitle, Runnable open) {
+        choiceRow(title, subtitle, open);
+        int red = dark ? 0xFFFF7B72 : 0xFFB3261E;
+        ViewGroup row = (ViewGroup) content.getChildAt(content.getChildCount() - 1);
+        ((TextView) ((ViewGroup) row.getChildAt(0)).getChildAt(0)).setTextColor(red);
+        ViewGroup.LayoutParams marker = row.getChildAt(1).getLayoutParams();
+        row.removeViewAt(1);
+        row.addView(new SettingsChevron(this, red), marker);
+    }
+
+    /** The row that deletes the model, when it is on the screen. */
+    private View deleteRow;
+
     private void voiceRows() {
         toggle("Use Better voice typing", "Off uses SwiftKey's own voice typing.", Store.on(this),
                 on -> {
                     boolean changed = Store.setOn(this, on);
+                    // After the switch has moved, the rows under it gray out or come back.
+                    if (changed) content.postDelayed(this::redraw, 250);
                     if (Store.on(this)) VoiceNames.due();
                     else VoiceNames.forget(this);
                     if (changed) return;
@@ -120,14 +197,19 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         String model = Store.model(this);
         String downloading = DownloadService.running();
         boolean downloaded = Store.ready(this, model);
-        choiceRow("Parakeet (661 MB" + (downloaded ? ", downloaded)" : ")"), "Made by NVIDIA. Uses your SwiftKey "
-                + "learned words. English only. Tap to visit NVIDIA's page.", () -> open(PARAKEET_PAGE));
+        choiceRow("Parakeet", "Made by NVIDIA. Uses your SwiftKey learned words. English only. Tap to visit "
+                + "NVIDIA's page.", () -> open(PARAKEET_PAGE));
         if (downloading != null) {
-            note("Downloading Parakeet " + DownloadService.percent() + "%", "You can leave this page.");
+            statusRow("Downloading Parakeet " + DownloadService.percent() + "%", "You can leave this page.");
             content.removeCallbacks(poll);
             content.postDelayed(poll, 2000);
         } else if (!downloaded) {
-            choiceRow("Download Parakeet", "661 MB, one-time download. Wi-Fi recommended.", this::askDownload);
+            choiceRow("Download Parakeet", "Takes 661 MB.", this::askDownload);
+        } else {
+            // With voice typing off it still works, and says what the model costs while unused.
+            removeRow("Delete Parakeet", Store.on(this) ? "Frees 661 MB." : "Currently taking up 661 MB.",
+                    this::askDelete);
+            deleteRow = content.getChildAt(content.getChildCount() - 1);
         }
         if (DownloadService.failed()) note("Download failed", "Check your connection, then tap Download again.");
     }
@@ -139,9 +221,8 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             redraw();
         });
         toggle("Tidy up button", "Cleans up what you just dictated.", PatchPreferences.TIDY_UP, true);
-        reading("After voice typing, tap Tidy up to have the words you just said rewritten so they read clearly. "
-                + "Only that text is sent to Cloudflare, only when you tap, and never your voice. Undo puts your "
-                + "own words back. It uses your own free Cloudflare account, with a daily limit.");
+        reading("Like Gboard's Rambler: tap Tidy up after voice typing and what you said is rewritten to read "
+                + "clearly. Undo brings your words back. Your text is sent to Cloudflare, never your voice.");
         if (Connect.pending(this) != null) {
             choiceRow("Finish connecting", "Choose the Cloudflare account to use.", this::confirmAccount);
             return;
@@ -154,12 +235,6 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         if (Cloudflare.unreadable(this)) note("Sign in again", "What was saved can't be read any more.");
         boolean pasted = !Cloudflare.key(this).isEmpty() && !Cloudflare.account(this).isEmpty();
         choiceRow("Connect Cloudflare", "Opens your browser. Sign in or sign up, then tap Authorize.", this::connect);
-        section("OR PASTE A KEY");
-        choiceRow("Get a Cloudflare key", "Opens Cloudflare. Sign in or sign up, choose Use REST API, then Create a "
-                + "Workers AI API Token, and copy the token and the Account ID. Keep what Cloudflare fills in for the token (Workers AI Read and Edit).",
-                () -> open(Cloudflare.KEY_PAGE));
-        choiceRow(pasted ? "Key and account ID (saved)" : "Paste your key and account ID",
-                pasted ? "Tap to change them." : "Only if you don't use Connect.", this::paste);
         if (pasted) {
             testRow();
             choiceRow("Remove key and account ID", "Deletes them from this phone.", this::disconnect);
@@ -169,21 +244,20 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     /** The settings screen now in front; a rotated or rebuilt one takes over. */
     private static WeakReference<PatchSettingsActivity> front = new WeakReference<>(null);
 
-    /** Leaving the voice settings gives up a sign-in that is still waiting. */
-    @Override protected void onDestroy() {
-        if (isFinishing() && VOICE.equals(folder())) Connect.cancel(this);
-        super.onDestroy();
+    /** The browser came back from a sign-in; may be called on any thread. */
+    public static void signInAnswered(Context app, String problem) {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (problem != null) Toast.makeText(app, problem, Toast.LENGTH_LONG).show();
+            PatchSettingsActivity now = front.get();
+            if (now == null || now.isFinishing() || now.isDestroyed() || !VOICE.equals(now.folder())) return;
+            now.redraw();
+            if (problem == null) now.confirmAccount();
+        });
     }
 
     private void connect() {
         Context app = getApplicationContext();
-        String page = Connect.start(app, problem -> new Handler(Looper.getMainLooper()).post(() -> {
-            if (problem != null) Toast.makeText(app, problem, Toast.LENGTH_LONG).show();
-            PatchSettingsActivity now = front.get();
-            if (now == null || now.isFinishing() || now.isDestroyed()) return;
-            now.redraw();
-            if (problem == null) now.confirmAccount();
-        }));
+        String page = Connect.start(app, problem -> signInAnswered(app, problem));
         if (page == null) Toast.makeText(this, "Couldn't start. Close other sign-in tabs and try again.",
                 Toast.LENGTH_LONG).show();
         else open(page);
@@ -229,37 +303,23 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         redraw();
     }
 
-    private EditText field(String title, boolean secret) {
-        EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                | (secret ? InputType.TYPE_TEXT_VARIATION_PASSWORD : 0));
-        input.setHint(title);
-        input.setContentDescription(title);
-        return input;
-    }
-
-    private void paste() {
-        LinearLayout fields = new LinearLayout(this);
-        fields.setOrientation(LinearLayout.VERTICAL);
-        EditText key = field("Key", true), account = field("Account ID", false);
-        fields.addView(key);
-        fields.addView(account);
-        new AlertDialog.Builder(this).setTitle("Cloudflare key and account ID").setView(fields)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    if (!Cloudflare.setManual(this, key.getText().toString(), account.getText().toString())) {
-                        Toast.makeText(this, "Not saved. Fill in both.", Toast.LENGTH_LONG).show();
-                    }
-                    redraw();
-                })
-                .setNegativeButton("Cancel", null).show();
-    }
-
     private void open(String page) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)).addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (RuntimeException unavailable) {
             Toast.makeText(this, "No app can open this page.", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void askDelete() {
+        new AlertDialog.Builder(this).setTitle("Delete Parakeet?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    if (!Store.delete(this, Store.model(this))) {
+                        Toast.makeText(this, "Couldn't remove it.", Toast.LENGTH_LONG).show();
+                    }
+                    redraw();
+                })
+                .setNegativeButton("Cancel", null).show();
     }
 
     /** The download shows its progress in a notification, so Android 13 and later asks for that first. */
@@ -299,6 +359,16 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     @Override protected void onResume() {
         super.onResume();
         front = new WeakReference<>(this);
-        if (VOICE.equals(folder())) redraw();
+        if (VOICE.equals(folder())) {
+            // Without the Tidy up patch nothing here may sign in or go online.
+            if (!PatchFeatures.installed(this, TIDY_MARKER)) {
+                redraw();
+                return;
+            }
+            // A sign-in whose listener was closed along with the app starts listening again.
+            Context app = getApplicationContext();
+            if (Connect.resume(app, problem -> signInAnswered(app, problem))) ConnectService.hold(app);
+            redraw();
+        }
     }
 }
