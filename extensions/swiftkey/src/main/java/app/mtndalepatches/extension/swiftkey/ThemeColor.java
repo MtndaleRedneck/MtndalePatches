@@ -21,9 +21,9 @@ public final class ThemeColor {
 
     public static final class Calls {}
 
-    /** A suggestion bar was built. */
+    /** A suggestion bar was laid out. SwiftKey lays the same bar out again, so each one is taken once. */
     public static void barBuilt(View bar) {
-        BARS.put(bar, Boolean.TRUE);
+        if (BARS.put(bar, Boolean.TRUE) != null) return;
         // Saved for later, once the bar has taken the theme.
         bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) {
@@ -31,6 +31,7 @@ public final class ThemeColor {
             }
             @Override public void onViewDetachedFromWindow(View view) {}
         });
+        if (bar.isAttachedToWindow()) bar.postDelayed(ThemeColor::live, 500);
     }
 
     /** The colour from a bar that is still around, or null. */
