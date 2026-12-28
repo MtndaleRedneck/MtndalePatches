@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-28T16:20:58",
-  "description": "MtndalePatches 1.0-dev.35\nDecember 28, 2026\n\nChanged:\n- **SwiftKey:** clearer voice settings, with a button to delete the voice model.\n- **SwiftKey:** Tidy up is now its own patch. Keep it selected when patching to keep the button.\n\nFixed:\n- **SwiftKey:** Connect Cloudflare works after you approve, voice typing starts more reliably, sent words no longer come back, noise no longer turns into made-up sentences, and the start and stop sounds are the stock ones.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.35/patches-1.0.0-dev.35.mpp",
+  "created_at": "2026-12-28T17:01:16",
+  "description": "MtndalePatches 1.0-dev.36\nDecember 28, 2026\n\nAdded:\n- **AccuWeather:** first patches, for version 21.2.3: no ads, analytics and crash reports off, and the UV & Sun, School and Pets tabs, the two news cards and four detail rows hidden. Push alerts do not work on a patched app.\n\nChanged:\n- **SwiftKey:** new descriptions for Better voice typing and Mtndale Patches.\n- **SwiftKey:** pop-up boxes now match the settings screen, disconnecting Cloudflare asks first, and Delete Parakeet shows how much space it frees.\n- **GitHub:** the restore-settings pop-up now matches the settings screen.\n\nFixed:\n- **SwiftKey:** voice typing no longer makes up sentences during quiet stretches.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.36/patches-1.0.0-dev.36.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.35"
+  "version": "1.0.0-dev.36"
 }
