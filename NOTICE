@@ -68,6 +68,9 @@ patches/src/main/resources/swiftkey-voice contains, for 64-bit ARM Android:
 - libonnxruntime_mtndale.so, ONNX Runtime (https://github.com/microsoft/onnxruntime), MIT License, copyright Microsoft
   Corporation. Renamed from libonnxruntime.so so that it does not clash with SwiftKey's own copy.
 - silero_vad.onnx, Silero VAD (https://github.com/snakers4/silero-vad), MIT License, copyright Silero Team.
+- mic_on.ogg and mic_off.ogg, the voice search tones lb_voice_open.ogg and lb_voice_success.ogg from the Android Open
+  Source Project (platform/frameworks/support, v17/leanback), Apache License 2.0, copyright The Android Open Source
+  Project.
 
 The speech model is not part of the patch bundle. The phone downloads it:
 - Parakeet TDT 0.6B v2 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), CC BY 4.0, int8 ONNX conversion

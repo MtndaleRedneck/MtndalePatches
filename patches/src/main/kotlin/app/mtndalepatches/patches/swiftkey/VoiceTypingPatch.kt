@@ -76,6 +76,12 @@ private fun Method.rendersCard(card: String): Int? {
     }
 }
 
+/** SwiftKey's own voice panel: back, language, status and microphone. */
+private object VoicePanel : Fingerprint(
+    name = "<init>",
+    filters = listOf(resourceLiteral(ResourceType.LAYOUT, "multi_modal_voice_layout")),
+)
+
 /** Turns a recognizer's result bundle into SwiftKey's list of guesses, leaving out blank ones. */
 private object Guesses : Fingerprint(
     parameters = listOf("Landroid/os/Bundle;"),
@@ -128,6 +134,9 @@ private val voiceFiles = rawResourcePatch {
             "libsherpa-onnx-jni.so" to "lib/arm64-v8a/libsherpa-onnx-jni.so",
             "libonnxruntime_mtndale.so" to "lib/arm64-v8a/libonnxruntime_mtndale.so",
             "silero_vad.onnx" to "assets/mtndale_silero_vad.onnx",
+            // Google's voice search tones, from the Android Open Source Project.
+            "mic_on.ogg" to "assets/mtndale_mic_on.ogg",
+            "mic_off.ogg" to "assets/mtndale_mic_off.ogg",
         ).forEach { (resource, target) ->
             val file = get(target)
             file.parentFile.mkdirs()
@@ -190,6 +199,11 @@ val swiftKeyOfflineVoice = patch(
             """.trimIndent(),
             ExternalLabel("stock", panel.getInstruction(0)),
         )
+        val panelBuilt = VoicePanel.method
+        panelBuilt.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
+            .map { it.index }.asReversed()
+            .also { check(it.isNotEmpty()) }
+            .forEach { panelBuilt.addInstructions(it, "invoke-static/range {p0 .. p0}, $VOICE->panel(Landroid/view/View;)V") }
         val tapped = MicTapped.method
         val code = tapped.implementation!!.instructions.toList()
         val asked = code.indices.single {

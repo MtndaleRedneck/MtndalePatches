@@ -5,6 +5,9 @@ Changed:
 - **SwiftKey:** clearer descriptions for the Clone, Toolbar components and Better voice typing patches.
 
 Fixed:
+- **SwiftKey:** dictation keeps listening until you tap stop.
+- **SwiftKey:** the start and stop sounds for voice typing are back.
+- **SwiftKey:** the voice panel no longer shows "EN" or "Speak now".
 - **SwiftKey:** switching Better voice typing back on now copies your learned words right away.
 
 ## 1.0.0-dev.28 (2026-12-27)

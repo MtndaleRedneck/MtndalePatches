@@ -3,6 +3,8 @@ package app.mtndalepatches.extension.swiftkey;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
 import app.mtndalepatches.extension.swiftkey.voice.Store;
@@ -25,6 +27,24 @@ public final class VoiceRoute {
 
     /** The switch. Off leaves SwiftKey's own voice typing exactly as it came. */
     public static boolean on(Context context) { return Store.on(context); }
+
+    /**
+     * Gives the voice panel's language button and status line ("EN", "Speak now") no room while switched on; the
+     * back and microphone buttons stay. SwiftKey still sets their text and visibility, which then shows nothing.
+     */
+    public static void panel(View panel) {
+        Context context = panel.getContext();
+        if (!Store.on(context)) return;
+        for (String name : new String[]{"locale_button", "voice_status"}) {
+            View part = panel.findViewById(context.getResources().getIdentifier(name, "id", context.getPackageName()));
+            if (part == null) continue;
+            ViewGroup.LayoutParams size = part.getLayoutParams();
+            size.width = 0;
+            size.height = 0;
+            if (size instanceof ViewGroup.MarginLayoutParams) ((ViewGroup.MarginLayoutParams) size).setMargins(0, 0, 0, 0);
+            part.setLayoutParams(size);
+        }
+    }
 
     /**
      * Whether a mic tap goes on to SwiftKey's own steps, which include asking for the microphone. Switched on, that

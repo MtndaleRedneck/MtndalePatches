@@ -1,5 +1,8 @@
 package app.mtndalepatches.extension.swiftkey.voice;
 
+import android.media.MediaPlayer;
+import android.media.AudioAttributes;
+import android.content.res.AssetFileDescriptor;
 import app.mtndalepatches.extension.swiftkey.VoiceNames;
 import android.Manifest;
 import android.content.Context;
@@ -44,7 +47,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class VoiceService extends RecognitionService {
     private static final String TAG = "MtndaleVoice";
-    private static final long SESSION_LIMIT_MS = 5 * 60_000L;
+    private static final long SESSION_LIMIT_MS = 30 * 60_000L;
     private static final long STUCK_MS = 60_000L;
 
     private static final class Session {
@@ -289,6 +292,24 @@ public final class VoiceService extends RecognitionService {
         });
     }
 
+    /** Plays one of the voice typing tones at media volume and says how long it lasts. A failure only loses the tone. */
+    private int tone(String asset) {
+        MediaPlayer player = new MediaPlayer();
+        try (AssetFileDescriptor file = getAssets().openFd(asset)) {
+            player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            player.setDataSource(file.getFileDescriptor(), file.getStartOffset(), file.getLength());
+            player.prepare();
+            player.setOnCompletionListener(MediaPlayer::release);
+            player.start();
+            return player.getDuration();
+        } catch (IOException | RuntimeException silent) {
+            Log.w(TAG, "tone not played: " + silent.getClass().getName());
+            player.release();
+            return 0;
+        }
+    }
+
     private void listen(Session s, boolean segmented, String model, Limit limit) throws IOException, InterruptedException {
         Callback cb = s.cb;
         if (!s.turn.open()) return;
@@ -415,6 +436,8 @@ public final class VoiceService extends RecognitionService {
                 fail(s, eligible() ? SpeechRecognizer.ERROR_NO_MATCH : SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
                 return;
             }
+            // The start tone is over before the microphone records, so it is never heard as speech.
+            if (s.turn.listening()) SystemClock.sleep(tone("mtndale_mic_on.ogg"));
             // Outside the lock: a cancel or withdrawal during the start call is not held up by it.
             if (s.turn.listening()) recorder.startRecording();
             if (s.turn.listening() && recorder.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
@@ -425,7 +448,7 @@ public final class VoiceService extends RecognitionService {
             short[] buffer = new short[512];
             long started = SystemClock.elapsedRealtime();
             int reads = 0;
-            // A room that never goes quiet must not keep the microphone open.
+            // The user ends the session. This only stops a forgotten one from keeping the microphone open.
             while (s.turn.listening() && SystemClock.elapsedRealtime() - started < SESSION_LIMIT_MS) {
                 limit.moved();
                 int got = recorder.read(buffer, 0, buffer.length);
@@ -445,13 +468,14 @@ public final class VoiceService extends RecognitionService {
                 detector.acceptWaveform(chunk);
                 boolean speech = detector.isSpeechDetected();
                 while (!detector.empty()) detector.pop();
-                if (!capture.feed(chunk, speech)) break;
+                capture.feed(chunk, speech);
             }
             // The microphone goes off first, on this thread. A cancel or an end then has nothing left to wait for.
             expectEnd(s);
             limit.moved();
             record = null;
             close(recorder);
+            tone("mtndale_mic_off.ogg");
             vad = null;
             orDie("speech detector", detector::release);
             s.turn.micOff();
