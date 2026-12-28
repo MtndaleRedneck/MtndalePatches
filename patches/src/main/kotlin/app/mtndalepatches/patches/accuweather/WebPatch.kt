@@ -19,13 +19,19 @@ private val HIDE_SCRIPT = """
   var rows = ['indoor humidity', 'air quality', 'visibility', 'cloud ceiling'];
   var news = ['top weather news', 'trending today'];
   function text(e) { return (e.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
-  function hide(e) { e.style.setProperty('display', 'none', 'important'); }
+  function hide(e) { e.style.setProperty('display', 'none', 'important'); e.setAttribute('data-mtndale', ''); }
   // Weather alerts always stay: nothing that is, holds or sits inside an alert is ever hidden.
-  var alerts = '.alert-banner,[role=alert],a[href*="/weather-warnings/"],.local-summary-card__alerts';
-  function drop(e) {
-    if (!e.querySelector(alerts) && !e.closest(alerts)) hide(e);
-  }
+  var alerts = '.alert-banner,[role=alert],[role=alertdialog],a[href*="/weather-warnings/"],.local-summary-card__alerts';
+  function guarded(e) { return !!(e.closest(alerts) || e.querySelector(alerts)); }
+  function drop(e) { if (!guarded(e)) hide(e); }
   function sweep() {
+    // An alert can arrive after something was hidden: show that again.
+    var hidden = document.querySelectorAll('[data-mtndale]');
+    for (var h = 0; h < hidden.length; h++) {
+      if (!guarded(hidden[h])) continue;
+      hidden[h].style.removeProperty('display');
+      hidden[h].removeAttribute('data-mtndale');
+    }
     // Detail rows: only the site's own row element, known by its label.
     var items = document.querySelectorAll('.current-conditions__row,.detail-item');
     for (var i = 0; i < items.length; i++) {
@@ -34,7 +40,7 @@ private val HIDE_SCRIPT = """
     }
     var links = document.querySelectorAll('a,button,[role=tab]');
     for (var j = 0; j < links.length; j++) {
-      if (tabs.indexOf(text(links[j])) >= 0 && !links[j].closest('[class*=alert],[role=alert]')) hide(links[j]);
+      if (tabs.indexOf(text(links[j])) >= 0 && !links[j].closest('[class*=alert]')) drop(links[j]);
     }
     // The news cards: only the site's own news banner, known by its heading.
     var cards = document.querySelectorAll('.severe-weather-content-banner');
@@ -48,7 +54,7 @@ private val HIDE_SCRIPT = """
     if (queued) return;
     queued = true;
     setTimeout(function () { queued = false; sweep(); }, 100);
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'role', 'href'] });
   sweep();
 })();
 """

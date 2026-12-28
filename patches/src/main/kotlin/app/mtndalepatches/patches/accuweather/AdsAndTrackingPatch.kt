@@ -70,24 +70,37 @@ private val AD_HOSTS = listOf(
     "doubleclick.net", "googlesyndication.com", "googletagservices.com", "amazon-adsystem.com", "adsafeprotected.com",
 )
 
-/** Closes up the empty ad slots, their "Ad" placeholders and "Remove Ads" buttons. */
+/** Closes up the empty ad slots, their "Ad" labels and "Remove Ads" buttons. */
 private val SLOT_SCRIPT = """
 (function () {
   if (window.__mtndaleAds || !/(^|\.)accuweather\.com${'$'}/.test(location.hostname)) return;
   window.__mtndaleAds = true;
+  // Weather alerts always stay: nothing that is, holds or sits inside an alert is ever hidden.
+  var alerts = '.alert-banner,[role=alert],[role=alertdialog],a[href*="/weather-warnings/"],.local-summary-card__alerts';
+  var keep = ':not(:is(' + alerts + ')):not(:is(' + alerts + ') *):not(:has(' + alerts + '))';
+  var slots = ['.glacier-ad', '[id^="div-gpt-ad"]', '[id^="google_ads"]', '#aw-adhesion-inject', 'div.ad'];
   var style = document.createElement('style');
-  style.textContent = '.glacier-ad,[id^="div-gpt-ad"],[id^="google_ads"],#aw-adhesion-inject,div.ad{display:none!important}' +
+  style.textContent = slots.map(function (slot) { return slot + keep; }).join(',') + '{display:none!important}' +
       '.ad::before,.ad::after{content:none!important;display:none!important}';
   document.documentElement.appendChild(style);
+  function guarded(e) { return !!(e.closest(alerts) || e.querySelector(alerts)); }
+  function text(e) { return (e.textContent || '').trim().toLowerCase(); }
   function sweep() {
+    var hidden = document.querySelectorAll('[data-mtndale-ads]');
+    for (var h = 0; h < hidden.length; h++) {
+      if (!guarded(hidden[h])) continue;
+      hidden[h].style.removeProperty('display');
+      hidden[h].removeAttribute('data-mtndale-ads');
+    }
+    // "Remove Ads" buttons: the button itself, never a box around it.
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (var node = walker.nextNode(); node; node = walker.nextNode()) {
-      var label = node.nodeValue.trim().toLowerCase();
-      if (label !== 'ad' && label !== 'remove ads') continue;
-      var box = node.parentElement;
-      while (box.parentElement && box.parentElement !== document.body &&
-          box.parentElement.textContent.trim().toLowerCase() === label) box = box.parentElement;
-      box.style.setProperty('display', 'none', 'important');
+      if (node.nodeValue.trim().toLowerCase() !== 'remove ads') continue;
+      var button = node.parentElement.closest('a,button');
+      if (!button || text(button) !== 'remove ads') button = node.parentElement;
+      if (guarded(button)) continue;
+      button.style.setProperty('display', 'none', 'important');
+      button.setAttribute('data-mtndale-ads', '');
     }
   }
   var queued = false;
@@ -95,7 +108,7 @@ private val SLOT_SCRIPT = """
     if (queued) return;
     queued = true;
     setTimeout(function () { queued = false; sweep(); }, 100);
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'role', 'href'] });
   sweep();
 })();
 """
