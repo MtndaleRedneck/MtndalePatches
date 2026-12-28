@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.25** (`main`) · **20 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.26** (`main`) · **21 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -38,7 +38,7 @@
 | **Clipboard shortcuts** | Clipboard shortcuts on the keyboard. |
 | **Clone** | Installs SwiftKey as a second copy next to the original. A clone cannot sign in to a Microsoft or Google account. The only way to sign in is to delete the original SwiftKey and patch without Clone.<br><sub>Options: Clone ID, App name</sub> |
 | **Mtndale Patches** | The Mtndale Patches screen in SwiftKey settings, and crash reports. |
+| **Offline voice typing** | Sends the microphone to the Mtndale Voice helper app, which types on the phone. No Google voice. |
 | **Toolbar components** | The toolbar in password fields, undo and redo buttons, a toolbar that holds only what you leave on it, and switches for saving words, a combined emoji tab, stickers and the camera. Also hides the Translate button next to the paste suggestion. |
-| **Offline voice typing** | The microphone uses the Mtndale Voice helper app, which types on the phone. No Google voice. |
 
 ---
