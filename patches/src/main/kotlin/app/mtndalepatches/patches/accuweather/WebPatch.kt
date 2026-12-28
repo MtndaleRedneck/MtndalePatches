@@ -15,9 +15,12 @@ private val HIDE_SCRIPT = """
 (function () {
   if (window.__mtndale || !/(^|\.)accuweather\.com${'$'}/.test(location.hostname)) return;
   window.__mtndale = true;
-  var tabs = ['uv & sun', 'school', 'pets'];
-  var rows = ['indoor humidity', 'air quality', 'visibility', 'cloud ceiling'];
-  var news = ['top weather news', 'trending today'];
+  var switches = window.__mtndaleSwitches || {};
+  function chosen(pairs) { return pairs.filter(function (p) { return switches[p[1]] !== false; }).map(function (p) { return p[0]; }); }
+  var tabs = chosen([['uv & sun', 'hide_uv_sun_tab'], ['school', 'hide_school_tab'], ['pets', 'hide_pets_tab']]);
+  var rows = chosen([['indoor humidity', 'hide_indoor_humidity'], ['air quality', 'hide_air_quality'],
+      ['visibility', 'hide_visibility'], ['cloud ceiling', 'hide_cloud_ceiling']]);
+  var news = chosen([['top weather news', 'hide_top_weather_news'], ['trending today', 'hide_trending_today']]);
   function text(e) { return (e.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
   function hide(e) { e.style.setProperty('display', 'none', 'important'); e.setAttribute('data-mtndale', ''); }
   // Weather alerts always stay: nothing that is, holds or sits inside an alert is ever hidden.
@@ -67,6 +70,7 @@ val accuWeatherWebClutter = bytecodePatch(
     default = true,
 ) {
     compatibleWith(ACCUWEATHER)
+    dependsOn(accuWeatherRuntime, accuWeatherPatchSettings)
 
     execute {
         PageClient.only("page client").classDef.injectScript(HIDE_SCRIPT)
@@ -87,6 +91,8 @@ internal fun MutableClass.injectScript(script: String) {
             0,
             """
                 const-string v0, "$escaped"
+                invoke-static {v0}, $OPTIONS->withSwitches(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v0
                 const/4 v1, 0x0
                 invoke-virtual { p1, v0, v1 }, Landroid/webkit/WebView;->evaluateJavascript(Ljava/lang/String;Landroid/webkit/ValueCallback;)V
             """,

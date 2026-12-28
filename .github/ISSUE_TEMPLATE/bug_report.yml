@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a problem with the SwiftKey or GitHub patches.
+description: Report a problem with the SwiftKey, GitHub, or AccuWeather patches.
 title: "Bug: "
 body:
   - type: markdown
@@ -13,6 +13,7 @@ body:
       options:
         - SwiftKey
         - GitHub
+        - AccuWeather
     validations:
       required: true
   - type: input
@@ -27,7 +28,7 @@ body:
     id: patch-version
     attributes:
       label: Patch bundle version
-      description: Enter the patch bundle version shown in Morphe Manager or SwiftKey Patch settings.
+      description: Enter the patch bundle version shown in Morphe Manager or the Mtndale Patches screen.
       placeholder: "Example: 1.0.0-dev.3"
     validations:
       required: true

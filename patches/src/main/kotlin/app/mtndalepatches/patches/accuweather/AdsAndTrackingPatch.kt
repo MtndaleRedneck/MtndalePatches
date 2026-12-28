@@ -74,6 +74,7 @@ private val AD_HOSTS = listOf(
 private val SLOT_SCRIPT = """
 (function () {
   if (window.__mtndaleAds || !/(^|\.)accuweather\.com${'$'}/.test(location.hostname)) return;
+  if ((window.__mtndaleSwitches || {}).remove_ads === false) return;
   window.__mtndaleAds = true;
   // Weather alerts always stay: nothing that is, holds or sits inside an alert is ever hidden.
   var alerts = '.alert-banner,[role=alert],[role=alertdialog],a[href*="/weather-warnings/"],.local-summary-card__alerts';
@@ -134,6 +135,9 @@ private val webAds = bytecodePatch {
             parameters = listOf("Landroid/webkit/WebView;", "Landroid/webkit/WebResourceRequest;"),
             accessFlags = listOf(AccessFlags.PUBLIC),
             smali = """
+                invoke-static {}, $OPTIONS->removeAds()Z
+                move-result v0
+                if-eqz v0, :pass
                 invoke-interface {p2}, Landroid/webkit/WebResourceRequest;->getUrl()Landroid/net/Uri;
                 move-result-object v0
                 invoke-virtual {v0}, Landroid/net/Uri;->getHost()Ljava/lang/String;
@@ -159,30 +163,15 @@ private val webAds = bytecodePatch {
     }
 }
 
-private val manifestSwitches = resourcePatch {
-    execute {
-        document("AndroidManifest.xml").use { doc ->
-            val android = "http://schemas.android.com/apk/res/android"
-            val app = doc.getElementsByTagName("application").item(0) as Element
-            val switches = mapOf(
-                "firebase_analytics_collection_deactivated" to "true",
-                "firebase_crashlytics_collection_enabled" to "false",
-                "google_analytics_adid_collection_enabled" to "false",
-            )
-            val existing = app.getElementsByTagName("meta-data")
-            for (i in existing.length - 1 downTo 0) {
-                val element = existing.item(i) as Element
-                if (element.getAttribute("android:name") in switches) element.parentNode.removeChild(element)
-            }
-            for ((name, value) in switches) {
-                val meta = doc.createElement("meta-data")
-                meta.setAttributeNS(android, "android:name", name)
-                meta.setAttributeNS(android, "android:value", value)
-                app.appendChild(meta)
-            }
-        }
-    }
-}
+/** The measurement library's own "analytics is deactivated" question. */
+private object AnalyticsDeactivated : Fingerprint(
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf("firebase_analytics_collection_deactivated"),
+)
+
+/** Crashlytics' own "may I send by myself" holder, known by what it logs. */
+private object CrashCollection : Fingerprint(strings = listOf("Crashlytics automatic data collection "))
 
 @Suppress("unused")
 val accuWeatherNoAds = bytecodePatch(
@@ -191,7 +180,7 @@ val accuWeatherNoAds = bytecodePatch(
     default = true,
 ) {
     compatibleWith(ACCUWEATHER)
-    dependsOn(webAds)
+    dependsOn(webAds, accuWeatherRuntime, accuWeatherPatchSettings)
 
     execute {
         // The one match that asks about the free tier.
@@ -208,8 +197,8 @@ val accuWeatherNoAds = bytecodePatch(
             }
         }
         if (gates.size != 1) throw PatchException("Expected one show ads check, found ${gates.size}")
-        gates.single().method.apply { requireLocals(1) }.addInstructions(
-            0,
+        gates.single().method.unlessOff(
+            "removeAds",
             """
                 sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
                 return-object v0
@@ -217,9 +206,9 @@ val accuWeatherNoAds = bytecodePatch(
         )
 
         // The only two places the app itself asks the ads SDK for an ad.
-        InterstitialLoad.only("interstitial ad loader").method.addInstructions(0, "return-void")
-        AppOpenLoad.only("app open ad loader").method.apply { requireLocals(1) }.addInstructions(
-            0,
+        InterstitialLoad.only("interstitial ad loader").method.unlessOff("removeAds", "return-void")
+        AppOpenLoad.only("app open ad loader").method.unlessOff(
+            "removeAds",
             """
                 const/4 v0, 0x0
                 return-object v0
@@ -235,11 +224,16 @@ val accuWeatherNoTracking = bytecodePatch(
     default = true,
 ) {
     compatibleWith(ACCUWEATHER)
-    dependsOn(manifestSwitches)
+    dependsOn(accuWeatherRuntime, accuWeatherPatchSettings)
 
     execute {
-        AnalyticsEvent.only("analytics event method").method.addInstructions(0, "return-void")
-        AnalyticsUserProperty.only("analytics property method").method.apply { requireLocals(1) }.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-        CrashNonFatal.only("crash report method").method.addInstructions(0, "return-void")
+        AnalyticsEvent.only("analytics event method").method.unlessOff("analyticsOff", "return-void")
+        AnalyticsUserProperty.only("analytics property method").method.unlessOff("analyticsOff", "const/4 v0, 0x0\nreturn v0")
+        AnalyticsDeactivated.only("analytics deactivated check").method.unlessOff("analyticsOff", "const/4 v0, 0x1\nreturn v0")
+        CrashNonFatal.only("crash report method").method.unlessOff("crashReportingOff", "return-void")
+        val collection = CrashCollection.only("crash collection holder").classDef.methods.single {
+            it.returnType == "Z" && it.parameterTypes.isEmpty()
+        }
+        collection.unlessOff("crashReportingOff", "const/4 v0, 0x0\nreturn v0")
     }
 }

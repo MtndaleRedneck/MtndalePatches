@@ -4,7 +4,7 @@ import io, os, re, stat, sys, zipfile
 from pathlib import Path, PurePosixPath
 
 NEEDED = {"META-INF/MANIFEST.MF", "META-INF/LICENSE", "META-INF/NOTICE", "META-INF/Fakh-NOTICE.txt",
-          "extensions/swiftkey.mpe", "extensions/github.mpe"}
+          "extensions/swiftkey.mpe", "extensions/github.mpe", "extensions/accuweather.mpe"}
 EXTRA = {"classes.dex", "META-INF/morphe/patch-classes", "META-INF/app.mtndalepatches_patches.kotlin_module",
          "github/mermaid.min.js", "swiftkey-voice/libsherpa-onnx-jni.so",
          "swiftkey-voice/libonnxruntime_mtndale.so", "swiftkey-voice/silero_vad.onnx",

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0-dev.36",
+  "version": "1.0.0-dev.37",
   "patches": [
     {
       "name": "AI and privacy",
@@ -103,6 +103,66 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Clone",
+      "description": "Installs as a second copy next to the original. Cannot sign into your AccuWeather account.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.accuweather.android",
+          "name": "AccuWeather",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F05514",
+          "signatures": [
+            "46120af63fcc75ca5844d181a87c66e284cb0e1d6b7f7fa56d3254720ba68e02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.2.3-1-rc",
+              "versionCodes": {
+                "ARM64_V8A": 210203001,
+                "ARMEABI_V7A": 210203001,
+                "X86_64": 210203001,
+                "X86": 210203001
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "cloneId",
+          "title": "Clone ID",
+          "description": "Leave as is for one clone. For another copy, use a new ID such as clone2.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "clone",
+          "values": null
+        },
+        {
+          "key": "cloneName",
+          "title": "App name",
+          "description": "The name shown in the app list.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "AccuWeather Clone",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Clone",
@@ -283,7 +343,7 @@
     },
     {
       "name": "Fewer detail rows",
-      "description": "Removes Indoor Humidity, Air Quality, Visibility and Cloud Ceiling from the built-in Today screen.",
+      "description": "Removes Indoor Humidity, Air Quality, Visibility, and Cloud Ceiling from the built-in Today screen.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -479,6 +539,40 @@
     },
     {
       "name": "Mtndale Patches",
+      "description": "Adds the Mtndale Patches screen to SwiftKey settings. Required.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": {
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mtndale Patches",
       "description": "The Mtndale Patches screen in GitHub settings, settings import and export, and crash reports.",
       "default": true,
       "category": null,
@@ -510,31 +604,38 @@
     },
     {
       "name": "Mtndale Patches",
-      "description": "Adds the Mtndale Patches screen to SwiftKey settings. Required.",
+      "description": "Adds the Mtndale Patches screen to AccuWeather settings. Required.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey Keyboard",
+          "packageName": "com.accuweather.android",
+          "name": "AccuWeather",
           "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0078D4",
+          "apkFileType": "APKS",
+          "appIconColor": "#F05514",
           "signatures": [
-            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+            "46120af63fcc75ca5844d181a87c66e284cb0e1d6b7f7fa56d3254720ba68e02"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.13.21.4",
+              "version": "21.2.3-1-rc",
               "versionCodes": {
-                "ARM64_V8A": 1236598848,
-                "ARMEABI_V7A": 1236598848,
-                "X86_64": 1236598848,
-                "X86": 1236598848
+                "ARM64_V8A": 210203001,
+                "ARMEABI_V7A": 210203001,
+                "X86_64": 210203001,
+                "X86": 210203001
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -678,7 +779,7 @@
     },
     {
       "name": "Remove clutter from web pages",
-      "description": "Hides the UV & Sun, School and Pets tabs, the Top Weather News and Trending Today cards and four detail rows without touching alerts.",
+      "description": "Hides the UV & Sun, School, and Pets tabs, the Top Weather News and Trending Today cards, and four detail rows without touching alerts.",
       "default": true,
       "category": null,
       "compatiblePackages": [

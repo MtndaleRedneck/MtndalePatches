@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.36** (`main`) · **26 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.37** (`main`) · **28 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -10,9 +10,11 @@
 
 | Patch | Details |
 |---|---|
-| **Fewer detail rows** | Removes Indoor Humidity, Air Quality, Visibility and Cloud Ceiling from the built-in Today screen. |
+| **Clone** | Installs as a second copy next to the original. Cannot sign into your AccuWeather account.<br><sub>Options: Clone ID, App name</sub> |
+| **Fewer detail rows** | Removes Indoor Humidity, Air Quality, Visibility, and Cloud Ceiling from the built-in Today screen. |
+| **Mtndale Patches** | Adds the Mtndale Patches screen to AccuWeather settings. Required. |
 | **Remove ads** | Stops AccuWeather's ads from loading. Paid features stay as they are. |
-| **Remove clutter from web pages** | Hides the UV &amp; Sun, School and Pets tabs, the Top Weather News and Trending Today cards and four detail rows without touching alerts. |
+| **Remove clutter from web pages** | Hides the UV &amp; Sun, School, and Pets tabs, the Top Weather News and Trending Today cards, and four detail rows without touching alerts. |
 | **Turn off tracking** | Turns off Firebase analytics and crash reports. Your privacy choices screen stays. |
 
 ---

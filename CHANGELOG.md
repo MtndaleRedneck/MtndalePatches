@@ -1,3 +1,16 @@
+## 1.0.0-dev.37 (2026-12-28)
+
+Added:
+- **AccuWeather:** a Mtndale Patches screen in Settings. It has a switch for every change. You can search it, switch its colors, and back up your settings.
+- **AccuWeather:** Clone, to install a second copy next to the original.
+
+Changed:
+- **SwiftKey:** Tidy up is now a small button in the top row. It has Undo and Redo.
+- **SwiftKey / GitHub:** commas tidied in app text.
+
+Fixed:
+- **SwiftKey:** the radio button in the account picker is now blue.
+
 ## 1.0.0-dev.36 (2026-12-28)
 
 Added:

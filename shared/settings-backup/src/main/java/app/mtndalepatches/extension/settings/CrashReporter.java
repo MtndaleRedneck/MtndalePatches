@@ -76,7 +76,10 @@ public final class CrashReporter extends ContentProvider {
     }
 
     private static String appName(Context context) {
-        return "com.github.android".equals(context.getPackageName()) ? "GitHub" : "SwiftKey";
+        String name = context.getPackageName();
+        // A clone keeps the app's name in front of its own ending.
+        if (name.startsWith("com.accuweather.android")) return "AccuWeather";
+        return "com.github.android".equals(name) ? "GitHub" : "SwiftKey";
     }
 
     private static String appVersion(Context context) {

@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
-private val crashProvider = resourcePatch {
+internal val crashProvider = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { doc ->
             val android = "http://schemas.android.com/apk/res/android"

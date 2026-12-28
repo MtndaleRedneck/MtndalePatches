@@ -61,6 +61,7 @@ val accuWeatherDetailRows = bytecodePatch(
     default = true,
 ) {
     compatibleWith(ACCUWEATHER)
+    dependsOn(accuWeatherRuntime, accuWeatherPatchSettings)
 
     execute {
         val match = TodayModel.only("Today screen model")
@@ -129,10 +130,18 @@ val accuWeatherDetailRows = bytecodePatch(
         val idField = classDefBy(labelType).fieldStoredFrom(1 + idArgument) { it.sorted() == LABEL_ARGUMENTS }
         if (idField.type != "I") throw PatchException("The label does not keep its string id")
 
-        val checks = labels.joinToString("\n") {
+        // Each name jumps to its own number, which the switches are asked about.
+        val checks = labels.withIndex().joinToString("\n") { (row, label) ->
             """
-                const v3, $it
-                if-eq v2, v3, :drop
+                const v3, $label
+                if-eq v2, v3, :row$row
+            """
+        }
+        val rows = labels.indices.joinToString("\n") {
+            """
+                :row$it
+                const/4 v3, $it
+                goto :ask
             """
         }
         match.classDef.addMethod(
@@ -159,6 +168,11 @@ val accuWeatherDetailRows = bytecodePatch(
                 iget v2, v1, $labelType->${idField.name}:I
                 $checks
                 goto :next
+                $rows
+                :ask
+                invoke-static {v3}, $OPTIONS->hidesRow(I)Z
+                move-result v3
+                if-eqz v3, :next
                 :drop
                 invoke-interface {v0}, Ljava/util/Iterator;->remove()V
                 goto :next
