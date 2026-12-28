@@ -1,3 +1,8 @@
+## 1.0.0-dev.32 (2026-12-28)
+
+Added:
+- **SwiftKey:** a Tidy up button after voice typing rewrites what you just said so it reads clearly, with Undo. Online, with your own Cloudflare account.
+
 ## 1.0.0-dev.31 (2026-12-28)
 
 Changed:
