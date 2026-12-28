@@ -54,6 +54,13 @@ AndroidSVG
 The GitHub extension includes AndroidSVG 1.4 (https://github.com/BigBadaboom/androidsvg), under the Apache License
 2.0: https://www.apache.org/licenses/LICENSE-2.0
 
+AccuWeather patches
+-------------------
+The places where the AccuWeather ad, analytics, crash report and Firebase switches hook in follow the public patches of
+KnownnPatches (https://github.com/NotknownnA/KnownnPatches) and JoFSlash
+(https://github.com/JoFSlash/morphe-patches), both under the GNU General Public License version 3, the license of this
+project.
+
 SwiftKey switches
 -----------------
 The places where the password-field toolbar and telemetry switches hook into SwiftKey were found with the help of the

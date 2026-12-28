@@ -15,7 +15,7 @@ group = "app.mtndalepatches"
 patches {
     about {
         name = "MtndalePatches"
-        description = "Morphe patches for SwiftKey and GitHub"
+        description = "Morphe patches for SwiftKey, GitHub and AccuWeather"
         source = "https://github.com/MtndaleRedneck/MtndalePatches"
         author = "MtndaleRedneck"
         contact = "na"

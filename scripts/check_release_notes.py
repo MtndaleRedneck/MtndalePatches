@@ -13,10 +13,11 @@ Without --notes, the CHANGELOG.md section for the version is read. Without
 import argparse, re, subprocess, sys
 from pathlib import Path
 
-APPS = {"SwiftKey": {"swiftkey", "microsoftswiftkeykeyboard"}, "GitHub": {"github"}}
-# Code that is packed into one app, or (SHARED) into both.
+APPS = {"SwiftKey": {"swiftkey", "microsoftswiftkeykeyboard"}, "GitHub": {"github"}, "AccuWeather": {"accuweather"}}
+# Code that is packed into one app, or (SHARED) into the SwiftKey and GitHub ones.
 OWN = {"SwiftKey": re.compile(r"^(extensions|patches)/.*/swiftkey/"),
-       "GitHub": re.compile(r"^(extensions/github/|patches/.*/(github|fakh)/)")}
+       "GitHub": re.compile(r"^(extensions/github/|patches/.*/(github|fakh)/)"),
+       "AccuWeather": re.compile(r"^patches/.*/accuweather/")}
 SHARED = re.compile(r"^(shared/|patches/src/main/kotlin/(util/|app/mtndalepatches/patches/(common/|[^/]+$)))")
 
 
@@ -41,7 +42,7 @@ def apps_of_lines(previous, path):
                     app = "GitHub" if declared.group(1) == "github" else "SwiftKey"
                 if declared or line.startswith((")", "}")):
                     break
-            apps |= {app} if app else set(APPS)
+            apps |= {app} if app else {"SwiftKey", "GitHub"}
     return apps
 
 
@@ -52,7 +53,7 @@ def changed_apps(paths, previous):
             apps |= apps_of_lines(previous, path)
             continue
         own = {app for app, rx in OWN.items() if rx.search(path)}
-        apps |= own or (set(APPS) if SHARED.search(path) else set())
+        apps |= own or ({"SwiftKey", "GitHub"} if SHARED.search(path) else set())
     return apps
 
 
