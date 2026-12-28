@@ -658,7 +658,7 @@
     },
     {
       "name": "Toolbar components",
-      "description": "The toolbar in password fields, undo and redo buttons, a toolbar that holds only what you leave on it, and switches for saving words, a combined emoji tab, stickers and the camera. Also hides the Translate button next to the paste suggestion.",
+      "description": "Modify toolbar components.",
       "default": true,
       "category": null,
       "compatiblePackages": [
