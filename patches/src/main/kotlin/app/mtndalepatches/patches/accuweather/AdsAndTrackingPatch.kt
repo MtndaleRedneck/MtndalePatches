@@ -81,7 +81,7 @@ private val SLOT_SCRIPT = """
   var slots = ['.glacier-ad', '[id^="div-gpt-ad"]', '[id^="google_ads"]', '#aw-adhesion-inject', 'div.ad'];
   var style = document.createElement('style');
   style.textContent = slots.map(function (slot) { return slot + keep; }).join(',') + '{display:none!important}' +
-      '.ad::before,.ad::after{content:none!important;display:none!important}';
+      '.ad' + keep + '::before,.ad' + keep + '::after{content:none!important;display:none!important}';
   document.documentElement.appendChild(style);
   function guarded(e) { return !!(e.closest(alerts) || e.querySelector(alerts)); }
   function text(e) { return (e.textContent || '').trim().toLowerCase(); }
@@ -98,7 +98,7 @@ private val SLOT_SCRIPT = """
       if (node.nodeValue.trim().toLowerCase() !== 'remove ads') continue;
       var button = node.parentElement.closest('a,button');
       if (!button || text(button) !== 'remove ads') button = node.parentElement;
-      if (guarded(button)) continue;
+      if (text(button) !== 'remove ads' || guarded(button)) continue;
       button.style.setProperty('display', 'none', 'important');
       button.setAttribute('data-mtndale-ads', '');
     }
