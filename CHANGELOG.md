@@ -1,3 +1,8 @@
+## 1.0.0-dev.33 (2026-12-28)
+
+Fixed:
+- **SwiftKey:** the emoji lock keeps your theme color when Clipboard shortcuts is left out.
+
 ## 1.0.0-dev.32 (2026-12-28)
 
 Added:
