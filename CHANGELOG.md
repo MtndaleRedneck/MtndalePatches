@@ -1,3 +1,11 @@
+## 1.0.0-dev.38 (2026-12-28)
+
+Fixed:
+- **AccuWeather:** Indoor Humidity, Air Quality, Visibility, and Cloud Ceiling are now hidden in the hourly details too.
+
+Not tried on a phone:
+- **AccuWeather:** this fix.
+
 ## 1.0.0-dev.37 (2026-12-28)
 
 Added:

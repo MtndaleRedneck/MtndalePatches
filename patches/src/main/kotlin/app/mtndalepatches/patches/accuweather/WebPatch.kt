@@ -28,6 +28,28 @@ private val HIDE_SCRIPT = """
   var alerts = '.alert-banner,[role=alert],[role=alertdialog],a[href*="/weather-warnings/"],.local-summary-card__alerts';
   function guarded(e) { return !!(e.closest(alerts) || e.querySelector(alerts)); }
   function drop(e) { if (!guarded(e)) hide(e); }
+  // A measurement such as "6 mi" or "44% (ideal humidity)", or a one word rating. Nothing longer.
+  var VALUE = /^([\d.,]+ ?(%|ft|mi|km|m)( \([a-z ]+\))?|excellent|good|fair|moderate|poor|unhealthy|very unhealthy|dangerous|hazardous|unlimited)${'$'}/;
+  var MEASURE = /^(([nsew]{1,3} )?-?[\d.,]+ ?(°( ?[fc])?|%|ft|mi|km|m|in|mm|cm|mph|km\/h|mb|hpa)( \([a-z ]+\))?|-?[\d.,]+ \([a-z ]+\))$/;
+  function parts(e) {
+    return Array.prototype.filter.call(e.childNodes, function (n) { return n.nodeType === 1 || (n.nodeType === 3 && n.nodeValue.trim()); });
+  }
+  // A label beside a weather measurement: a number with its unit or with a rating, and nothing else.
+  function isMeasureRow(e) {
+    if (e.nodeType !== 1) return false;
+    var two = parts(e);
+    return two.length === 2 && two[1].nodeType === 1 && MEASURE.test(text(two[1]));
+  }
+  // Also leave alone anything under a class, id or label that names an alert or warning, known or not. "has-alert" only says
+  // the page has one.
+  function inWarning(e) {
+    for (; e && e !== document.body; e = e.parentElement) {
+      var names = ['class', 'id', 'data-qa', 'aria-label'].map(function (a) { return e.getAttribute(a) || ''; })
+          .join(' ').toLowerCase().split(/\s+/);
+      if (names.some(function (n) { return /alert|warning/.test(n) && n.indexOf('has-') !== 0; })) return true;
+    }
+    return false;
+  }
   function sweep() {
     // An alert can arrive after something was hidden: show that again.
     var hidden = document.querySelectorAll('[data-mtndale]');
@@ -41,6 +63,21 @@ private val HIDE_SCRIPT = """
     for (var i = 0; i < items.length; i++) {
       var label = items[i].firstElementChild;
       if (label && rows.indexOf(text(label)) >= 0) drop(items[i]);
+    }
+    // Other pages and sheets write a row with no row class. It counts only when it holds exactly the label and then
+    // one element with a measurement or rating, and sits in a list with at least three rows that are labels beside weather measurements.
+    var walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+    for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+      var name = node.nodeValue.replace(/\s+/g, ' ').trim().toLowerCase();
+      if (rows.indexOf(name) < 0) continue;
+      var label = parts(node.parentElement).length === 1 ? node.parentElement : node;
+      var row = label.parentElement;
+      if (!row || row === document.body || node.parentElement.closest('a,button,nav,h1,h2,h3,h4,h5,h6') || inWarning(row)) continue;
+      // Rows with their own class were handled above.
+      if (row.closest('.current-conditions__row,.detail-item')) continue;
+      var pair = parts(row);
+      if (pair.length !== 2 || pair[0] !== label || pair[1].nodeType !== 1) continue;
+      if (VALUE.test(text(pair[1])) && row.parentElement && parts(row.parentElement).filter(isMeasureRow).length >= 3) drop(row);
     }
     var links = document.querySelectorAll('a,button,[role=tab]');
     for (var j = 0; j < links.length; j++) {
