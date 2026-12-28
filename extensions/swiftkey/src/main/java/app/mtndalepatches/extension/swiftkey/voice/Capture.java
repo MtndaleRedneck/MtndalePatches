@@ -101,7 +101,11 @@ final class Capture {
         if (length >= LONGEST) {
             if (voiced || carried || loud >= SHORTEST) cut();
             // Nothing in it: only the latest sound is kept, in case a word is just starting.
-            else while (length > RECENT) length -= segment.remove(0).length;
+            else while (length > RECENT) {
+                float[] dropped = segment.remove(0);
+                length -= dropped.length;
+                if (audible(dropped)) loud -= dropped.length;
+            }
         }
     }
 

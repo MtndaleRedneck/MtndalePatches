@@ -2,7 +2,7 @@ package app.mtndalepatches.extension.swiftkey.voice;
 
 import android.media.MediaPlayer;
 import android.media.AudioAttributes;
-import android.content.res.AssetFileDescriptor;
+import android.media.MediaDataSource;
 import app.mtndalepatches.extension.swiftkey.VoiceNames;
 import android.Manifest;
 import android.content.Context;
@@ -30,6 +30,8 @@ import com.k2fsa.sherpa.onnx.SileroVadModelConfig;
 import com.k2fsa.sherpa.onnx.Vad;
 import com.k2fsa.sherpa.onnx.VadModelConfig;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
@@ -295,10 +297,26 @@ public final class VoiceService extends RecognitionService {
     /** Plays one of the voice typing tones at media volume and says how long it lasts. A failure only loses the tone. */
     private int tone(String asset) {
         MediaPlayer player = new MediaPlayer();
-        try (AssetFileDescriptor file = getAssets().openFd(asset)) {
+        try (InputStream in = getAssets().open(asset)) {
+            // Read into memory: a patched app may store the file compressed, and then it cannot be opened in place.
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            byte[] part = new byte[4096];
+            for (int n; (n = in.read(part)) > 0; ) bytes.write(part, 0, n);
+            byte[] sound = bytes.toByteArray();
             player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            player.setDataSource(file.getFileDescriptor(), file.getStartOffset(), file.getLength());
+            player.setDataSource(new MediaDataSource() {
+                @Override public int readAt(long position, byte[] target, int offset, int size) {
+                    if (position >= sound.length) return -1;
+                    int n = (int) Math.min(size, sound.length - position);
+                    System.arraycopy(sound, (int) position, target, offset, n);
+                    return n;
+                }
+
+                @Override public long getSize() { return sound.length; }
+
+                @Override public void close() {}
+            });
             player.prepare();
             player.setOnCompletionListener(MediaPlayer::release);
             player.start();
