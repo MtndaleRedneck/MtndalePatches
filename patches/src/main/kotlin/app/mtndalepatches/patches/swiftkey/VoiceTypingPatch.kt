@@ -152,7 +152,7 @@ private val voiceMarker = featureMarker(SWIFTKEY_VOICE_CONFIG)
 @Suppress("unused")
 val swiftKeyOfflineVoice = patch(
     name = "Better voice typing",
-    description = "Replaces Google voice typing with NVIDIA's Parakeet speech model, running on your phone. Cleans up the text and " +
+    description = "Replaces SwiftKey voice typing model with NVIDIA's Parakeet, running locally on your phone. Cleans up the text and " +
         "adds proper punctuation. A switch brings back SwiftKey's own. English only. One-time model download. 64-bit ARM phones.",
     default = true,
 ) {

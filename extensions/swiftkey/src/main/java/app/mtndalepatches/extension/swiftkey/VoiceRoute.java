@@ -5,6 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import app.mtndalepatches.extension.swiftkey.voice.Store;
@@ -30,20 +33,68 @@ public final class VoiceRoute {
 
     /**
      * Gives the voice panel's language button and status line ("EN", "Speak now") no room while switched on; the
-     * back and microphone buttons stay. SwiftKey still sets their text and visibility, which then shows nothing.
+     * back and microphone buttons stay. The status line gets its room back while SwiftKey shows an error there.
      */
     public static void panel(View panel) {
         Context context = panel.getContext();
         if (!Store.on(context)) return;
-        for (String name : new String[]{"locale_button", "voice_status"}) {
-            View part = panel.findViewById(context.getResources().getIdentifier(name, "id", context.getPackageName()));
-            if (part == null) continue;
-            ViewGroup.LayoutParams size = part.getLayoutParams();
-            size.width = 0;
-            size.height = 0;
-            if (size instanceof ViewGroup.MarginLayoutParams) ((ViewGroup.MarginLayoutParams) size).setMargins(0, 0, 0, 0);
-            part.setLayoutParams(size);
+        hide(find(panel, "locale_button"));
+        View status = find(panel, "voice_status");
+        if (!(status instanceof TextView)) {
+            hide(status);
+            return;
         }
+        ViewGroup.LayoutParams size = status.getLayoutParams();
+        int width = size.width;
+        int height = size.height;
+        int[] margins = size instanceof ViewGroup.MarginLayoutParams ? margins((ViewGroup.MarginLayoutParams) size) : null;
+        hide(status);
+        ((TextView) status).addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+
+            @Override public void afterTextChanged(Editable text) {
+                if (!isError(context, text.toString())) {
+                    hide(status);
+                    return;
+                }
+                ViewGroup.LayoutParams shown = status.getLayoutParams();
+                shown.width = width;
+                shown.height = height;
+                if (margins != null) {
+                    ((ViewGroup.MarginLayoutParams) shown).setMargins(margins[0], margins[1], margins[2], margins[3]);
+                }
+                status.setLayoutParams(shown);
+            }
+        });
+    }
+
+    /** Whether the text is one of the errors SwiftKey writes on its voice status line. */
+    private static boolean isError(Context context, String text) {
+        for (String name : new String[]{"generic_error", "language_not_supported", "voice_language_not_available"}) {
+            int id = context.getResources().getIdentifier(name, "string", context.getPackageName());
+            if (id != 0 && context.getString(id).equals(text)) return true;
+        }
+        return false;
+    }
+
+    private static View find(View panel, String name) {
+        Context context = panel.getContext();
+        return panel.findViewById(context.getResources().getIdentifier(name, "id", context.getPackageName()));
+    }
+
+    private static int[] margins(ViewGroup.MarginLayoutParams size) {
+        return new int[]{size.leftMargin, size.topMargin, size.rightMargin, size.bottomMargin};
+    }
+
+    private static void hide(View part) {
+        if (part == null) return;
+        ViewGroup.LayoutParams size = part.getLayoutParams();
+        size.width = 0;
+        size.height = 0;
+        if (size instanceof ViewGroup.MarginLayoutParams) ((ViewGroup.MarginLayoutParams) size).setMargins(0, 0, 0, 0);
+        part.setLayoutParams(size);
     }
 
     /**
