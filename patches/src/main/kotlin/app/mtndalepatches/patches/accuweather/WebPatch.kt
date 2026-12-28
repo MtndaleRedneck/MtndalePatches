@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.accuweather
 
+import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
@@ -62,6 +63,8 @@ private val HIDE_SCRIPT = """
 })();
 """
 
+private val webMarker = featureMarker("app.mtndalepatches.enabled.accuweather.web")
+
 @Suppress("unused")
 val accuWeatherWebClutter = bytecodePatch(
     name = "Remove clutter from web pages",
@@ -70,7 +73,7 @@ val accuWeatherWebClutter = bytecodePatch(
     default = true,
 ) {
     compatibleWith(ACCUWEATHER)
-    dependsOn(accuWeatherRuntime, accuWeatherPatchSettings)
+    dependsOn(accuWeatherRuntime, accuWeatherPatchSettings, webMarker)
 
     execute {
         PageClient.only("page client").classDef.injectScript(HIDE_SCRIPT)

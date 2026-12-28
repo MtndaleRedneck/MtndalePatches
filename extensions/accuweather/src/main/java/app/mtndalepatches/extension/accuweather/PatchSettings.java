@@ -27,7 +27,7 @@ public final class PatchSettings extends PatchSettingsBase {
     @Override protected void featureSections() {
         String folder = folder();
         String last = null;
-        for (String[] item : Options.SWITCHES) {
+        for (String[] item : Options.available(this)) {
             if (folder == null) {
                 if (!item[0].equals(last)) {
                     String name = last = item[0];

@@ -61,7 +61,7 @@ private val screens = resourcePatch {
  */
 private val ROW_SCRIPT = """
 (function () {
-  if (window.__mtndaleRow || !/(^|[.])accuweather[.]com/.test(location.hostname)) return;
+  if (window.__mtndaleRow || !/(^|[.])accuweather[.]com${'$'}/.test(location.hostname)) return;
   window.__mtndaleRow = true;
   var gear = 'M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.4L6.500 11a7.6 7.6 0 0 0 0 2l-2.100 1.600 2 3.400 2.500-1a7.500 7.500 0 0 0 1.700 1l.4 2.700h4l.4-2.700a7.500 7.500 0 0 0 1.700-1l2.500 1 2-3.400zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z';
   function words(e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); }
@@ -215,9 +215,7 @@ val accuWeatherPatchSettings: BytecodePatch = bytecodePatch(
         load.addInstructionsWithLabels(
             0,
             """
-                invoke-interface/range { p2 .. p2 }, Landroid/webkit/WebResourceRequest;->getUrl()Landroid/net/Uri;
-                move-result-object v0
-                invoke-static { v0 }, $MENU->page(Landroid/net/Uri;)Z
+                invoke-static/range { p1 .. p2 }, $MENU->page(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;)Z
                 move-result v0
                 if-eqz v0, :site
                 const/4 v0, 0x1

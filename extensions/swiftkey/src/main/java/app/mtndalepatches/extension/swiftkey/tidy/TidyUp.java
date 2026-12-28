@@ -441,7 +441,14 @@ public final class TidyUp {
             copyOriginal(service);
             dismiss();
         });
-        show(service, look, null, copy);
+        TextView close = chip(service, "✕", look.surface, look.accent);
+        close.setContentDescription("Close Tidy up");
+        // Closing the buttons that hold the old words lets them go.
+        tap(close, () -> {
+            HELD.clear();
+            dismiss();
+        });
+        show(service, look, null, copy, close);
     }
 
     private static int ink(int background) {

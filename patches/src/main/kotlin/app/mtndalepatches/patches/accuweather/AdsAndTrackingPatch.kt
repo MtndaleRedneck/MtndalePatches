@@ -4,6 +4,7 @@
  */
 package app.mtndalepatches.patches.accuweather
 
+import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
@@ -173,6 +174,8 @@ private object AnalyticsDeactivated : Fingerprint(
 /** Crashlytics' own "may I send by myself" holder, known by what it logs. */
 private object CrashCollection : Fingerprint(strings = listOf("Crashlytics automatic data collection "))
 
+private val adsMarker = featureMarker("app.mtndalepatches.enabled.accuweather.ads")
+
 @Suppress("unused")
 val accuWeatherNoAds = bytecodePatch(
     name = "Remove ads",
@@ -180,7 +183,7 @@ val accuWeatherNoAds = bytecodePatch(
     default = true,
 ) {
     compatibleWith(ACCUWEATHER)
-    dependsOn(webAds, accuWeatherRuntime, accuWeatherPatchSettings)
+    dependsOn(webAds, accuWeatherRuntime, accuWeatherPatchSettings, adsMarker)
 
     execute {
         // The one match that asks about the free tier.
@@ -217,6 +220,8 @@ val accuWeatherNoAds = bytecodePatch(
     }
 }
 
+private val trackingMarker = featureMarker("app.mtndalepatches.enabled.accuweather.tracking")
+
 @Suppress("unused")
 val accuWeatherNoTracking = bytecodePatch(
     name = "Turn off tracking",
@@ -224,7 +229,7 @@ val accuWeatherNoTracking = bytecodePatch(
     default = true,
 ) {
     compatibleWith(ACCUWEATHER)
-    dependsOn(accuWeatherRuntime, accuWeatherPatchSettings)
+    dependsOn(accuWeatherRuntime, accuWeatherPatchSettings, trackingMarker)
 
     execute {
         AnalyticsEvent.only("analytics event method").method.unlessOff("analyticsOff", "return-void")

@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.accuweather
 
+import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -54,6 +55,8 @@ private object TodayModel : Fingerprint(
     ),
 )
 
+private val detailrowsMarker = featureMarker("app.mtndalepatches.enabled.accuweather.detailrows")
+
 @Suppress("unused")
 val accuWeatherDetailRows = bytecodePatch(
     name = "Fewer detail rows",
@@ -61,7 +64,7 @@ val accuWeatherDetailRows = bytecodePatch(
     default = true,
 ) {
     compatibleWith(ACCUWEATHER)
-    dependsOn(accuWeatherRuntime, accuWeatherPatchSettings)
+    dependsOn(accuWeatherRuntime, accuWeatherPatchSettings, detailrowsMarker)
 
     execute {
         val match = TodayModel.only("Today screen model")

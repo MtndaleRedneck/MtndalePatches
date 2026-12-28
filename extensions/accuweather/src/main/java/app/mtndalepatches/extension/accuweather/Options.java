@@ -2,6 +2,9 @@ package app.mtndalepatches.extension.accuweather;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import app.mtndalepatches.extension.settings.PatchFeatures;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -49,9 +52,26 @@ public final class Options {
         return context.getSharedPreferences("mtndale_accuweather", Context.MODE_PRIVATE);
     }
 
-    static Map<String, Boolean> defaults() {
+    /** The switches whose patch is in this app, so nothing shows as on that was never patched. */
+    static List<String[]> available(Context context) {
+        boolean rows = PatchFeatures.installed(context, "app.mtndalepatches.enabled.accuweather.detailrows");
+        boolean web = PatchFeatures.installed(context, "app.mtndalepatches.enabled.accuweather.web");
+        boolean ads = PatchFeatures.installed(context, "app.mtndalepatches.enabled.accuweather.ads");
+        boolean tracking = PatchFeatures.installed(context, "app.mtndalepatches.enabled.accuweather.tracking");
+        List<String[]> found = new ArrayList<>();
+        for (String[] item : SWITCHES) {
+            String key = item[1];
+            boolean row = key.equals(HUMIDITY) || key.equals(AIR) || key.equals(VISIBILITY) || key.equals(CEILING);
+            if (row ? rows || web : key.equals(ADS) ? ads : key.equals(ANALYTICS) || key.equals(CRASHES) ? tracking : web) {
+                found.add(item);
+            }
+        }
+        return found;
+    }
+
+    static Map<String, Boolean> defaults(Context context) {
         Map<String, Boolean> defaults = new LinkedHashMap<>();
-        for (String[] item : SWITCHES) defaults.put(item[1], true);
+        for (String[] item : available(context)) defaults.put(item[1], true);
         return defaults;
     }
 
