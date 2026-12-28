@@ -114,7 +114,7 @@ private object StockKeyBuilder : Fingerprint(
 )
 
 /** The suggestion bar's view, known by the layout it is built from. */
-private object CandidateContainerView : Fingerprint(
+internal object CandidateContainerView : Fingerprint(
     name = "<init>",
     filters = listOf(resourceLiteral(ResourceType.LAYOUT, "candidate_container_layout")),
 )
@@ -174,12 +174,6 @@ private object StockClipboardPrompt : Fingerprint(
 /** A rich content panel (emoji, GIFs, stickers) as the panel on screen. */
 private object RichPanelState : Fingerprint(name = "toString", strings = listOf("RichContentPanelState(initialFeature="))
 
-/** The suggestion bar's button for more results, which colours its icon from the theme. */
-private object ExpandButtonTheme : Fingerprint(
-    definingClass = "Lcom/touchtype/keyboard/expandedcandidate/ExpandedResultsOverlayOpenButton;",
-    name = "onThemeChanged",
-)
-
 /** Switches the keyboard between layouts; it also follows the number row setting. */
 private object LayoutSwitcher : Fingerprint(name = "onSharedPreferenceChanged", strings = listOf("pref_number_display_key"))
 
@@ -214,7 +208,9 @@ val swiftKeyClipboardShortcuts = patch(
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(dedicatedCandidateClipboardSlot, keyboardReceivesBack, swiftKeyKeyFeedback, installedConfig)
+    dependsOn(
+        dedicatedCandidateClipboardSlot, keyboardReceivesBack, swiftKeyKeyFeedback, swiftKeyThemeColor, installedConfig,
+    )
     extendWith("extensions/swiftkey.mpe")
 
     execute {
@@ -352,18 +348,6 @@ val swiftKeyClipboardShortcuts = patch(
                 it.name == "<init>" && it.types() == listOf(overlayType)
             } == true
         }
-        // The bar's icon colour: theme source, current theme, then three steps down to the colour itself.
-        val themed = ExpandButtonTheme.method.implementation!!.instructions.toList()
-        val value = themed.indexOfFirstOf { it.method?.returnType == "Ljava/lang/Integer;" }
-        val (styles, barStyle, iconColor) = themed.take(value).mapNotNull { it.field }.takeLast(3)
-        check(barStyle.definingClass == styles.type && iconColor.definingClass == barStyle.type &&
-            themed[value].method!!.definingClass == iconColor.type)
-        val themeSource = themed.firstOf(5) { it.field != null }.field!!.type
-        val currentTheme = classDefBy(themeSource).methods.single {
-            it.returnType == styles.definingClass && it.types().isEmpty()
-        }.name
-        val bar = classDefBy(StockCandidateContainer.method.definingClass)
-
         // Back from a symbols page: from the service to what switches layouts, then to the layout on screen.
         val switcher = classDefBy(LayoutSwitcher.method.definingClass)
         val layout = Layout.method.definingClass
@@ -525,10 +509,6 @@ val swiftKeyClipboardShortcuts = patch(
         """.trimIndent()
         val pagesType = field(layouts.type, pages).type
 
-        val source = bar.fields.single { it.type == themeSource }.name
-        val theme = classDefBy(themeSource).methods.single { it.name == currentTheme && it.types().isEmpty() }.returnType
-        val color = themed[value].method!!.name
-
         val state = iconMaker.types()[1]
         val alignment = iconMaker.types()[7]
         for (type in listOf(state, alignment, placement, part, layout, breadcrumb)) public(type)
@@ -605,21 +585,6 @@ val swiftKeyClipboardShortcuts = patch(
                 ${invoke(switcher.type)} {v0, v2, v1}, ${call(switcher.type, switch.name, listOf(breadcrumb, layout))}
                 return-void
             """.trimIndent())
-            addMethod("mtndaleThemeColor", listOf("Landroid/view/View;"), "I", 1, """
-                check-cast p1, ${bar.type}
-                iget-object v0, p1, ${ref(bar.type, source)}
-                ${invoke(themeSource)} {v0}, ${call(themeSource, currentTheme, emptyList())}
-                move-result-object v0
-                check-cast v0, $theme
-                iget-object v0, v0, ${ref(theme, styles.name)}
-                iget-object v0, v0, ${ref(barStyle.definingClass, barStyle.name)}
-                iget-object v0, v0, ${ref(iconColor.definingClass, iconColor.name)}
-                ${invoke(iconColor.type)} {v0}, ${call(iconColor.type, color, emptyList())}
-                move-result-object v0
-                invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
-                move-result v0
-                return v0
-            """)
             val iconId = ref(iconType, only(iconType, "I"))
             addMethod("mtndaleIconId", listOf(any), "I", 1, """
                 instance-of v0, p1, $iconType

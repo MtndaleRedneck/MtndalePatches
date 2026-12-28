@@ -100,8 +100,6 @@ public final class ClipboardShortcuts {
         /** Switches to the current language's letters. */
         void mtndaleToLetters(InputMethodService keyboard);
 
-        int mtndaleThemeColor(View bar);
-
         /** The icon a key face shows, or -1 if it is not an icon. */
         int mtndaleIconId(Object content);
 
@@ -389,9 +387,6 @@ public final class ClipboardShortcuts {
         activeInput = new WeakReference<>(keyboard);
         refreshCandidateContainers();
         watchPanels(keyboard);
-        // Keeps the last theme color saved, after the bar has taken the theme.
-        View window = keyboard.getWindow().getWindow().getDecorView();
-        window.postDelayed(ClipboardShortcuts::themeColor, 500);
     }
 
     public static void inputViewFinished(InputMethodService keyboard) {
@@ -422,36 +417,6 @@ public final class ClipboardShortcuts {
             Failures.log(ignored);
             return null;
         }
-    }
-
-    /** The colour SwiftKey's theme gives the suggestion bar, read from the last bar it built. */
-    static Integer themeColor() {
-        for (View root : CANDIDATE_CONTAINERS.keySet().toArray(new View[0])) {
-            try {
-                return themeColor(root);
-            } catch (RuntimeException | LinkageError ignored) {
-                Failures.log(ignored);
-                // Try another bar.
-            }
-        }
-        return null;
-    }
-
-    /** The keyboard theme's color: from a live bar, or the last one seen. */
-    static Integer savedThemeColor(Context context) {
-        Integer live = themeColor();
-        if (live != null) return live;
-        SharedPreferences saved = PatchPreferences.get(context);
-        return saved.contains(THEME_COLOR) ? saved.getInt(THEME_COLOR, 0) : null;
-    }
-
-    private static final String THEME_COLOR = "theme_color";
-
-    private static int themeColor(View root) {
-        int color = swiftKey().mtndaleThemeColor(root);
-        SharedPreferences saved = PatchPreferences.get(root.getContext());
-        if (saved.getInt(THEME_COLOR, 0) != color) saved.edit().putInt(THEME_COLOR, color).apply();
-        return color;
     }
 
     private static ImageButton clipboardButton(FrameLayout frame, String key) {
@@ -511,7 +476,7 @@ public final class ClipboardShortcuts {
         // The dedicated frame is separate from SwiftKey's stock end view.
         if (button == null && frame.getChildCount() != 0) return;
         try {
-            int color = themeColor(root);
+            int color = ThemeColor.read(root);
             if (button == null) {
                 button = clipboardButton(frame, PatchPreferences.SUGGESTION_CLIPBOARD);
                 frame.addView(button, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));

@@ -472,7 +472,7 @@ public final class EmojiLock {
 
     private static int ink(View view) {
         // The bar is often gone while the emoji panel is up, so fall back to the last color it had.
-        Integer themed = ClipboardShortcuts.savedThemeColor(view.getContext());
+        Integer themed = ThemeColor.saved(view.getContext());
         if (themed != null) return themed;
         boolean night = (view.getResources().getConfiguration().uiMode & 0x30) == 0x20;
         return night ? 0xFFBDBDBD : 0xFF757575;
