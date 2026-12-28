@@ -4,7 +4,8 @@ import app.mtndalepatches.patches.common.notNullOf
 import app.mtndalepatches.patches.common.indexOfFirstOf
 import app.mtndalepatches.patches.common.lastOf
 import app.mtndalepatches.patches.common.firstOf
-import app.mtndalepatches.patches.common.fillNames
+import app.mtndalepatches.patches.common.addMethod
+import app.mtndalepatches.patches.common.implement
 import app.mtndalepatches.patches.common.SWIFTKEY_CLIPBOARD_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
@@ -464,61 +465,250 @@ val swiftKeyClipboardShortcuts = patch(
             it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerA == pressed
         }.field!!
 
-        mutableClassDefBy("$SWIFTKEY_RUNTIME/ClipboardShortcuts;").fillNames(
-            mapOf(
-                "openName" to open,
-                "stateFieldName" to stateField.name,
-                "restrictionFieldName" to stateClass.fields.single { it.type == restriction.definingClass }.name,
-                "restrictionName" to restriction.name,
-                "panelFieldName" to panelField,
-                "triggerClassName" to back.types()[0].dotted(),
-                "backName" to back.name,
-                "richPanelClassName" to RichPanelState.method.definingClass.dotted(),
-                "hubClassName" to hub.type.dotted(),
-                "routerFieldName" to router.name,
-                "rowFieldName" to classDefBy(router.type).fields.single { it.type == overlayType }.name,
-                "rowStateFieldName" to rowState,
-                "dismissName" to dismiss,
-                "iconClassName" to iconType.dotted(),
-                "iconIdFieldName" to iconClass.fields.single { it.type == "I" }.name,
-                "partClassName" to part.dotted(),
-                "keyStateClassName" to iconMaker.types()[1].dotted(),
-                "alignmentClassName" to iconMaker.types()[7].dotted(),
-                "placementClassName" to placement.dotted(),
-                "smileyPlacementClassName" to smiley.definingClass.dotted(),
-                "smileyPlacementFieldName" to smiley.name,
-                "stackedClassName" to stacked.dotted(),
-                "delegateClassName" to holdDelegate.definingClass.dotted(),
-                "delegateCaseFieldName" to delegateClass.fields.single { it.type == "I" }.name,
-                "delegateFactoryFieldName" to delegateClass.fields.single { it.type == factoryType }.name,
-                "delegateStateFieldName" to stateRead.name,
-                "factoryKeyboardFieldName" to
-                    classDefBy(factoryType).fields.single { it.type == "Lcom/touchtype/KeyboardService;" }.name,
-                "actorClassName" to register.parameterTypes[3].toString().removePrefix("[").dotted(),
-                "conditionClassName" to register.parameterTypes[1].toString().dotted(),
-                "releaseClassName" to release.definingClass.dotted(),
-                "pressStateClassName" to release.parameterTypes[1].toString().dotted(),
-                "registerName" to register.name,
-                "delegateFieldName" to serviceField,
-                "keyboardFieldName" to keyboardField,
-                "switcherFieldName" to delegate.fields.single { it.type == switcher.type }.name,
-                "switcherStateFieldName" to switcherState.name,
-                "layoutsFieldName" to layoutsField,
-                "layoutFieldName" to current,
-                "layoutTypeFieldName" to layoutType,
-                "pagesFieldName" to pages,
-                "lettersName" to letters,
-                "breadcrumbClassName" to breadcrumb.dotted(),
-                "layoutClassName" to layout.dotted(),
-                "switchName" to switch.name,
-                "themeSourceFieldName" to bar.fields.single { it.type == themeSource }.name,
-                "currentThemeName" to currentTheme,
-                "themeStylesFieldName" to styles.name,
-                "barStyleFieldName" to barStyle.name,
-                "iconColorFieldName" to iconColor.name,
-                "colorValueName" to themed[value].method!!.name,
-            ),
-        )
+        // The extension calls SwiftKey through its own interface: give Calls a method for each thing it needs, so
+        // no scrambled name is looked up while the app runs.
+        fun public(type: String) = classDefBy(type).also { check(AccessFlags.PUBLIC.isSet(it.accessFlags)) { "$type is not public" } }
+        fun invoke(type: String) =
+            if (AccessFlags.INTERFACE.isSet(public(type).accessFlags)) "invoke-interface" else "invoke-virtual"
+        // Every member used below is used from another class.
+        fun field(owner: String, name: String) = public(owner).fields.single { it.name == name }
+            .also { check(AccessFlags.PUBLIC.isSet(it.accessFlags)) { "$owner->$name is not public" } }
+        fun ref(owner: String, name: String) = "$owner->$name:${field(owner, name).type}"
+        fun only(owner: String, type: String) = public(owner).fields.single { it.type == type }.name
+        fun call(owner: String, name: String, takes: List<String>): String {
+            val method = public(owner).methods.single { it.name == name && it.types() == takes }
+            check(AccessFlags.PUBLIC.isSet(method.accessFlags)) { "$owner->$name is not public" }
+            return "$owner->$name(${takes.joinToString("")})${method.returnType}"
+        }
+        fun made(type: String, takes: List<String>): String {
+            check(public(type).methods.any {
+                it.name == "<init>" && it.types() == takes && AccessFlags.PUBLIC.isSet(it.accessFlags)
+            }) { "$type has no public constructor" }
+            return "$type-><init>(${takes.joinToString("")})V"
+        }
+
+        val any = "Ljava/lang/Object;"
+        val string = "Ljava/lang/String;"
+        val ime = "Landroid/inputmethodservice/InputMethodService;"
+        val keyboardService = "Lcom/touchtype/KeyboardService;"
+        val controller = panels.type
+        val restrictionType = restriction.definingClass
+        val restrictionField = only(stateClass.type, restrictionType)
+        val trigger = back.types()[0]
+        public(trigger)
+        val richPanel = RichPanelState.method.definingClass
+        public(richPanel)
+        public(hub.type)
+        val routerField = ref(hub.type, router.name)
+        val rowField = ref(router.type, only(router.type, overlayType))
+        val rowStateField = ref(overlayType, rowState)
+        val rowStateType = overlay.parameterTypes[2].toString()
+
+        // The panel on screen may be private to its holder, so the holder hands it out itself.
+        mutableClassDefBy(stateClass.type).addMethod("mtndalePanel", emptyList(), any, 1, """
+            iget-object v0, p0, ${stateClass.type}->$panelField:${change.types()[1]}
+            return-object v0
+        """)
+
+        // From the service to what switches layouts.
+        val stand = field(keyboardService, serviceField).type
+        val toSwitcher = """
+            check-cast p1, $keyboardService
+            iget-object v0, p1, ${ref(keyboardService, serviceField)}
+            iget-object v0, v0, ${ref(stand, keyboardField)}
+            check-cast v0, ${public(delegate.type).type}
+            iget-object v0, v0, ${ref(delegate.type, only(delegate.type, switcher.type))}
+        """.trimIndent()
+        val toLayouts = """
+            iget-object v1, v0, ${ref(switcher.type, switcherState.name)}
+            iget-object v1, v1, ${ref(switcherState.type, layoutsField)}
+        """.trimIndent()
+        val pagesType = field(layouts.type, pages).type
+
+        val source = bar.fields.single { it.type == themeSource }.name
+        val theme = classDefBy(themeSource).methods.single { it.name == currentTheme && it.types().isEmpty() }.returnType
+        val color = themed[value].method!!.name
+
+        val state = iconMaker.types()[1]
+        val alignment = iconMaker.types()[7]
+        for (type in listOf(state, alignment, placement, part, layout, breadcrumb)) public(type)
+
+        val actor = register.parameterTypes[3].toString().removePrefix("[")
+        val condition = register.parameterTypes[1].toString()
+        val builderType = register.parameterTypes[0].toString()
+        val pressState = release.parameterTypes[1].toString()
+        for (type in listOf(actor, condition, builderType, pressState)) public(type)
+        val heldFactory = ref(holdDelegate.definingClass, only(holdDelegate.definingClass, factoryType))
+        val heldCase = ref(holdDelegate.definingClass, only(holdDelegate.definingClass, "I"))
+
+        val bridge = "$SWIFTKEY_RUNTIME/ClipboardShortcuts"
+        mutableClassDefBy("$bridge\$Calls;").apply {
+            implement("$bridge\$SwiftKey;")
+            addMethod("mtndaleOpen", listOf(any), "V", 1, """
+                check-cast p1, $controller
+                const/4 v0, 0x0
+                ${invoke(controller)} {p1, v0}, ${call(controller, open, listOf(string))}
+                return-void
+            """)
+            addMethod("mtndaleRestricted", listOf(any), "Z", 1, """
+                check-cast p1, $controller
+                iget-object v0, p1, ${ref(controller, stateField.name)}
+                iget-object v0, v0, ${ref(stateClass.type, restrictionField)}
+                ${invoke(restrictionType)} {v0}, ${call(restrictionType, restriction.name, emptyList())}
+                move-result v0
+                return v0
+            """)
+            addMethod("mtndalePanel", listOf(any), any, 1, """
+                check-cast p1, $controller
+                iget-object v0, p1, ${ref(controller, stateField.name)}
+                invoke-virtual {v0}, ${public(stateClass.type).type}->mtndalePanel()$any
+                move-result-object v0
+                return-object v0
+            """)
+            addMethod("mtndaleBack", listOf(any), "V", 2, """
+                check-cast p1, $controller
+                const-class v0, $trigger
+                const-string v1, "TOOLBAR_PANEL_BACK_BUTTON"
+                invoke-static {v0, v1}, Ljava/lang/Enum;->valueOf(Ljava/lang/Class;$string)Ljava/lang/Enum;
+                move-result-object v0
+                check-cast v0, $trigger
+                ${invoke(controller)} {p1, v0}, ${call(controller, back.name, listOf(trigger))}
+                return-void
+            """)
+            fun isA(name: String, type: String) = addMethod(name, listOf(any), "Z", 1, """
+                instance-of v0, p1, $type
+                return v0
+            """)
+            isA("mtndaleRichPanel", richPanel)
+            isA("mtndaleHub", hub.type)
+            addMethod("mtndaleDismissTabRow", listOf(any), "V", 2, """
+                check-cast p1, ${hub.type}
+                iget-object v0, p1, $routerField
+                iget-object v0, v0, $rowField
+                iget-object v0, v0, $rowStateField
+                check-cast v0, $rowStateType
+                const/4 v1, 0x3
+                ${invoke(rowStateType)} {v0, v1}, ${call(rowStateType, dismiss, listOf("I"))}
+                return-void
+            """)
+            addMethod("mtndaleLayoutType", listOf(ime), "Ljava/lang/Enum;", 2, toSwitcher + "\n" + toLayouts + "\n" + """
+                iget-object v1, v1, ${ref(layouts.type, current)}
+                iget-object v0, v1, ${ref(layout, layoutType)}
+                return-object v0
+            """.trimIndent())
+            addMethod("mtndaleToLetters", listOf(ime), "V", 3, toSwitcher + "\n" + toLayouts + "\n" + """
+                iget-object v1, v1, ${ref(layouts.type, pages)}
+                ${invoke(pagesType)} {v1}, ${call(pagesType, letters, emptyList())}
+                move-result-object v1
+                new-instance v2, $breadcrumb
+                invoke-direct {v2}, ${made(breadcrumb, emptyList())}
+                ${invoke(switcher.type)} {v0, v2, v1}, ${call(switcher.type, switch.name, listOf(breadcrumb, layout))}
+                return-void
+            """.trimIndent())
+            addMethod("mtndaleThemeColor", listOf("Landroid/view/View;"), "I", 1, """
+                check-cast p1, ${bar.type}
+                iget-object v0, p1, ${ref(bar.type, source)}
+                ${invoke(themeSource)} {v0}, ${call(themeSource, currentTheme, emptyList())}
+                move-result-object v0
+                check-cast v0, $theme
+                iget-object v0, v0, ${ref(theme, styles.name)}
+                iget-object v0, v0, ${ref(barStyle.definingClass, barStyle.name)}
+                iget-object v0, v0, ${ref(iconColor.definingClass, iconColor.name)}
+                ${invoke(iconColor.type)} {v0}, ${call(iconColor.type, color, emptyList())}
+                move-result-object v0
+                invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
+                move-result v0
+                return v0
+            """)
+            val iconId = ref(iconType, only(iconType, "I"))
+            addMethod("mtndaleIconId", listOf(any), "I", 1, """
+                instance-of v0, p1, $iconType
+                if-eqz v0, :other
+                check-cast p1, $iconType
+                iget v0, p1, $iconId
+                return v0
+                :other
+                const/4 v0, -0x1
+                return v0
+            """)
+            // The clipboard above, the key's own face below, the way the microphone sits above the comma.
+            addMethod("mtndaleHinted", listOf(any), any, 9, """
+                const-class v0, $state
+                invoke-virtual {v0}, Ljava/lang/Class;->getEnumConstants()[Ljava/lang/Object;
+                move-result-object v0
+                const/4 v1, 0x1
+                aget-object v2, v0, v1
+                check-cast v2, $state
+                new-instance v0, $iconType
+                const/16 v1, 0x16
+                const/high16 v3, 0x3f800000
+                const/4 v4, 0x1
+                const/4 v5, 0x0
+                const/4 v6, 0x0
+                const/4 v7, 0x0
+                new-array v7, v7, [I
+                const/4 v8, 0x0
+                invoke-direct/range {v0 .. v8}, ${made(iconType, iconMaker.types())}
+                move-object v1, v0
+                new-instance v0, $stacked
+                check-cast p1, $part
+                move-object v2, p1
+                const v3, 0x3f266666
+                const/4 v4, 0x1
+                sget-object v5, ${ref(smiley.definingClass, smiley.name)}
+                check-cast v5, $placement
+                const/4 v6, 0x0
+                invoke-direct/range {v0 .. v6}, ${made(stacked, stack.types())}
+                return-object v0
+            """)
+            addMethod("mtndaleHoldFactory", listOf(any), any, 1, """
+                instance-of v0, p1, ${holdDelegate.definingClass}
+                if-eqz v0, :other
+                check-cast p1, ${holdDelegate.definingClass}
+                iget v0, p1, $heldCase
+                if-nez v0, :other
+                iget-object v0, p1, $heldFactory
+                return-object v0
+                :other
+                const/4 v0, 0x0
+                return-object v0
+            """)
+            addMethod("mtndaleHoldState", listOf(any), any, 1, """
+                check-cast p1, ${holdDelegate.definingClass}
+                iget-object v0, p1, ${ref(holdDelegate.definingClass, stateRead.name)}
+                return-object v0
+            """)
+            addMethod("mtndaleFactoryKeyboard", listOf(any), any, 1, """
+                check-cast p1, $factoryType
+                iget-object v0, p1, ${ref(factoryType, only(factoryType, keyboardService))}
+                return-object v0
+            """)
+            fun type(name: String, type: String) = addMethod(name, emptyList(), "Ljava/lang/Class;", 1, """
+                const-class v0, $type
+                return-object v0
+            """)
+            type("mtndaleActorType", actor)
+            type("mtndaleConditionType", condition)
+            // Holding the mic first lets go of the key's pressed state, then acts. The emoji key does the same.
+            addMethod("mtndaleRegisterHold", listOf(any, any, any, any, string, any), "V", 3, """
+                check-cast p1, $factoryType
+                check-cast p2, $builderType
+                check-cast p3, $condition
+                check-cast p4, $pressState
+                check-cast p6, $actor
+                new-instance v0, ${release.definingClass}
+                const/4 v1, 0x0
+                invoke-direct {v0, v1, p4}, ${made(release.definingClass, listOf("I", pressState))}
+                const/4 v1, 0x2
+                new-array v1, v1, [$actor
+                const/4 v2, 0x0
+                aput-object v0, v1, v2
+                const/4 v2, 0x1
+                aput-object p6, v1, v2
+                ${invoke(factoryType)} {p1, p2, p3, p5, v1}, ${call(factoryType, register.name, register.parameterTypes.map(CharSequence::toString))}
+                return-void
+            """)
+        }
         // Prompt 1 asks to add screenshots to the clipboard. It comes back after "Later", so it becomes
         // prompt 0, which is no prompt, before anything reads it.
         val prompt = StockClipboardPrompt.method

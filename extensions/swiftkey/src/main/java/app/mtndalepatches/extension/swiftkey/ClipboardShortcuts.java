@@ -7,8 +7,6 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.KeyEvent;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -25,9 +23,7 @@ import android.widget.ImageView;
 import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Array;
 import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.WeakHashMap;
 
@@ -74,57 +70,64 @@ public final class ClipboardShortcuts {
             || variation == InputType.TYPE_TEXT_VARIATION_PERSON_NAME;
     }
 
-    // SwiftKey's own names are scrambled and change with every update, so the patch finds each one and fills it in.
-    private static String openName() { return ""; }
-    private static String stateFieldName() { return ""; }
-    private static String restrictionFieldName() { return ""; }
-    private static String restrictionName() { return ""; }
-    private static String panelFieldName() { return ""; }
-    private static String triggerClassName() { return ""; }
-    private static String backName() { return ""; }
-    private static String richPanelClassName() { return ""; }
-    private static String hubClassName() { return ""; }
-    private static String routerFieldName() { return ""; }
-    private static String rowFieldName() { return ""; }
-    private static String rowStateFieldName() { return ""; }
-    private static String dismissName() { return ""; }
-    private static String iconClassName() { return ""; }
-    private static String iconIdFieldName() { return ""; }
-    private static String partClassName() { return ""; }
-    private static String keyStateClassName() { return ""; }
-    private static String alignmentClassName() { return ""; }
-    private static String placementClassName() { return ""; }
-    private static String smileyPlacementClassName() { return ""; }
-    private static String smileyPlacementFieldName() { return ""; }
-    private static String stackedClassName() { return ""; }
-    private static String delegateClassName() { return ""; }
-    private static String delegateCaseFieldName() { return ""; }
-    private static String delegateFactoryFieldName() { return ""; }
-    private static String delegateStateFieldName() { return ""; }
-    private static String factoryKeyboardFieldName() { return ""; }
-    private static String actorClassName() { return ""; }
-    private static String conditionClassName() { return ""; }
-    private static String releaseClassName() { return ""; }
-    private static String pressStateClassName() { return ""; }
-    private static String registerName() { return ""; }
-    private static String delegateFieldName() { return ""; }
-    private static String keyboardFieldName() { return ""; }
-    private static String switcherFieldName() { return ""; }
-    private static String switcherStateFieldName() { return ""; }
-    private static String layoutsFieldName() { return ""; }
-    private static String layoutFieldName() { return ""; }
-    private static String layoutTypeFieldName() { return ""; }
-    private static String pagesFieldName() { return ""; }
-    private static String lettersName() { return ""; }
-    private static String breadcrumbClassName() { return ""; }
-    private static String layoutClassName() { return ""; }
-    private static String switchName() { return ""; }
-    private static String themeSourceFieldName() { return ""; }
-    private static String currentThemeName() { return ""; }
-    private static String themeStylesFieldName() { return ""; }
-    private static String barStyleFieldName() { return ""; }
-    private static String iconColorFieldName() { return ""; }
-    private static String colorValueName() { return ""; }
+    // The patch makes Calls, below, speak to SwiftKey's scrambled classes directly, so no name is looked up while
+    // the app runs.
+
+    /** What the shortcuts need from SwiftKey. */
+    public interface SwiftKey {
+        /** The stock toolbar's Clipboard command. */
+        void mtndaleOpen(Object controller);
+
+        /** Whether SwiftKey's own rule blocks the clipboard now. */
+        boolean mtndaleRestricted(Object controller);
+
+        Object mtndalePanel(Object controller);
+
+        /** What the panel's own back button does. */
+        void mtndaleBack(Object controller);
+
+        /** Whether the panel on screen is the emoji panel. */
+        boolean mtndaleRichPanel(Object panel);
+
+        /** Whether the view holds the emoji panel's tab row. */
+        boolean mtndaleHub(Object view);
+
+        void mtndaleDismissTabRow(Object hub);
+
+        /** The kind of the layout on screen. */
+        Enum<?> mtndaleLayoutType(InputMethodService keyboard);
+
+        /** Switches to the current language's letters. */
+        void mtndaleToLetters(InputMethodService keyboard);
+
+        int mtndaleThemeColor(View bar);
+
+        /** The icon a key face shows, or -1 if it is not an icon. */
+        int mtndaleIconId(Object content);
+
+        /** The key face with a small clipboard above it. */
+        Object mtndaleHinted(Object content);
+
+        /** The key factory, if this is the step that sets up the emoji key; otherwise null. */
+        Object mtndaleHoldFactory(Object delegate);
+
+        Object mtndaleHoldState(Object delegate);
+
+        Object mtndaleFactoryKeyboard(Object factory);
+
+        Class<?> mtndaleConditionType();
+
+        Class<?> mtndaleActorType();
+
+        void mtndaleRegisterHold(Object factory, Object builder, Object condition, Object state, String label,
+                Object callback);
+    }
+
+    public static final class Calls {}
+
+    private static SwiftKey swiftKey() {
+        return (SwiftKey) (Object) new Calls();
+    }
 
     static boolean open(String key) {
         InputMethodService keyboard = service.get();
@@ -133,9 +136,9 @@ public final class ClipboardShortcuts {
             || !PatchPreferences.enabled(keyboard, key)) return false;
         try {
             // This is the stock toolbar's Clipboard command, including its own eligibility checks.
-            controller.getClass().getMethod(openName(), String.class).invoke(controller, (Object) null);
+            swiftKey().mtndaleOpen(controller);
             return true;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             return false;
         }
@@ -144,11 +147,9 @@ public final class ClipboardShortcuts {
     private static boolean clipboardAllowed(InputMethodService keyboard, Object controller) {
         if (controller == null || !inOrdinaryField(keyboard)) return false;
         try {
-            Object overlayState = field(controller, stateFieldName());
-            Object stockRestriction = field(overlayState, restrictionFieldName());
             // Match the same deny predicate that protects the stock clipboard command.
-            return Boolean.FALSE.equals(stockRestriction.getClass().getMethod(restrictionName()).invoke(stockRestriction));
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return !swiftKey().mtndaleRestricted(controller);
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             return false;
         }
@@ -190,21 +191,17 @@ public final class ClipboardShortcuts {
                 if (name.equals("EMPTY")) return backToLetters(keyboard);
                 if (name.equals("LOCK_SCREEN")) return false;
             }
-            Class<?> trigger = Class.forName(triggerClassName(), false, controller.getClass().getClassLoader());
-            for (Object value : trigger.getEnumConstants()) {
-                if (((Enum<?>) value).name().equals("TOOLBAR_PANEL_BACK_BUTTON")) {
-                    // ob0.o3 is the emoji panel. Its tab row is dismissed separately from the panel.
-                    // Without that, the row would stay on top of the keyboard, so Back is left to SwiftKey.
-                    if (panel.getClass().getName().equals(richPanelClassName())) {
-                        // If the row stays, Back will close the keyboard here, so the arrow must not say otherwise.
-                        tabRowStuck = !dismissTabRow(keyboard);
-                        if (tabRowStuck) return false;
-                    }
-                    controller.getClass().getMethod(backName(), trigger).invoke(controller, value);
-                    return true;
-                }
+            SwiftKey swiftKey = swiftKey();
+            // The emoji panel's tab row is dismissed separately from the panel. Without that, the row would stay on
+            // top of the keyboard, so Back is left to SwiftKey.
+            if (swiftKey.mtndaleRichPanel(panel)) {
+                // If the row stays, Back will close the keyboard here, so the arrow must not say otherwise.
+                tabRowStuck = !dismissTabRow(keyboard);
+                if (tabRowStuck) return false;
             }
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            swiftKey.mtndaleBack(controller);
+            return true;
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             // Leave back to SwiftKey.
         }
@@ -228,10 +225,10 @@ public final class ClipboardShortcuts {
                     String name = ((Enum<?>) panel).name();
                     returns = name.equals("EMPTY") ? onSymbolsPage(keyboard) : !name.equals("LOCK_SCREEN");
                 } else {
-                    returns = panel != null && !(tabRowStuck && panel.getClass().getName().equals(richPanelClassName()));
+                    returns = panel != null && !(tabRowStuck && swiftKey().mtndaleRichPanel(panel));
                 }
             }
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             returns = false;
         }
@@ -240,24 +237,13 @@ public final class ClipboardShortcuts {
         if (keyboard.getBackDisposition() != wanted) keyboard.setBackDisposition(wanted);
     }
 
-    private static boolean onSymbolsPage(InputMethodService keyboard) throws ReflectiveOperationException {
+    private static boolean onSymbolsPage(InputMethodService keyboard) {
         EditorInfo editor = keyboard.getCurrentInputEditorInfo();
         if (editor == null || (editor.inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false;
-        Object switcher = switcher(keyboard);
-        Object type = field(field(layouts(switcher), layoutFieldName()), layoutTypeFieldName());
+        Enum<?> type = swiftKey().mtndaleLayoutType(keyboard);
         if (type == null) return false;
-        String name = ((Enum<?>) type).name();
+        String name = type.name();
         return name.startsWith("SYMBOLS") || name.equals("PIN") || name.equals("PHONE");
-    }
-
-    /** What switches the running keyboard between its layouts. */
-    private static Object switcher(InputMethodService keyboard) throws ReflectiveOperationException {
-        return field(field(field(keyboard, delegateFieldName()), keyboardFieldName()), switcherFieldName());
-    }
-
-    /** What holds the layout on screen and the pages of the current language. */
-    private static Object layouts(Object switcher) throws ReflectiveOperationException {
-        return field(field(switcher, switcherStateFieldName()), layoutsFieldName());
     }
 
     /**
@@ -265,24 +251,11 @@ public final class ClipboardShortcuts {
      * letters. A number field keeps its own layout, so Back closes the keyboard there.
      */
     private static boolean backToLetters(InputMethodService keyboard) {
-        EditorInfo editor = keyboard.getCurrentInputEditorInfo();
-        if (editor == null || (editor.inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false;
         try {
-            Object switcher = switcher(keyboard);
-            Object layouts = layouts(switcher);
-            Object type = field(field(layouts, layoutFieldName()), layoutTypeFieldName());
-            if (type == null) return false;
-            String name = ((Enum<?>) type).name();
-            if (!name.startsWith("SYMBOLS") && !name.equals("PIN") && !name.equals("PHONE")) return false;
-            // The letters layout of the current language.
-            Object list = field(layouts, pagesFieldName());
-            Object letters = list.getClass().getMethod(lettersName()).invoke(list);
-            ClassLoader loader = switcher.getClass().getClassLoader();
-            Class<?> breadcrumb = Class.forName(breadcrumbClassName(), false, loader);
-            switcher.getClass().getMethod(switchName(), breadcrumb, Class.forName(layoutClassName(), false, loader))
-                .invoke(switcher, breadcrumb.getConstructor().newInstance(), letters);
+            if (!onSymbolsPage(keyboard)) return false;
+            swiftKey().mtndaleToLetters(keyboard);
             return true;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             return false;
         }
@@ -295,18 +268,16 @@ public final class ClipboardShortcuts {
         Object hub = findHub(dialog.getWindow().getDecorView());
         if (hub == null) return false;
         try {
-            // vd0.g.b.a is the panel's router and its c the tab row's state holder; 3 is the command's own reason.
-            Object rowState = field(field(field(hub, routerFieldName()), rowFieldName()), rowStateFieldName());
-            rowState.getClass().getMethod(dismissName(), int.class).invoke(rowState, 3);
+            swiftKey().mtndaleDismissTabRow(hub);
             return true;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             return false;
         }
     }
 
     private static Object findHub(View view) {
-        if (view.getClass().getName().equals(hubClassName())) return view;
+        if (swiftKey().mtndaleHub(view)) return view;
         if (!(view instanceof ViewGroup)) return null;
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) {
@@ -446,11 +417,8 @@ public final class ClipboardShortcuts {
 
     private static Object currentPanel(Object controller) {
         try {
-            Object panels = field(controller, stateFieldName());
-            Field current = panels.getClass().getDeclaredField(panelFieldName());
-            current.setAccessible(true);
-            return current.get(panels);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return swiftKey().mtndalePanel(controller);
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             return null;
         }
@@ -461,7 +429,7 @@ public final class ClipboardShortcuts {
         for (View root : CANDIDATE_CONTAINERS.keySet().toArray(new View[0])) {
             try {
                 return themeColor(root);
-            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            } catch (RuntimeException | LinkageError ignored) {
                 Failures.log(ignored);
                 // Try another bar.
             }
@@ -479,11 +447,8 @@ public final class ClipboardShortcuts {
 
     private static final String THEME_COLOR = "theme_color";
 
-    private static int themeColor(View root) throws ReflectiveOperationException {
-        Object provider = field(root, themeSourceFieldName());
-        Object theme = provider.getClass().getMethod(currentThemeName()).invoke(provider);
-        Object selector = field(field(field(theme, themeStylesFieldName()), barStyleFieldName()), iconColorFieldName());
-        int color = ((Number) selector.getClass().getMethod(colorValueName()).invoke(selector)).intValue();
+    private static int themeColor(View root) {
+        int color = swiftKey().mtndaleThemeColor(root);
         SharedPreferences saved = PatchPreferences.get(root.getContext());
         if (saved.getInt(THEME_COLOR, 0) != color) saved.edit().putInt(THEME_COLOR, color).apply();
         return color;
@@ -553,7 +518,7 @@ public final class ClipboardShortcuts {
                 frame.setVisibility(View.VISIBLE);
             }
             tint(button, color);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             if (button != null && button.getParent() == frame) frame.removeView(button);
             frame.setVisibility(View.GONE);
@@ -593,10 +558,6 @@ public final class ClipboardShortcuts {
         return false;
     }
 
-    private static Object field(Object owner, String name) throws ReflectiveOperationException {
-        return owner.getClass().getField(name).get(owner);
-    }
-
     private static final int SMILEY_KEY_ICON = 19;
     private static final int CLIPBOARD_KEY_ICON = 22;
 
@@ -606,26 +567,14 @@ public final class ClipboardShortcuts {
      */
     public static Object emojiKeyIcon(Object content) {
         try {
-            if (content == null || !content.getClass().getName().equals(iconClassName())
-                    || content.getClass().getField(iconIdFieldName()).getInt(content) != SMILEY_KEY_ICON) return content;
+            if (content == null || swiftKey().mtndaleIconId(content) != SMILEY_KEY_ICON) return content;
             Context context = (Context) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
             if (context == null || !PatchPreferences.enabled(context, PatchPreferences.EMOJI_HOLD)) return content;
             // No hint where holding does nothing, such as a password field.
             InputMethodService keyboard = service.get();
             if (keyboard != null && !inOrdinaryField(keyboard)) return content;
-            ClassLoader loader = content.getClass().getClassLoader();
-            Class<?> part = Class.forName(partClassName(), false, loader);
-            Class<?> state = Class.forName(keyStateClassName(), false, loader);
-            Class<?> alignment = Class.forName(alignmentClassName(), false, loader);
-            Object hint = content.getClass().getConstructor(int.class, state, float.class, boolean.class,
-                    boolean.class, boolean.class, int[].class, alignment)
-                .newInstance(CLIPBOARD_KEY_ICON, state.getEnumConstants()[1], 1.0f, true, false, false, new int[0], null);
-            Class<?> placement = Class.forName(placementClassName(), false, loader);
-            Object smileyPlacement = Class.forName(smileyPlacementClassName(), false, loader).getField(smileyPlacementFieldName()).get(null);
-            return Class.forName(stackedClassName(), false, loader)
-                .getConstructor(part, part, float.class, int.class, placement, boolean.class)
-                .newInstance(hint, content, 0.65f, 1, smileyPlacement, false);
+            return swiftKey().mtndaleHinted(content);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             return content;
@@ -633,14 +582,13 @@ public final class ClipboardShortcuts {
     }
 
     public static void registerFromDelegate(Object delegate, Object builder) {
-        if (delegate == null || !delegate.getClass().getName().equals(delegateClassName())) return;
+        if (delegate == null) return;
         try {
-            if (delegate.getClass().getField(delegateCaseFieldName()).getInt(delegate) != 0) return;
-            registerEmojiHold(delegate.getClass().getField(delegateFactoryFieldName()).get(delegate),
-                delegate.getClass().getField(delegateStateFieldName()).get(delegate), builder);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            Object factory = swiftKey().mtndaleHoldFactory(delegate);
+            // Skip any other key delegate.
+            if (factory != null) registerEmojiHold(factory, swiftKey().mtndaleHoldState(delegate), builder);
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
-            // Skip any unknown key delegate.
         }
     }
 
@@ -657,13 +605,14 @@ public final class ClipboardShortcuts {
 
     private static void registerEmojiHold(Object factory, Object keyState, Object actionBuilder) {
         try {
-            Object keyboardInstance = field(factory, factoryKeyboardFieldName());
+            SwiftKey swiftKey = swiftKey();
+            Object keyboardInstance = swiftKey.mtndaleFactoryKeyboard(factory);
             if (!(keyboardInstance instanceof InputMethodService)) return;
             InputMethodService keyboard = (InputMethodService) keyboardInstance;
             WeakReference<InputMethodService> owner = new WeakReference<>(keyboard);
-            ClassLoader loader = factory.getClass().getClassLoader();
-            Class<?> actor = Class.forName(actorClassName(), false, loader);
-            Class<?> condition = Class.forName(conditionClassName(), false, loader);
+            Class<?> actor = swiftKey.mtndaleActorType();
+            Class<?> condition = swiftKey.mtndaleConditionType();
+            ClassLoader loader = actor.getClassLoader();
             InvocationHandler gate = (proxy, method, args) -> {
                 switch (method.getName()) {
                     case "equals": return args != null && proxy == args[0];
@@ -684,18 +633,11 @@ public final class ClipboardShortcuts {
                 }
             };
             Object live = Proxy.newProxyInstance(loader, new Class<?>[]{condition}, gate);
-            // Holding the mic first lets go of the key's pressed state, then acts. The emoji key does the same.
-            Object release = Class.forName(releaseClassName(), false, loader)
-                .getConstructor(int.class, Class.forName(pressStateClassName(), false, loader)).newInstance(0, keyState);
-            Object actors = Array.newInstance(actor, 2);
-            Array.set(actors, 0, release);
-            Array.set(actors, 1, Proxy.newProxyInstance(loader, new Class<?>[]{actor}, callback));
-            Method register = factory.getClass().getMethod(registerName(), actionBuilder.getClass(), condition,
-                String.class, actors.getClass());
             // The native action holds this condition and checks it at dispatch, even on a reused key builder.
             // The callback rechecks the current editor and stock clipboard block after the hold delay.
-            register.invoke(factory, actionBuilder, live, keyboard.getString(CLIPBOARD_LABEL), actors);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            swiftKey.mtndaleRegisterHold(factory, actionBuilder, live, keyState, keyboard.getString(CLIPBOARD_LABEL),
+                    Proxy.newProxyInstance(loader, new Class<?>[]{actor}, callback));
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             // If stock internals are unavailable, no replacement gesture is installed.
         }
