@@ -217,7 +217,9 @@ val swiftKeyOfflineVoice = patch(
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(swiftKeyPatchSettings, voiceServices, voiceFiles, voiceMarker, swiftKeyKeyFeedback, tidyHooks)
+    dependsOn(
+        swiftKeyPatchSettings, voiceServices, voiceFiles, voiceMarker, swiftKeyKeyFeedback, swiftKeyThemeColor, tidyHooks,
+    )
     extendWith("extensions/swiftkey.mpe")
 
     execute {

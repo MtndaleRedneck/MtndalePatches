@@ -43,7 +43,7 @@ public final class TidyLook {
                 break;
             }
         }
-        Integer themed = ClipboardShortcuts.savedThemeColor(context);
+        Integer themed = ThemeColor.saved(context);
         int ink = ink(surface);
         // The theme's button color is made for the bar; fall back to plain ink if it would not show.
         int accent = themed != null && Math.abs(light(themed | 0xff000000) - light(surface)) > 0.25f
