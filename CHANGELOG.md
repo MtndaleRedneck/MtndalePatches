@@ -11,6 +11,9 @@ Changed:
 Fixed:
 - **SwiftKey:** the radio button in the account picker is now blue.
 
+Not tried on a phone:
+- **AccuWeather:** the new settings screen and its row in Settings.
+
 ## 1.0.0-dev.36 (2026-12-28)
 
 Added:
