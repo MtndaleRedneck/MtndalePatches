@@ -7,7 +7,8 @@ NEEDED = {"META-INF/MANIFEST.MF", "META-INF/LICENSE", "META-INF/NOTICE", "META-I
           "extensions/swiftkey.mpe", "extensions/github.mpe"}
 EXTRA = {"classes.dex", "META-INF/morphe/patch-classes", "META-INF/app.mtndalepatches_patches.kotlin_module",
          "github/mermaid.min.js", "swiftkey-voice/libsherpa-onnx-jni.so",
-         "swiftkey-voice/libonnxruntime_mtndale.so", "swiftkey-voice/silero_vad.onnx"}
+         "swiftkey-voice/libonnxruntime_mtndale.so", "swiftkey-voice/silero_vad.onnx",
+         "swiftkey-voice/mic_on.ogg", "swiftkey-voice/mic_off.ogg"}
 CLASS = re.compile(r"(?:app/(?:mtndalepatches|fakh)/patches/|util/)[A-Za-z0-9_$/.]+\.class")
 
 
