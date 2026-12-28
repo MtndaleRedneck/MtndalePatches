@@ -1,3 +1,14 @@
+## 1.0.0-dev.28 (2026-12-27)
+
+Changed:
+- **SwiftKey:** voice typing is now built into the keyboard, so the separate Mtndale Voice app is no longer needed. The patch is now called **Better voice typing**. It replaces SwiftKey's Google speech-to-text with a more modern model that runs on your phone and works offline after one download. It cleans up the text and adds proper punctuation. 64-bit ARM phones. The model is NVIDIA's Parakeet (661 MB), and it uses your SwiftKey learned words. Cohere is no longer offered. A switch on the same screen turns it off and brings back SwiftKey's own voice typing.
+- To switch over:
+  1. Patch SwiftKey again with this release and update it.
+  2. Open Mtndale Patches, then Better voice typing, and download the model again (661 MB).
+  3. Tap the microphone on the keyboard and allow access when Android asks.
+  4. After installing this build, uninstall the Mtndale Voice app.
+- Parakeet is [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) by NVIDIA, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to int8 ONNX by the sherpa-onnx project.
+
 ## 1.0.0-dev.27 (2026-12-27)
 
 Changed:
@@ -6,7 +17,7 @@ Changed:
 ## 1.0.0-dev.26 (2026-12-27)
 
 Added:
-- **SwiftKey:** offline voice typing, on by default. The microphone types on the phone with the free Mtndale Voice app, adds punctuation, leaves out um and uh, and listens out for names SwiftKey has learned. No Google voice. Install [Mtndale Voice](https://github.com/MtndaleRedneck/MtndaleVoice/releases/latest), then set it up under Voice typing on the Mtndale Patches screen.
+- **SwiftKey:** offline voice typing, on by default. The microphone types on the phone with the free Mtndale Voice app, adds punctuation, leaves out um and uh, and listens out for names SwiftKey has learned. No Google voice. It needed the separate Mtndale Voice app, which is retired.
 
 Changed:
 - **GitHub:** rebuilt with an updated shared settings file; nothing works differently.
