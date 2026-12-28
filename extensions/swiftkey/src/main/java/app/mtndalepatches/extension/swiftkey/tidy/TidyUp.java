@@ -21,6 +21,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StrikethroughSpan;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
@@ -39,8 +40,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Tidy up button. After dictating it sits over the suggestion bar; one tap sends just the dictated words to
- * the user's Cloudflare account and swaps in the result, with what changed and Undo. Nothing is sent without the tap.
+ * The Tidy up button. After dictating it sits in the keyboard's top row, beside the mic; one tap sends just the
+ * dictated words to the user's Cloudflare account and swaps in the result, with what changed, Undo and Redo. Nothing
+ * is sent without the tap.
  */
 public final class TidyUp {
     private TidyUp() {}
@@ -275,7 +277,7 @@ public final class TidyUp {
             send(said, field, Cloudflare.version());
         });
         shownField = field;
-        show(service, look, button, "Cloudflare · online", said);
+        show(service, look, said, button);
     }
 
     private static void send(Swap.Span said, InputConnection field, int account) {
@@ -347,19 +349,54 @@ public final class TidyUp {
             keepOriginal(said.text);
             return;
         }
-        Swap.Span now = said.with(replacement);
+        tidied(field, said, said.with(replacement), dictated, tidied);
+    }
+
+    /** The tidied words stand in the field: Undo in the top row, and what changed above it. */
+    private static void tidied(InputConnection field, Swap.Span before, Swap.Span now, String dictated, String tidied) {
+        InputMethodService service = keyboard.get();
+        if (service == null) return;
         TidyLook look = TidyLook.of(service, bar.get());
-        TextView undo = chip(service, "↶ Undo", look.surface, look.accent);
+        TextView undo = chip(service, "↶ Undo", 0, look.accent);
         tap(undo, () -> {
-            if (write(field, now, said.text) == Swap.Result.DONE) {
+            if (write(field, now, before.text) == Swap.Result.DONE) {
                 HELD.clear();
                 dismiss();
-            } else keepOriginal(said.text);
+                undone(field, before, now, dictated, tidied);
+            } else keepOriginal(before.text);
         });
         shownField = field;
-        show(service, look, undo, "Tidied · online", now);
-        if (strip == null) keepOriginal(said.text);
+        show(service, look, now, undo);
+        if (strip == null) keepOriginal(before.text);
         else changes(service, dictated, tidied);
+    }
+
+    /** After Undo: Redo beside it, which puts the tidied words back. */
+    private static void undone(InputConnection field, Swap.Span before, Swap.Span now, String dictated, String tidied) {
+        InputMethodService service = keyboard.get();
+        if (service == null) return;
+        TidyLook look = TidyLook.of(service, bar.get());
+        TextView undo = chip(service, "↶ Undo", 0, look.accent);
+        undo.setAlpha(0.35f);
+        undo.setEnabled(false);
+        TextView redo = chip(service, "↷ Redo", 0, look.accent);
+        tap(redo, () -> {
+            // As for the first swap: nothing is written unless Undo can be shown and the old words are held.
+            if (!canShow() || !HELD.stage(before.text, SystemClock.elapsedRealtime())) {
+                dismiss();
+                return;
+            }
+            Swap.Result result = write(field, before, now.text);
+            if (result == Swap.Result.DONE) {
+                dismiss();
+                tidied(field, before, now, dictated, tidied);
+            } else if (result == Swap.Result.UNCHANGED) {
+                HELD.unchanged();
+                dismiss();
+            } else keepOriginal(before.text);
+        });
+        shownField = field;
+        show(service, look, before, undo, redo);
     }
 
     private static Swap.Result write(InputConnection field, Swap.Span span, String text) {
@@ -404,7 +441,7 @@ public final class TidyUp {
             copyOriginal(service);
             dismiss();
         });
-        show(service, look, copy, "Words before Tidy up", null);
+        show(service, look, null, copy);
     }
 
     private static int ink(int background) {
@@ -427,52 +464,92 @@ public final class TidyUp {
         chip.setPadding(dp(context, 16), 0, dp(context, 16), 0);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(fill);
-        shape.setCornerRadius(dp(context, 8));
-        shape.setStroke(dp(context, 1), color & 0x55ffffff);
+        shape.setCornerRadius(dp(context, 18));
+        // A chip with no fill of its own is outlined, so it reads as a button on the bare row.
+        if (fill == 0) shape.setStroke(dp(context, 1), color & 0x66ffffff);
         chip.setBackground(shape);
         return chip;
     }
 
     /**
-     * The strip over the suggestion bar. It leaves the bar's end button, with the mic, uncovered. With a span it
-     * goes away as soon as the field no longer holds it.
+     * The buttons, in the top row just left of the mic. The row above the suggestion bar is as tall as the bar, so
+     * that is where they are placed; with no room there they go on the bar itself. Nothing else is covered. With a
+     * span they go away as soon as the field no longer holds it.
      */
-    private static void show(InputMethodService service, TidyLook look, TextView button, String note, Swap.Span span) {
+    private static void show(InputMethodService service, TidyLook look, Swap.Span span, TextView... buttons) {
         closePopups();
         shown = span;
         View view = bar.get();
         if (view == null || !view.isAttachedToWindow() || view.getWidth() == 0) return;
         LinearLayout row = new LinearLayout(service);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundColor(look.surface);
-        LinearLayout.LayoutParams chipSize = new LinearLayout.LayoutParams(-2, -1);
-        chipSize.setMargins(dp(service, 6), dp(service, 4), dp(service, 6), dp(service, 4));
-        row.addView(button, chipSize);
-        TextView label = text(service, note, 13, look.ink);
-        label.setGravity(Gravity.CENTER);
-        row.addView(label, new LinearLayout.LayoutParams(0, -1, 1));
-        TextView close = text(service, "✕", 16, look.ink);
-        close.setGravity(Gravity.CENTER);
-        close.setContentDescription("Close Tidy up");
-        tap(close, () -> {
-            // Closing the strip that holds the old words lets them go.
-            if (span == null) HELD.clear();
-            dismiss();
-        });
-        row.addView(close, new LinearLayout.LayoutParams(dp(service, 40), -1));
+        for (TextView button : buttons) {
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-2, dp(service, 34));
+            size.leftMargin = dp(service, 8);
+            row.addView(button, size);
+        }
+        row.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(view.getHeight(), View.MeasureSpec.EXACTLY));
+        // From past the row's first button to the mic, in the row's own color: whatever other buttons the user keeps
+        // there make way while these show.
         int[] at = new int[2];
         view.getLocationInWindow(at);
-        PopupWindow made = new PopupWindow(row, view.getWidth() - dp(service, 52), view.getHeight());
+        View mic = mic(view.getRootView(), rowTop(view), view.getHeight());
+        int end = rowEnd(view);
+        int width = Math.max(row.getMeasuredWidth(), end - at[0] - dp(service, MIC));
+        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        row.setBackgroundColor(mic != null && mic.getParent() instanceof View
+                ? TidyLook.of(service, (View) mic.getParent()).surface : look.surface);
+        PopupWindow made = new PopupWindow(row, width, view.getHeight());
         made.setClippingEnabled(false);
         try {
-            made.showAtLocation(view, Gravity.NO_GRAVITY, at[0], at[1]);
+            made.showAtLocation(view, Gravity.NO_GRAVITY, Math.max(0, end - width), rowTop(view));
         } catch (RuntimeException refused) {
-            // Left without a strip, which the caller sees.
+            // Left without a button, which the caller sees.
             Failures.log(refused);
             return;
         }
         strip = made;
         watch(turn, strip);
+    }
+
+    /** Room the mic takes at the end of the top row, when it can't be found there. */
+    private static final int MIC = 56;
+
+    /** Where the buttons end: just before the mic, wherever the user's top row has it. */
+    private static int rowEnd(View bar) {
+        View mic = mic(bar.getRootView(), rowTop(bar), bar.getHeight());
+        int[] at = new int[2];
+        if (mic != null) {
+            mic.getLocationInWindow(at);
+            return at[0] - dp(bar.getContext(), 4);
+        }
+        bar.getLocationInWindow(at);
+        return at[0] + bar.getWidth() - dp(bar.getContext(), MIC);
+    }
+
+    /** SwiftKey's mic in the row that starts at this height; the keyboard is English only. */
+    private static View mic(View view, int top, int height) {
+        if (!view.isShown()) return null;
+        CharSequence name = view.getContentDescription();
+        if (name != null && "Voice typing".contentEquals(name)) {
+            int[] at = new int[2];
+            view.getLocationInWindow(at);
+            if (Math.abs(at[1] - top) < height / 2) return view;
+        }
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = mic(group.getChildAt(i), top, height);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static int rowTop(View bar) {
+        int[] at = new int[2];
+        bar.getLocationInWindow(at);
+        return at[1] >= bar.getHeight() ? at[1] - bar.getHeight() : at[1];
     }
 
     /** Typing, moving the cursor or leaving the keyboard drops the strip. */
@@ -557,10 +634,11 @@ public final class TidyUp {
         int height = Math.min(panel.getMeasuredHeight(), dp(service, 160));
         int[] at = new int[2];
         view.getLocationInWindow(at);
+        // Above the top row, so Undo stays in reach.
         card = new PopupWindow(panel, width, height);
         card.setClippingEnabled(false);
         card.setBackgroundDrawable(new ColorDrawable(look.surface));
-        card.showAtLocation(view, Gravity.NO_GRAVITY, at[0], at[1] - height);
+        card.showAtLocation(view, Gravity.NO_GRAVITY, at[0], rowTop(view) - height);
     }
 
     private static void span(SpannableStringBuilder text, Object span, int from) {
