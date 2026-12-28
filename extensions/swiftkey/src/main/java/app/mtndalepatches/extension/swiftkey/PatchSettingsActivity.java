@@ -92,7 +92,8 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         toggle("Use Better voice typing", "Off uses SwiftKey's own voice typing.", Store.on(this),
                 on -> {
                     boolean changed = Store.setOn(this, on);
-                    if (!Store.on(this)) VoiceNames.forget(this);
+                    if (Store.on(this)) VoiceNames.due();
+                    else VoiceNames.forget(this);
                     if (changed) return;
                     Toast.makeText(this, "Couldn't change it. Check free storage and try again.", Toast.LENGTH_LONG).show();
                     recreate();

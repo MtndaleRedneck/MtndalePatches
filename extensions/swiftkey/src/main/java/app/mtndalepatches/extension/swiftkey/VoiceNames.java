@@ -43,8 +43,8 @@ public final class VoiceNames {
     private static String readyName() { return ""; }
     private static String sessionFieldName() { return ""; }
 
-    /** When the words were last copied. Only the engine's thread touches it. */
-    private static long copied = -30_000;
+    /** When the words were last copied. The settings screen resets it; otherwise the engine's thread owns it. */
+    private static volatile long copied = -30_000;
 
     /** Called on the engine's thread ahead of each of its tasks; copies the words at most twice a minute. */
     public static void soon(Object task) {
@@ -116,6 +116,9 @@ public final class VoiceNames {
         }
         if (next.renameTo(new File(app.getNoBackupFilesDir(), FILE))) written = all;
     }
+
+    /** Has the next engine task copy the words straight away, for when voice typing is switched back on. */
+    static void due() { copied = -30_000; }
 
     /** Removes the copy; SwiftKey's own learned words are untouched. */
     static synchronized void forget(Context context) {
