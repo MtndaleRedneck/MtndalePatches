@@ -4,7 +4,9 @@ import app.mtndalepatches.patches.common.notNullOf
 import app.mtndalepatches.patches.common.indexOfFirstOf
 import app.mtndalepatches.patches.common.lastOf
 import app.mtndalepatches.patches.common.firstOf
-import app.mtndalepatches.patches.common.fillNames
+import app.mtndalepatches.patches.common.addMethod
+import app.mtndalepatches.patches.common.implement
+import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -255,7 +257,7 @@ val swiftKeyEmojiPanel = patch(
 
         popup.addInstructions(0, "invoke-static {p2}, $EMOJI_LOCK->popupState(Ljava/lang/Object;)V")
 
-        // The extension reaches into these by name; give it the names this SwiftKey uses.
+        // The members the combined tab needs, found by what they do.
         fun Method.types() = parameterTypes.map(CharSequence::toString)
         val creations = pages.implementation!!.instructions.toList()
         val created = creations.firstOf { instruction ->
@@ -272,7 +274,9 @@ val swiftKeyEmojiPanel = patch(
             (instruction as TwoRegisterInstruction).registerA - firstParameter to field.name
         // A parameter's register is reused later in the constructor, so its first store is the one that counts.
         }.asReversed().toMap()
-        val pageFields = (0..5).joinToString(",") { stored.getValue(it) }
+        val pageFields = constructor.types().indices.map {
+            "${created.definingClass}->${stored.getValue(it)}:${constructor.types()[it]}"
+        }
 
         // The list of emoji behind a page.
         val source = constructor.types()[0]
@@ -339,15 +343,135 @@ val swiftKeyEmojiPanel = patch(
         val current = store.methods.single { it.returnType == "Ljava/lang/Object;" && it.parameterTypes.isEmpty() }
             .implementation!!.instructions.notNullOf { it.field }.name
 
-        val names = mapOf(
-            "pageFields" to pageFields, "openName" to open, "closeName" to close, "itemName" to item,
-            "positionName" to only("I", "Ljava/lang/String;"), "detailName" to detail, "toneName" to tone,
-            "stateVariantsName" to stateVariants, "stateActionName" to stateAction,
-            "popupActionName" to popupAction, "recentsStoreName" to storeField.name,
-            "storeChangedName" to store.announcer()!!.name, "storeStateName" to current,
+        // Two classes of the extension call these directly, so no scrambled name is looked up while the app runs.
+        fun public(type: String) = classDefBy(type).also { check(AccessFlags.PUBLIC.isSet(it.accessFlags)) { type } }
+        fun invoke(type: String) =
+            if (AccessFlags.INTERFACE.isSet(public(type).accessFlags)) "invoke-interface" else "invoke-virtual"
+        val tabType = constructor.types()[4]
+        val toneType = pages.parameterTypes[0].toString()
+        val position = only("I", "Ljava/lang/String;")
+        val announce = store.announcer()!!.name
+        val currentType = store.fields.single { it.name == current }.type
+        for (type in listOf(source, tabType, page.type, recents.type, store.type, drawnState.type, drawn.definingClass,
+            toneType)) public(type)
+        val bridge = "$EMOJI_LOCK".removeSuffix(";")
+        val view = "Landroid/view/View;"
+        val string = "Ljava/lang/String;"
+        val any = "Ljava/lang/Object;"
+        val runnable = "Ljava/lang/Runnable;"
+        mutableClassDefBy("$bridge\$Calls;").apply {
+            implement("$bridge\$SwiftKey;")
+            addMethod("mtndaleSource", listOf(any), any, 1, """
+                check-cast p1, ${page.type}
+                iget-object v0, p1, ${pageFields[0]}
+                return-object v0
+            """)
+            addMethod("mtndaleTab", listOf(any), string, 1, """
+                check-cast p1, ${page.type}
+                iget-object v0, p1, ${pageFields[4]}
+                invoke-virtual {v0}, Ljava/lang/Enum;->name()$string
+                move-result-object v0
+                return-object v0
+            """)
+            addMethod("mtndaleWith", listOf(any, any, any), any, 7, """
+                check-cast p1, ${page.type}
+                check-cast p2, $source
+                check-cast p3, ${page.type}
+                new-instance v0, ${page.type}
+                move-object v1, p2
+                iget-object v2, p3, ${pageFields[1]}
+                iget v3, p1, ${pageFields[2]}
+                iget v4, p1, ${pageFields[3]}
+                iget-object v5, p1, ${pageFields[4]}
+                iget-object v6, p1, ${pageFields[5]}
+                invoke-direct/range {v0 .. v6}, ${page.type}-><init>(${constructor.types().joinToString("")})V
+                return-object v0
+            """)
+            fun ask(name: String, takesPosition: Boolean, method: String, returns: String) = addMethod(
+                name, if (takesPosition) listOf(any, "I") else listOf(any), returns, 1,
+                buildString {
+                    appendLine("check-cast p1, $source")
+                    appendLine("${invoke(source)} {p1${if (takesPosition) ", p2" else ""}}, " +
+                        "$source->$method(${if (takesPosition) "I" else ""})$returns")
+                    if (returns == "V") appendLine("return-void") else {
+                        val kind = if (returns == "I") "" else "-object"
+                        appendLine("move-result$kind v0")
+                        appendLine("return$kind v0")
+                    }
+                },
+            )
+            ask("mtndaleOpen", false, open, "V")
+            ask("mtndaleClose", false, close, "V")
+            ask("mtndaleItem", true, item, string)
+            ask("mtndaleDetail", true, detail, string)
+            ask("mtndaleCount", false, "getCount", "I")
+            addMethod("mtndaleTone", listOf(any, string), string, 1, """
+                check-cast p1, $toneType
+                const/4 v0, 0x1
+                ${invoke(toneType)} {p1, v0, p2}, $toneType->$tone(I$string)$string
+                move-result-object v0
+                return-object v0
+            """)
+            addMethod("mtndaleChanged", listOf(any), "V", 3, """
+                check-cast p1, ${recents.type}
+                iget-object v0, p1, ${recents.type}->${storeField.name}:${store.type}
+                iget-object v1, v0, ${store.type}->$current:$currentType
+                const/4 v2, 0x1
+                invoke-virtual {v0, v2, v1}, ${store.type}->$announce(I$any)V
+                return-void
+            """)
+            fun stateField(name: String, field: String, type: String) = addMethod(name, listOf(any), any, 1, """
+                check-cast p1, ${drawnState.type}
+                iget-object v0, p1, ${drawnState.type}->$field:$type
+                return-object v0
+            """)
+            stateField("mtndaleVariants", stateVariants, "Ljava/util/List;")
+            stateField("mtndaleAction", stateAction, runnable)
+            addMethod("mtndaleSetAction", listOf(view, runnable), "V", 0, """
+                check-cast p1, ${drawn.definingClass}
+                iput-object p2, p1, ${drawn.definingClass}->$popupAction:$runnable
+                return-void
+            """)
+        }
+        // The combined list becomes SwiftKey's own kind: every method of its list interface, by delegation.
+        val emojiList = public(source)
+        check(AccessFlags.INTERFACE.isSet(emojiList.accessFlags) && emojiList.interfaces.isEmpty())
+        val combined = "$bridge\$Combined;"
+        val own = mapOf(
+            "$open()V" to "mtndaleOpen", "$close()V" to "mtndaleClose", "$item(I)$string" to "mtndaleItem",
+            "$position($string)I" to "mtndalePosition", "$detail(I)$string" to "mtndaleDetail",
+            "getCount()I" to "mtndaleCount",
         )
-        mutableClassDefBy(EMOJI_LOCK).fillNames(names)
-
+        mutableClassDefBy(combined).apply {
+            implement(source)
+            val added = emojiList.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { method ->
+                val takes = method.types()
+                val returns = method.returnType
+                check(takes.size <= 1 && takes.none { it == "J" || it == "D" } && returns != "J" && returns != "D")
+                val signature = "${method.name}(${takes.joinToString("")})$returns"
+                val argument = if (takes.isEmpty()) "" else ", p1"
+                val kind = when { returns == "V" -> null; returns.startsWith("L") || returns.startsWith("[") -> "-object"
+                    else -> "" }
+                val body = buildString {
+                    val target = own[signature]
+                    if (target != null) {
+                        appendLine("invoke-virtual {p0$argument}, $combined->$target(${takes.joinToString("")})$returns")
+                    } else {
+                        // Anything else is answered by the Recent list itself.
+                        appendLine("iget-object v0, p0, $combined->recents:$any")
+                        appendLine("check-cast v0, $source")
+                        appendLine("invoke-interface {v0$argument}, $source->$signature")
+                    }
+                    if (kind == null) appendLine("return-void") else {
+                        appendLine("move-result$kind v0")
+                        appendLine("return$kind v0")
+                    }
+                }
+                addMethod(method.name, takes, returns, 1, body)
+                signature
+            }
+            check(added.containsAll(own.keys)) { "SwiftKey's emoji list changed: $added" }
+        }
         val request = PanelRequest.method
         // The third parameter is the tab the request is for.
         val tab = request.parameterTypes[2].toString()

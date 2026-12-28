@@ -18,7 +18,6 @@ import android.widget.GridView;
 import android.widget.ImageView;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -43,8 +42,10 @@ public final class EmojiLock {
     private static final int GRID = 0x7f0a0195;
     private static final int SUGGESTIONS = 4;
 
-    private static Object recentsSource;
-    private static Object recentsPage;
+    /** Whether the combined tab is up, which is when emoji can be locked. */
+    private static boolean combinedShown;
+    /** SwiftKey's list behind the Recent page. */
+    private static Object recentsList;
     private static Object toneModel;
     private static String held;
     /** The list handed to the popup of the held emoji: how that popup is told from any other one. */
@@ -55,21 +56,46 @@ public final class EmojiLock {
     /** The button being held, so that its mark is redrawn as soon as it is locked or unlocked. */
     private static WeakReference<View> heldView = new WeakReference<>(null);
 
-    // SwiftKey's own names are scrambled and change with every update, so the patch finds each member and fills
-    // its name in here.
-    private static String pageFields() { return ""; }
-    private static String openName() { return ""; }
-    private static String closeName() { return ""; }
-    private static String itemName() { return ""; }
-    private static String positionName() { return ""; }
-    private static String detailName() { return ""; }
-    private static String toneName() { return ""; }
-    private static String stateVariantsName() { return ""; }
-    private static String stateActionName() { return ""; }
-    private static String popupActionName() { return ""; }
-    private static String recentsStoreName() { return ""; }
-    private static String storeChangedName() { return ""; }
-    private static String storeStateName() { return ""; }
+    // The patch makes Calls and Combined, below, speak to SwiftKey's scrambled classes directly, so no name is
+    // looked up while the app runs.
+
+    /** What the tab needs from SwiftKey. */
+    public interface SwiftKey {
+        Object mtndaleSource(Object page);
+
+        String mtndaleTab(Object page);
+
+        /** A copy of the page with another emoji list and the behaviour of another page. */
+        Object mtndaleWith(Object page, Object source, Object behaviourPage);
+
+        void mtndaleOpen(Object source);
+
+        void mtndaleClose(Object source);
+
+        String mtndaleItem(Object source, int position);
+
+        String mtndaleDetail(Object source, int position);
+
+        int mtndaleCount(Object source);
+
+        /** The emoji in the preferred skin tone. */
+        String mtndaleTone(Object model, String emoji);
+
+        /** Tells the open Recent page its list changed, the way a newly used emoji does. */
+        void mtndaleChanged(Object source);
+
+        Object mtndaleVariants(Object popupState);
+
+        Object mtndaleAction(Object popupState);
+
+        void mtndaleSetAction(View popup, Runnable action);
+    }
+
+    public static final class Calls {}
+
+    private static SwiftKey swiftKey() {
+        return (SwiftKey) (Object) new Calls();
+    }
 
     private static Context context() {
         try {
@@ -91,10 +117,6 @@ public final class EmojiLock {
         if (context == null) return new ArrayList<>();
         String saved = PatchPreferences.get(context).getString(LOCKED, "");
         return saved.isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(saved.split("\n")));
-    }
-
-    private static Object field(Object owner, String name) throws ReflectiveOperationException {
-        return owner.getClass().getField(name).get(owner);
     }
 
     private static Object call(Object target, String name, Object... arguments) throws ReflectiveOperationException {
@@ -121,13 +143,6 @@ public final class EmojiLock {
         return true;
     }
 
-    /** Whether the call is that method: its name and the one kind of argument it is given, if any. */
-    private static boolean asks(Method method, String name, Class<?> argument) {
-        Class<?>[] types = method.getParameterTypes();
-        return method.getName().equals(name) && (argument == null ? types.length == 0
-                : types.length == 1 && types[0] == argument);
-    }
-
     /** Remembers SwiftKey's preferred skin tone lookup. */
     public static void tones(Object model) {
         toneModel = model;
@@ -135,45 +150,36 @@ public final class EmojiLock {
 
     /** Replaces the Recent page with the combined one and drops the guesses page. */
     public static void pages(List<Object> pages) {
-        recentsSource = null;
+        combinedShown = false;
         if (!on()) return;
         try {
-            // The page's fields, in the order its constructor takes them: source, behaviour, two resources,
-            // tab, size.
-            String[] part = pageFields().split(",");
+            SwiftKey swiftKey = swiftKey();
             Object guesses = null;
             Object recents = null;
             for (Object page : pages) {
-                String tab = ((Enum<?>) field(page, part[4])).name();
+                String tab = swiftKey.mtndaleTab(page);
                 if ("PREDICTIONS".equals(tab)) guesses = page;
                 if ("RECENTS".equals(tab)) recents = page;
             }
             if (recents == null) return;
-            Object recent = field(recents, part[0]);
-            Object guess = guesses == null ? null : field(guesses, part[0]);
-            Class<?>[] types = recent.getClass().getInterfaces();
-            Object combined = Proxy.newProxyInstance(recent.getClass().getClassLoader(), types,
-                    new Combined(recent, guess));
-            Object behaviour = field(guesses == null ? recents : guesses, part[1]);
-            Object page = null;
-            for (java.lang.reflect.Constructor<?> constructor : recents.getClass().getConstructors()) {
-                if (constructor.getParameterTypes().length != 6) continue;
-                page = constructor.newInstance(combined, behaviour, field(recents, part[2]), field(recents, part[3]),
-                        field(recents, part[4]), field(recents, part[5]));
-            }
-            if (page == null) return;
-            recentsSource = field(recents, part[5]);
-            recentsPage = recent;
+            Object recent = swiftKey.mtndaleSource(recents);
+            Object guess = guesses == null ? null : swiftKey.mtndaleSource(guesses);
+            Object page = swiftKey.mtndaleWith(recents, new Combined(recent, guess),
+                    guesses == null ? recents : guesses);
+            combinedShown = true;
+            recentsList = recent;
             pages.set(pages.indexOf(recents), page);
             if (guesses != null) pages.remove(guesses);
-        } catch (ReflectiveOperationException | RuntimeException failure) {
+        } catch (RuntimeException | LinkageError failure) {
             Failures.log(failure);
         }
     }
 
-    private static final class Combined implements InvocationHandler {
-        private final Object recents;
+    /** The patch makes this SwiftKey's own kind of emoji list. */
+    public static final class Combined {
+        final Object recents;
         private final Object guesses;
+        private final SwiftKey swiftKey = swiftKey();
         private List<String> shown;
         /** For each shown emoji, its place among the recents, or -1. */
         private List<Integer> places;
@@ -183,62 +189,52 @@ public final class EmojiLock {
             this.guesses = guesses;
         }
 
-        @Override
-        public synchronized Object invoke(Object proxy, Method method, Object[] arguments) throws Throwable {
-            String called = method.getName();
-            if (asks(method, openName(), null)) {
-                if (guesses != null) call(guesses, called);
-                call(recents, called);
-                build();
-                return null;
-            }
-            if (asks(method, closeName(), null)) {
-                call(recents, called);
-                shown = null;
-                return null;
-            }
-            if (asks(method, itemName(), int.class)) {
-                if (shown == null) build();
-                return shown.get((Integer) arguments[0]);
-            }
-            if (asks(method, positionName(), String.class)) {
-                if (shown == null) build();
-                return shown.indexOf((String) arguments[0]);
-            }
-            if (asks(method, detailName(), int.class)) {
-                if (shown == null) build();
-                int place = places.get((Integer) arguments[0]);
-                return place < 0 ? null : call(recents, called, place);
-            }
-            switch (called) {
-                case "getCount":
-                    if (shown == null) build();
-                    return shown.size();
-                case "equals":
-                    return proxy == arguments[0];
-                case "hashCode":
-                    return System.identityHashCode(proxy);
-                case "toString":
-                    return "CombinedEmoji";
-                default:
-                    return call(recents, method.getName(), arguments == null ? new Object[0] : arguments);
-            }
+        public synchronized void mtndaleOpen() {
+            if (guesses != null) swiftKey.mtndaleOpen(guesses);
+            swiftKey.mtndaleOpen(recents);
+            build();
+        }
+
+        public synchronized void mtndaleClose() {
+            swiftKey.mtndaleClose(recents);
+            shown = null;
+        }
+
+        public synchronized String mtndaleItem(int position) {
+            if (shown == null) build();
+            return shown.get(position);
+        }
+
+        public synchronized int mtndalePosition(String emoji) {
+            if (shown == null) build();
+            return shown.indexOf(emoji);
+        }
+
+        public synchronized String mtndaleDetail(int position) {
+            if (shown == null) build();
+            int place = places.get(position);
+            return place < 0 ? null : swiftKey.mtndaleDetail(recents, place);
+        }
+
+        public synchronized int mtndaleCount() {
+            if (shown == null) build();
+            return shown.size();
         }
 
         /**
          * One flowing list: a few suggestions, then locked, then recent. Suggested and recent emoji show once
          * whatever their skin tone, while every locked tone keeps its own place.
          */
-        private void build() throws ReflectiveOperationException {
+        private void build() {
             List<String> result = new ArrayList<>();
             List<Integer> from = new ArrayList<>();
             Set<String> seen = new HashSet<>();
             Set<String> exact = new HashSet<>();
             if (guesses != null) {
-                int count = (Integer) call(guesses, "getCount");
+                int count = swiftKey.mtndaleCount(guesses);
                 for (int i = 0; i < count && result.size() < SUGGESTIONS; i++) {
-                    String emoji = (String) call(guesses, itemName(), i);
-                    if (toneModel != null) emoji = (String) call(toneModel, toneName(), 1, emoji);
+                    String emoji = swiftKey.mtndaleItem(guesses, i);
+                    if (toneModel != null) emoji = swiftKey.mtndaleTone(toneModel, emoji);
                     if (!seen.add(plain(emoji))) continue;
                     exact.add(toned(emoji));
                     result.add(emoji);
@@ -251,9 +247,9 @@ public final class EmojiLock {
                 result.add(emoji);
                 from.add(-1);
             }
-            int count = (Integer) call(recents, "getCount");
+            int count = swiftKey.mtndaleCount(recents);
             for (int i = 0; i < count; i++) {
-                String emoji = (String) call(recents, itemName(), i);
+                String emoji = swiftKey.mtndaleItem(recents, i);
                 if (!seen.add(plain(emoji))) continue;
                 result.add(emoji);
                 from.add(i);
@@ -279,7 +275,7 @@ public final class EmojiLock {
      */
     public static void bind(View view, Object button) {
         try {
-            boolean lockable = recentsSource != null && button instanceof ImageView;
+            boolean lockable = combinedShown && button instanceof ImageView;
             view.setTag(ACTION, lockable);
             // Whether it is locked is read when drawn: the button's emoji can still change after this.
             // The background, because SwiftKey uses the foreground for its skin tone mark.
@@ -344,9 +340,9 @@ public final class EmojiLock {
     public static void popupState(Object state) {
         popupEmoji = null;
         try {
-            if (heldVariants != null && field(state, stateVariantsName()) == heldVariants) popupEmoji = held;
-            ownAction = field(state, stateActionName()) != null;
-        } catch (ReflectiveOperationException | RuntimeException failure) {
+            if (heldVariants != null && swiftKey().mtndaleVariants(state) == heldVariants) popupEmoji = held;
+            ownAction = swiftKey().mtndaleAction(state) != null;
+        } catch (RuntimeException | LinkageError failure) {
             Failures.log(failure);
             ownAction = true;
         }
@@ -395,8 +391,8 @@ public final class EmojiLock {
             action.setContentDescription(isLocked ? "Unlock emoji" : "Lock emoji");
             action.setVisibility(View.VISIBLE);
             popup.findViewById(DIVIDER).setVisibility(View.INVISIBLE);
-            popup.getClass().getField(popupActionName()).set(popup, (Runnable) () -> toggle(emoji));
-        } catch (ReflectiveOperationException | RuntimeException failure) {
+            swiftKey().mtndaleSetAction(popup, () -> toggle(emoji));
+        } catch (RuntimeException | LinkageError failure) {
             Failures.log(failure);
         }
     }
@@ -468,10 +464,8 @@ public final class EmojiLock {
             view.invalidate();
         }
         try {
-            // Tell the open Recent page its list changed, the way a newly used emoji does.
-            Object store = field(recentsPage, recentsStoreName());
-            call(store, storeChangedName(), 1, field(store, storeStateName()));
-        } catch (ReflectiveOperationException | RuntimeException failure) {
+            swiftKey().mtndaleChanged(recentsList);
+        } catch (RuntimeException | LinkageError failure) {
             Failures.log(failure);
         }
     }
