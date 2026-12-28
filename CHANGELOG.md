@@ -1,3 +1,8 @@
+## 1.0.0-dev.27 (2026-12-27)
+
+Changed:
+- **SwiftKey:** Save word holds up better against SwiftKey updates.
+
 ## 1.0.0-dev.26 (2026-12-27)
 
 Added:
