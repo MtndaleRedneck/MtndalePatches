@@ -88,9 +88,6 @@ public final class ClipboardShortcuts {
     private static String rowFieldName() { return ""; }
     private static String rowStateFieldName() { return ""; }
     private static String dismissName() { return ""; }
-    private static String buzzName() { return ""; }
-    private static String feedbackName() { return ""; }
-    private static String feedbackSettingsName() { return ""; }
     private static String iconClassName() { return ""; }
     private static String iconIdFieldName() { return ""; }
     private static String partClassName() { return ""; }
@@ -319,6 +316,20 @@ public final class ClipboardShortcuts {
         return null;
     }
 
+    // The patch makes SwiftKey's own class, and Maker below, implement these.
+
+    /** SwiftKey's key feedback. */
+    public interface Feedback {
+        void mtndaleBuzz(View pressed);
+    }
+
+    public interface FeedbackMaker {
+        Object mtndaleKeyFeedback(Application application);
+    }
+
+    /** Builds SwiftKey's key feedback the way SwiftKey does. */
+    public static final class Maker {}
+
     /** SwiftKey's own key feedback object. Settings screens build one too, which is not kept. */
     public static void keyFeedbackCreated(Object feedback, Context context) {
         if (!(context instanceof Activity)) keyFeedback = feedback;
@@ -332,17 +343,9 @@ public final class ClipboardShortcuts {
     private static void buildFeedback(Context context) {
         try {
             Application application = (Application) context.getApplicationContext();
-            Constructor<?> settings = Class.forName(feedbackSettingsName()).getDeclaredConstructor(Application.class);
-            settings.setAccessible(true);
-            for (Constructor<?> constructor : Class.forName(feedbackName()).getDeclaredConstructors()) {
-                Class<?>[] parameters = constructor.getParameterTypes();
-                if (parameters.length != 2 || parameters[0] != Context.class) continue;
-                constructor.setAccessible(true);
-                // Its constructor hands it to keyFeedbackCreated.
-                constructor.newInstance(application, settings.newInstance(application));
-                return;
-            }
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+            // Its constructor hands it to keyFeedbackCreated.
+            ((FeedbackMaker) (Object) new Maker()).mtndaleKeyFeedback(application);
+        } catch (RuntimeException | LinkageError unavailable) {
             Failures.log(unavailable);
         }
     }
@@ -353,8 +356,8 @@ public final class ClipboardShortcuts {
         Object feedback = keyFeedback;
         if (feedback == null) return;
         try {
-            feedback.getClass().getMethod(buzzName(), View.class).invoke(feedback, pressed);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            ((Feedback) feedback).mtndaleBuzz(pressed);
+        } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
             // The tap still opens the clipboard.
         }
