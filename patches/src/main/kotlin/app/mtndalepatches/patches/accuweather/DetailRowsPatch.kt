@@ -57,7 +57,7 @@ private object TodayModel : Fingerprint(
 @Suppress("unused")
 val accuWeatherDetailRows = bytecodePatch(
     name = "Fewer detail rows",
-    description = "Removes Indoor Humidity, Air Quality, Visibility and Cloud Ceiling from the built-in Today screen.",
+    description = "Removes Indoor Humidity, Air Quality, Visibility, and Cloud Ceiling from the built-in Today screen.",
     default = true,
 ) {
     compatibleWith(ACCUWEATHER)

@@ -1,9 +1,9 @@
 <h1 align="center">MtndalePatches</h1>
-<p align="center">Morphe patches for SwiftKey, GitHub and AccuWeather</p>
+<p align="center">Morphe patches for SwiftKey, GitHub, and AccuWeather</p>
 
 ## How it works
 
-MtndalePatches is an unofficial patch source for Morphe Manager. One source in Morphe Manager provides patches for SwiftKey, GitHub and AccuWeather for Android. All apps share one patch bundle version.
+MtndalePatches is an unofficial patch source for Morphe Manager. One source in Morphe Manager provides patches for SwiftKey, GitHub, and AccuWeather for Android. All apps share one patch bundle version.
 
 ## Install
 

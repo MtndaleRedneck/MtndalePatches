@@ -23,7 +23,7 @@ provided that such references:
 fakh-patches
 ------------
 The GitHub patches and their extension code include fakh-patches v2.35.1, changed for this project: the switches are
-on the Mtndale Patches screen and start off, and Profile tab, code font and analytics switches were added. See
+on the Mtndale Patches screen and start off, and Profile tab, code font, and analytics switches were added. See
 docs/third-party/Fakh-NOTICE.txt for the upstream NOTICE and https://github.com/amfakh/fakh-patches for the original
 source. MtndalePatches is an independent modified version and is not made or endorsed by fakh-patches.
 
@@ -56,7 +56,7 @@ The GitHub extension includes AndroidSVG 1.4 (https://github.com/BigBadaboom/and
 
 AccuWeather patches
 -------------------
-The places where the AccuWeather ad, analytics, crash report and Firebase switches hook in follow the public patches of
+The places where the AccuWeather ad, analytics, crash report, and Firebase switches hook in follow the public patches of
 KnownnPatches (https://github.com/NotknownnA/KnownnPatches) and JoFSlash
 (https://github.com/JoFSlash/morphe-patches), both under the GNU General Public License version 3, the license of this
 project.

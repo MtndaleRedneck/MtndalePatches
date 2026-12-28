@@ -22,7 +22,7 @@ private object MainActivityCreateFingerprint : Fingerprint(
 
 @Suppress("unused")
 val startPagePatch = patch(
-    description = "Lets you open the app on Issues, Pull requests or Inbox instead of Home.",
+    description = "Lets you open the app on Issues, Pull requests, or Inbox instead of Home.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)

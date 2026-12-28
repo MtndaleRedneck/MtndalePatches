@@ -191,7 +191,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
                     recreate();
                 });
         reading("SwiftKey's built-in voice typing sends your voice to Google. This "
-                + "replaces it with a more modern speech-to-text model that runs on your phone, cleans up your text "
+                + "replaces it with a more modern speech-to-text model that runs on your phone, cleans up your text, "
                 + "and adds proper punctuation. After a one-time download, it works offline and your voice is not "
                 + "sent anywhere.");
         section("VOICE MODEL");

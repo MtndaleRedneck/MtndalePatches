@@ -62,7 +62,7 @@ private val HIDE_SCRIPT = """
 @Suppress("unused")
 val accuWeatherWebClutter = bytecodePatch(
     name = "Remove clutter from web pages",
-    description = "Hides the UV & Sun, School and Pets tabs, the Top Weather News and Trending Today cards and four detail rows " +
+    description = "Hides the UV & Sun, School, and Pets tabs, the Top Weather News and Trending Today cards, and four detail rows " +
         "without touching alerts.",
     default = true,
 ) {

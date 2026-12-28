@@ -95,6 +95,8 @@ def main():
     if problems:
         sys.exit("release notes FAIL: " + "; ".join(problems))
     print(f"release notes: OK for {version}, labeled {sorted(labeled)}")
+    if subprocess.run([sys.executable, str(Path(__file__).with_name("check_oxford_commas.py"))]).returncode:
+        sys.exit("release notes FAIL: missing Oxford comma")
 
 
 if __name__ == "__main__":

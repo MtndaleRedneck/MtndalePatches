@@ -1,7 +1,7 @@
 ## 1.0.0-dev.36 (2026-12-28)
 
 Added:
-- **AccuWeather:** first patches, for version 21.2.3: no ads, analytics and crash reports off, and the UV & Sun, School and Pets tabs, the two news cards and four detail rows hidden. Push alerts do not work on a patched app.
+- **AccuWeather:** first patches, for version 21.2.3: no ads, analytics and crash reports off, and the UV & Sun, School, and Pets tabs, the two news cards, and four detail rows hidden. Push alerts do not work on a patched app.
 
 Changed:
 - **SwiftKey:** new descriptions for Better voice typing and Mtndale Patches.
@@ -52,7 +52,7 @@ Fixed:
 
 Changed:
 - **SwiftKey:** emoji lock and key vibration hold up better against SwiftKey updates.
-- **SwiftKey:** clearer descriptions for the Clone, Toolbar components and Better voice typing patches.
+- **SwiftKey:** clearer descriptions for the Clone, Toolbar components, and Better voice typing patches.
 
 Fixed:
 - **SwiftKey:** dictation keeps listening until you tap stop.
@@ -115,12 +115,12 @@ Removed:
 ## 1.0.0-dev.22 (2026-12-27)
 
 Fixed:
-- **GitHub:** tapping Profile, Repositories or Stars a second time no longer jumps to Home.
+- **GitHub:** tapping Profile, Repositories, or Stars a second time no longer jumps to Home.
 
 Changed:
 - **SwiftKey / GitHub:** the Mtndale Patches row in settings has a puzzle piece icon.
 - **GitHub:** the full-screen patch pages have the same top bar as the settings pages.
-- **GitHub:** the Profile, Repositories and Stars tab switches are gone, as Navigation bar tabs does the same.
+- **GitHub:** the Profile, Repositories, and Stars tab switches are gone, as Navigation bar tabs does the same.
 
 Removed:
 - **GitHub:** the Landscape navigation bar position setting.
@@ -142,7 +142,7 @@ Changed:
 - **SwiftKey:** patching is a little faster.
 
 Fixed:
-- **GitHub:** a second tap on the Profile, Repositories or Stars tab should no longer jump to Home.
+- **GitHub:** a second tap on the Profile, Repositories, or Stars tab should no longer jump to Home.
 - **GitHub:** no part of the person icon shows around your Profile picture.
 
 ## 1.0.0-dev.19 (2026-12-27)
@@ -154,7 +154,7 @@ Changed:
 
 Changed:
 - **SwiftKey:** holding an emoji to lock it now vibrates, following SwiftKey's vibration setting.
-- **SwiftKey:** the Mtndale Patches screens, the crash report and toolbar dragging vibrate the same way.
+- **SwiftKey:** the Mtndale Patches screens, the crash report, and toolbar dragging vibrate the same way.
 - **GitHub:** some log messages no longer include branch names or addresses.
 
 ## 1.0.0-dev.17 (2026-12-27)
@@ -179,7 +179,7 @@ Added:
 - SwiftKey: the toolbar holds only the buttons you leave on it. Drag one off and the rest spread out to fill the bar. What you drag off stays in the "..." grid.
 
 Changed:
-- SwiftKey: Translator, Rewards and the writing assistant are removed from the toolbar and its grid.
+- SwiftKey: Translator, Rewards, and the writing assistant are removed from the toolbar and its grid.
 - SwiftKey: the clipboard icon on the GIF tab is now off by default.
 - SwiftKey: the Mtndale Patches screens take their color from the keyboard theme.
 - SwiftKey: the patches declare the minimum Android version, 8.0.
