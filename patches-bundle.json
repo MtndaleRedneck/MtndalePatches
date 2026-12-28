@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-28T17:01:16",
-  "description": "MtndalePatches 1.0-dev.36\nDecember 28, 2026\n\nAdded:\n- **AccuWeather:** first patches, for version 21.2.3: no ads, analytics and crash reports off, and the UV & Sun, School and Pets tabs, the two news cards and four detail rows hidden. Push alerts do not work on a patched app.\n\nChanged:\n- **SwiftKey:** new descriptions for Better voice typing and Mtndale Patches.\n- **SwiftKey:** pop-up boxes now match the settings screen, disconnecting Cloudflare asks first, and Delete Parakeet shows how much space it frees.\n- **GitHub:** the restore-settings pop-up now matches the settings screen.\n\nFixed:\n- **SwiftKey:** voice typing no longer makes up sentences during quiet stretches.",
-  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.36/patches-1.0.0-dev.36.mpp",
+  "created_at": "2026-12-28T19:53:13",
+  "description": "MtndalePatches 1.0-dev.37\nDecember 28, 2026\n\nAdded:\n- **AccuWeather:** a Mtndale Patches screen in Settings. It has a switch for every change. You can search it, switch its colors, and back up your settings.\n- **AccuWeather:** Clone, to install a second copy next to the original.\n\nChanged:\n- **SwiftKey:** Tidy up is now a small button in the top row. It has Undo and Redo.\n- **SwiftKey / GitHub:** commas tidied in app text.\n\nFixed:\n- **SwiftKey:** the radio button in the account picker is now blue.\n\nNot tried on a phone:\n- **AccuWeather:** the new settings screen, its row in Settings, and Clone.\n- **SwiftKey:** the new Tidy up button.",
+  "download_url": "https://github.com/MtndaleRedneck/MtndalePatches/releases/download/v1.0.0-dev.37/patches-1.0.0-dev.37.mpp",
   "signature_download_url": "",
   "public_key": "BU9u68sYiPGOTqbx3IZF9j5qHyw46ZBn43C4xx+WpGo=",
-  "version": "1.0.0-dev.36"
+  "version": "1.0.0-dev.37"
 }
