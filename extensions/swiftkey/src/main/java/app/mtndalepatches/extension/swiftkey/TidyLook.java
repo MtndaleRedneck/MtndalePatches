@@ -84,7 +84,7 @@ public final class TidyLook {
         }
     }
 
-    /** The most frequent nearly-alike color, or null when less than a fifth of the pixels agree on one. */
+    /** The most frequent nearly-alike color, or null when less than two fifths of the pixels agree on one. */
     static Integer common(int[] pixels) {
         int[] count = new int[1 << 15];
         int best = -1, bestPixel = 0;
@@ -96,7 +96,7 @@ public final class TidyLook {
                 bestPixel = pixel;
             }
         }
-        return best * 5 >= pixels.length && best > 0 ? bestPixel | 0xff000000 : null;
+        return best * 5 >= pixels.length * 2 && best > 0 ? bestPixel | 0xff000000 : null;
     }
 
     private static float light(int color) {

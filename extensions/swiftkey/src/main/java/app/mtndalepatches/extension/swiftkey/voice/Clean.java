@@ -3,10 +3,12 @@ package app.mtndalepatches.extension.swiftkey.voice;
 import app.mtndalepatches.extension.swiftkey.VoiceNames;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -74,29 +76,25 @@ final class Clean {
     }
 
     /**
-     * The text with each capital inside a sentence dropped where the plain reading of the same audio wrote that word
-     * small. Words are lined up by their longest common run, so words the two readings differ on keep their capitals.
+     * The text with a capital inside a sentence dropped only where the plain reading of the same audio has that word
+     * and never writes it with a capital. Words are matched by spelling, not by place, so a word the plain reading
+     * writes both ways ("Apple makes apple pie") keeps what it had.
      */
     static String plainCapitals(String text, String plain) {
-        String[] a = text.split(" +");
-        String[] b = plain.split(" +");
-        int[][] common = new int[a.length + 1][b.length + 1];
-        for (int i = a.length - 1; i >= 0; i--) {
-            for (int j = b.length - 1; j >= 0; j--) {
-                common[i][j] = bare(a[i]).equals(bare(b[j])) ? common[i + 1][j + 1] + 1
-                        : Math.max(common[i + 1][j], common[i][j + 1]);
-            }
+        Map<String, Boolean> small = new HashMap<>();
+        for (String token : plain.split(" +")) {
+            String word = bare(token);
+            if (word.isEmpty()) continue;
+            boolean lower = Character.isLowerCase(token.charAt(0));
+            Boolean before = small.get(word);
+            small.put(word, lower && (before == null || before));
         }
-        String[] out = a.clone();
-        for (int i = 0, j = 0; i < a.length && j < b.length; ) {
-            if (bare(a[i]).equals(bare(b[j]))) {
-                if (inside(a, i) && Character.isLowerCase(b[j].charAt(0))) {
-                    out[i] = Character.toLowerCase(a[i].charAt(0)) + a[i].substring(1);
-                }
-                i++;
-                j++;
-            } else if (common[i + 1][j] >= common[i][j + 1]) i++;
-            else j++;
+        String[] out = text.split(" +");
+        String[] tokens = out.clone();
+        for (int i = 1; i < tokens.length; i++) {
+            if (inside(tokens, i) && Boolean.TRUE.equals(small.get(bare(tokens[i])))) {
+                out[i] = Character.toLowerCase(tokens[i].charAt(0)) + tokens[i].substring(1);
+            }
         }
         return String.join(" ", out);
     }
