@@ -23,7 +23,7 @@ final class Clean {
     private static final Pattern GLUED = Pattern.compile("(?<=[a-z])\\$(?=\\d)");
 
     private static boolean ends(String token) {
-        return token == null || ".?!".indexOf(token.charAt(token.length() - 1)) >= 0;
+        return token == null || !token.isEmpty() && ".?!".indexOf(token.charAt(token.length() - 1)) >= 0;
     }
 
     private static String trimEnd(String text, String marks) {
@@ -64,15 +64,18 @@ final class Clean {
 
     /** Whether the token is a titled word that nothing before it explains: it doesn't open a sentence. */
     private static boolean inside(String[] tokens, int at) {
-        String word = trimEnd(tokens[at], ".,?!;:");
-        return at > 0 && !ends(tokens[at - 1]) && TITLED.matcher(word).matches()
+        String word = trimEnd(tokens[at], ".,?!;:\"')]\u201d\u2019");
+        // A closing quote or bracket doesn't hide the end of the sentence before it.
+        return at > 0 && !ends(trimEnd(tokens[at - 1], "\"')]\u201d\u2019")) && TITLED.matcher(word).matches()
                 && !word.startsWith("I'") && !word.startsWith("I\u2019");
     }
 
-    static boolean capitalInside(String text) {
+    /** Two or more: one capital alone is most often just a name, and not worth a second reading. */
+    static boolean capitalsInside(String text) {
         String[] tokens = text.split(" +");
-        for (int i = 1; i < tokens.length; i++) if (inside(tokens, i)) return true;
-        return false;
+        int found = 0;
+        for (int i = 1; i < tokens.length; i++) if (inside(tokens, i)) found++;
+        return found >= 2;
     }
 
     /**

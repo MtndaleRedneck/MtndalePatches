@@ -26,20 +26,17 @@ public final class TidyLook {
         ClipboardShortcuts.vibrateLikeAKey(pressed);
     }
 
-    /** Colors of the running theme: the bar's own background and its button color. */
-    public static TidyLook of(Context context, View bar) {
+    /**
+     * Colors for the buttons: the fill they sit on, and text and accent chosen against that same fill. The fill is
+     * what is drawn there, or else the nearest background from this view up.
+     */
+    public static TidyLook of(Context context, View from, Integer drawn) {
         Integer themed = ThemeColor.saved(context);
         boolean night = (context.getResources().getConfiguration().uiMode & 0x30) == 0x20;
         // With nothing to read, a light button color means a dark theme, whatever the phone's own mode is.
         int surface = night || themed != null && light(themed | 0xff000000) > 0.45f ? 0xff2b2b2f : 0xfff1f2f4;
-        Integer shown = null;
-        if (bar != null) {
-            int[] at = new int[2];
-            bar.getLocationInWindow(at);
-            shown = behind(bar, at[0], at[1], bar.getWidth(), bar.getHeight());
-        }
-        if (shown != null) surface = shown;
-        for (View at = shown != null ? null : bar; at != null;
+        if (drawn != null) surface = drawn;
+        for (View at = drawn != null ? null : from; at != null;
                 at = at.getParent() instanceof View ? (View) at.getParent() : null) {
             Drawable background = at.getBackground();
             if (background == null || at.getWidth() < 2 || at.getHeight() < 2) continue;

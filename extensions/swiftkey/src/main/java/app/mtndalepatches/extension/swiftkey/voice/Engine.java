@@ -56,14 +56,23 @@ final class Engine {
         recognizer = new OfflineRecognizer(config.build());
     }
 
+    /** The longest sentence worth reading twice: the words wait for both readings. */
+    private static final int REREAD = 16000 * 20;
+
     /**
      * A finished sentence. Favouring words can also make the model write ordinary ones with capitals ("Stop Asking
-     * Me"), so where one turns up inside the sentence the same audio is read again without them for its capitals.
+     * Me"), so where several turn up inside a sentence the same audio is read again without them for its capitals.
+     * The first reading stands if the second one fails.
      */
     synchronized String sentence(float[] samples, String names) {
         String text = decode(samples, names);
-        if (names.isEmpty() || !Clean.capitalInside(text)) return text;
-        return Clean.plainCapitals(text, decode(samples, ""));
+        if (names.isEmpty() || samples.length > REREAD || !Clean.capitalsInside(text)) return text;
+        try {
+            return Clean.plainCapitals(text, decode(samples, ""));
+        } catch (RuntimeException failure) {
+            app.mtndalepatches.extension.settings.Failures.log(failure);
+            return text;
+        }
     }
 
     /** The names are words to favour, separated by "/". */

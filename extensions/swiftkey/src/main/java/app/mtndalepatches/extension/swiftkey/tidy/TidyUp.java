@@ -261,7 +261,7 @@ public final class TidyUp {
             rescue();
             return;
         }
-        TidyLook look = TidyLook.of(service, bar.get());
+        TidyLook look = look(service);
         TextView button = chip(service, "✦ Tidy up", look.accent, ink(look.accent));
         final int mine = turn;
         tap(button, () -> {
@@ -356,7 +356,7 @@ public final class TidyUp {
     private static void tidied(InputConnection field, Swap.Span before, Swap.Span now, String dictated, String tidied) {
         InputMethodService service = keyboard.get();
         if (service == null) return;
-        TidyLook look = TidyLook.of(service, bar.get());
+        TidyLook look = look(service);
         TextView undo = chip(service, "↶ Undo", 0, look.accent);
         tap(undo, () -> {
             if (write(field, now, before.text) == Swap.Result.DONE) {
@@ -375,7 +375,7 @@ public final class TidyUp {
     private static void undone(InputConnection field, Swap.Span before, Swap.Span now, String dictated, String tidied) {
         InputMethodService service = keyboard.get();
         if (service == null) return;
-        TidyLook look = TidyLook.of(service, bar.get());
+        TidyLook look = look(service);
         TextView undo = chip(service, "↶ Undo", 0, look.accent);
         undo.setAlpha(0.35f);
         undo.setEnabled(false);
@@ -435,7 +435,7 @@ public final class TidyUp {
     private static void rescue() {
         InputMethodService service = keyboard.get();
         if (service == null || !HELD.rescuePending(SystemClock.elapsedRealtime())) return;
-        TidyLook look = TidyLook.of(service, bar.get());
+        TidyLook look = look(service);
         TextView copy = chip(service, "Copy original", look.surface, look.accent);
         tap(copy, () -> {
             copyOriginal(service);
@@ -504,9 +504,7 @@ public final class TidyUp {
         int end = rowEnd(view);
         int width = Math.max(row.getMeasuredWidth(), end - at[0] - dp(service, MIC));
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        // Painted like what it covers; read before the popup is up.
-        Integer covered = TidyLook.behind(view, Math.max(0, end - width), rowTop(view), width, view.getHeight());
-        row.setBackgroundColor(covered != null ? covered : look.surface);
+        row.setBackgroundColor(look.surface);
         PopupWindow made = new PopupWindow(row, width, view.getHeight());
         made.setClippingEnabled(false);
         try {
@@ -518,6 +516,22 @@ public final class TidyUp {
         }
         strip = made;
         watch(turn, strip);
+    }
+
+    /**
+     * Colors read from the top row itself, which the buttons cover, so their fill and their text can't come from two
+     * different places.
+     */
+    private static TidyLook look(InputMethodService service) {
+        View view = bar.get();
+        if (view == null || !view.isAttachedToWindow() || view.getWidth() == 0) return TidyLook.of(service, view, null);
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        int end = rowEnd(view);
+        View mic = mic(view.getRootView(), rowTop(view), view.getHeight());
+        View from = mic != null && mic.getParent() instanceof View ? (View) mic.getParent() : view;
+        return TidyLook.of(service, from,
+                TidyLook.behind(view, at[0], rowTop(view), end - at[0], view.getHeight()));
     }
 
     /** Room the mic takes at the end of the top row, when it can't be found there. */
@@ -597,7 +611,7 @@ public final class TidyUp {
     private static void card(InputMethodService service, List<Diff.Sentence> compared) {
         View view = bar.get();
         if (view == null || !view.isAttachedToWindow()) return;
-        TidyLook look = TidyLook.of(service, view);
+        TidyLook look = look(service);
         LinearLayout panel = new LinearLayout(service);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setBackgroundColor(look.surface);
