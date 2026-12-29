@@ -5,7 +5,7 @@ Removed:
 
 Fixed:
 - **GitHub:** crash reports list every patch switch you have set.
-- **SwiftKey / GitHub:** test versions no longer record a false update-check error, and can tell you when a newer release is out.
+- **SwiftKey / GitHub:** test versions no longer record a false update-check error, and can tell you when a newer release is out. This applies to AccuWeather too.
 
 ## 1.0.0-dev.43 (2026-12-29)
 
