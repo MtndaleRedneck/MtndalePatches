@@ -79,7 +79,7 @@ final class Clean {
 
     /** Whether the token is a titled word inside a sentence. */
     private static boolean inside(String[] tokens, int at) {
-        String word = trimEnd(tokens[at], ".,?!;:" + CLOSERS);
+        String word = trimEnd(opened(tokens[at]), ".,?!;:" + CLOSERS);
         return midSentence(tokens, at) && TITLED.matcher(word).matches()
                 && !word.startsWith("I'") && !word.startsWith("I\u2019");
     }
@@ -111,7 +111,10 @@ final class Clean {
         String[] tokens = out.clone();
         for (int i = 1; i < tokens.length; i++) {
             if (inside(tokens, i) && Boolean.TRUE.equals(small.get(bare(tokens[i])))) {
-                out[i] = Character.toLowerCase(tokens[i].charAt(0)) + tokens[i].substring(1);
+                // The first letter, behind any opening quote or bracket.
+                int first = tokens[i].length() - opened(tokens[i]).length();
+                out[i] = tokens[i].substring(0, first) + Character.toLowerCase(tokens[i].charAt(first))
+                        + tokens[i].substring(first + 1);
             }
         }
         return String.join(" ", out);
