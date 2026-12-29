@@ -47,7 +47,8 @@ private object ToolbarVisibility : Fingerprint(
 private object TelemetryQueue : Fingerprint(
     parameters = listOf("Lorg/apache/avro/generic/GenericRecord;"),
     returnType = "V",
-    strings = listOf("writing", "staging"),
+    // Older builds write the record without first staging it, so "staging" is not in every release.
+    strings = listOf("writing"),
 )
 
 private object AdjustStart : Fingerprint(

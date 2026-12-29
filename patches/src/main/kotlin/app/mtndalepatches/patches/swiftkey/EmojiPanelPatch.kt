@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.mtndalepatches.patches.common.notNullOf
 import app.mtndalepatches.patches.common.indexOfFirstOf
 import app.mtndalepatches.patches.common.lastOf
@@ -241,11 +242,12 @@ val swiftKeyEmojiPanel = patch(
                 move-result-object v$found
             """.trimIndent(),
         )
-        val button = holdCode.withIndex().first { (_, instruction) ->
-            instruction.field?.type == emojiButton
-        }
-        val held = (button.value as TwoRegisterInstruction).registerA
-        hold.addInstructions(button.index + 1, "invoke-static/range {v$held .. v$held}, $EMOJI_LOCK->held(Ljava/lang/Object;)V")
+        // Some builds keep the button in an untyped field and cast it, so it is found by the first call made on it.
+        val button = holdCode.indexOfFirst { it.method?.definingClass == emojiButton }
+        check(button >= 0) { "Emoji panel: the held button is never used" }
+        val pressed = hold.getInstruction(button)
+        val held = (pressed as? Instruction35c)?.registerC ?: (pressed as RegisterRangeInstruction).startRegister
+        hold.addInstructions(button, "invoke-static/range {v$held .. v$held}, $EMOJI_LOCK->held(Ljava/lang/Object;)V")
 
         val popup = VariantPopup.method
         popup.implementation!!.instructions.withIndex()
@@ -338,7 +340,8 @@ val swiftKeyEmojiPanel = patch(
         // It announces changes through a store: an observable that can also hand out its current value.
         fun ClassDef.announcer() = superclass?.let { classDefByOrNull(it) }?.methods
             ?.singleOrNull { it.returnType == "V" && it.types() == listOf("I", "Ljava/lang/Object;") }
-        val storeField = recents.fields.single { classDefByOrNull(it.type)?.announcer() != null }
+        val storeField = recents.fields.singleOrNull { classDefByOrNull(it.type)?.announcer() != null }
+        check(storeField != null) { "Emoji panel: the Recent list no longer announces changes through a store of its own" }
         val store = classDefBy(storeField.type)
         val current = store.methods.single { it.returnType == "Ljava/lang/Object;" && it.parameterTypes.isEmpty() }
             .implementation!!.instructions.notNullOf { it.field }.name
