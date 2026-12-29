@@ -16,7 +16,8 @@ import java.util.List;
 
 /**
  * Two buttons of SwiftKey's own toolbar. SwiftKey draws, colors and reorders them like its other buttons.
- * The toolbar's item interface has renamed methods, so they are told apart by what they take and return.
+ * The toolbar's item interface has renamed methods, so they are told apart by what they take and return, and the
+ * press by the name the patch reads from SwiftKey.
  */
 public final class UndoRedo {
     private UndoRedo() {}
@@ -25,6 +26,9 @@ public final class UndoRedo {
     private static final int REDO = 0x4d540002;
 
     private static volatile WeakReference<InputMethodService> keyboard = new WeakReference<>(null);
+
+    // Filled in by the patch with SwiftKey's own name for the press method.
+    private static String pressName() { return ""; }
 
     public static void keyboardStarted(InputMethodService started) {
         keyboard = new WeakReference<>(started);
@@ -92,7 +96,7 @@ public final class UndoRedo {
             if (result == boolean.class) return bare;
             if (result == String.class) return label();
             if (result == void.class) {
-                act();
+                if (name.equals(pressName())) act();
                 return null;
             }
             if (result.isEnum()) return kind(result);

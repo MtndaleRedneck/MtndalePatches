@@ -1,5 +1,7 @@
 package app.mtndalepatches.patches.swiftkey
 
+import com.android.tools.smali.dexlib2.AccessFlags
+import app.mtndalepatches.patches.common.fillNames
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -106,6 +108,15 @@ val swiftKeyUndoRedo = patch(
             .flatMap { it.interfaces }
             .distinct()
             .single { name -> classDefByOrNull(name)?.methods?.any { it.name == "getItemId" } == true }
+        // A press is the interface's one abstract method that takes the press listener and returns nothing. The
+        // extension is told its name, so no other method a build may add counts as a press.
+        val presses = classDefByOrNull(button)!!.methods.filter {
+            AccessFlags.ABSTRACT.isSet(it.accessFlags) && it.returnType == "V" &&
+                it.parameterTypes.singleOrNull()?.startsWith("L") == true
+        }
+        check(presses.size == 1) { "Undo and redo: expected one press method on $button, found ${presses.map { it.name }}" }
+        mutableClassDefBy(UNDO_REDO).fillNames(mapOf("pressName" to presses.single().name))
+
         factory.addInstructionsWithLabels(
             0,
             """
