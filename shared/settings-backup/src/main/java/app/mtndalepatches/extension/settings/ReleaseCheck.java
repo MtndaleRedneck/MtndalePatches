@@ -76,7 +76,7 @@ public final class ReleaseCheck {
         BundleVersion installed = BundleVersion.parse(VERSION);
         if (installed == null) return "";
         BundleVersion stable = readFeedOrNull("main");
-        if (!installed.isDev()) return stable == null ? "" : stable.toString();
+        if (!installed.isDev()) return stable == null || stable.isDev() ? "" : stable.toString();
         BundleVersion dev = readFeedOrNull("dev");
         BundleVersion latest = dev == null || (stable != null && stable.compareTo(dev) >= 0) ? stable : dev;
         return latest == null ? "" : latest.toString();
@@ -107,7 +107,8 @@ public final class ReleaseCheck {
                 }
                 JSONObject release = new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
                 BundleVersion version = BundleVersion.parse(release.getString("version"));
-                if (version == null || ("dev".equals(branch) != version.isDev())) {
+                // Test versions are also published from main, so only the dev feed is held to one kind.
+                if (version == null || ("dev".equals(branch) && !version.isDev())) {
                     throw new IOException("Unrecognized release channel or version");
                 }
                 if (!(RELEASE_ASSET_ROOT + version + "/patches-" + version + ".mpp")

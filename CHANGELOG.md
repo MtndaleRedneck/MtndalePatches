@@ -1,3 +1,12 @@
+## 1.0.0-dev.44 (2026-12-29)
+
+Removed:
+- **SwiftKey:** map suggestions no longer show next to the paste suggestion after you copy text.
+
+Fixed:
+- **GitHub:** crash reports list every patch switch you have set.
+- **SwiftKey / GitHub / AccuWeather:** test versions no longer record a false update-check error, and can tell you when a newer release is out.
+
 ## 1.0.0-dev.43 (2026-12-29)
 
 Added:

@@ -49,7 +49,17 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     public static Drawable icon(Context context) { return new PatchIcon(context); }
     @Override protected String appName() { return "GitHub"; }
     @Override protected SharedPreferences preferences() { return LocalOptions.store(this); }
-    @Override protected java.util.Set<String> switchKeys() { return LocalOptions.backup(this).keys(); }
+    /** Every on or off switch of the patches, including those a settings backup leaves to the choice sheets. */
+    @Override protected java.util.Set<String> switchKeys() {
+        java.util.Set<String> keys = new java.util.HashSet<>(LocalOptions.backup(this).keys());
+        for (Features.Feature feature : Features.all()) keys.add(feature.id);
+        keys.add(HIDE_COPILOT_TAB);
+        // One switch per tab and per repository menu item, named after the app's own names for them.
+        for (String key : preferences().getAll().keySet()) {
+            if (key.startsWith("fakh_hide_tab_") || key.startsWith("fakh_repository_menu_hide_")) keys.add(key);
+        }
+        return keys;
+    }
     @Override protected boolean darkMode() { return LocalOptions.darkMode(this); }
     @Override protected boolean blackBackground() { return Features.on(AMOLED); }
     private String folder() {

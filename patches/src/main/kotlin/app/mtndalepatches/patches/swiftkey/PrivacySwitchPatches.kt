@@ -8,6 +8,14 @@ import app.mtndalepatches.patches.common.indexOfFirstOf
 import app.mtndalepatches.patches.common.SWIFTKEY_PASSWORD_CONFIG
 import app.mtndalepatches.patches.common.SWIFTKEY_TELEMETRY_CONFIG
 import app.mtndalepatches.patches.common.featureMarker
+import app.mtndalepatches.patches.common.addMethod
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -70,6 +78,12 @@ private object ClipActionOffered : Fingerprint(
     parameters = listOf("L"),
     strings = listOf("EntitySmartClipActions are not feature actions"),
 )
+
+/** The clipboard suggestion's button that opens a copied address in Bing Maps. */
+private object MapsClipAction : Fingerprint(name = "toString", strings = listOf("EntitySmartClipExternalAction(clipEntity="))
+
+/** The clipboard suggestion that pastes one thing found in the copied text, such as an address or an email. */
+private object FoundClipAction : Fingerprint(name = "toString", strings = listOf("EntitySmartClipInsertionAction(clipEntity="))
 
 private val passwordMarker = featureMarker(SWIFTKEY_PASSWORD_CONFIG)
 private val telemetryMarker = featureMarker(SWIFTKEY_TELEMETRY_CONFIG)
@@ -137,6 +151,83 @@ val swiftKeyHideTranslateChip = patch(
             """,
             ExternalLabel("stock", offered.getInstruction(0)),
         )
+    }
+}
+
+@Suppress("unused")
+val swiftKeyHideMapChips = patch(
+    description = "Hides the map suggestions that show next to the paste suggestion.",
+    default = true,
+) {
+    compatibleWith(SWIFTKEY)
+
+    execute {
+        val maps = MapsClipAction.originalClassDef.type
+        val found = FoundClipAction.originalClassDef
+        // Both suggestions keep what was found in one field, and what kind of thing it is in an enum.
+        val entity = found.fields.single { !AccessFlags.STATIC.isSet(it.accessFlags) }
+        val kind = classDefBy(entity.type).fields.single { field ->
+            !AccessFlags.STATIC.isSet(field.accessFlags) && classDefByOrNull(field.type)?.superclass == "Ljava/lang/Enum;"
+        }
+        check(classDefBy(kind.type).methods.single { it.name == "<clinit>" }.implementation!!.instructions.any {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "ADDRESS"
+        }) { "Map suggestions: the app no longer marks addresses" }
+
+        // The list of suggestions is built beside the method that says which actions are offered.
+        val owner = mutableClassDefBy(ClipActionOffered.method.definingClass)
+        val build = owner.methods.single { method ->
+            method.returnType == "Ljava/util/ArrayList;" && method.implementation?.instructions?.any {
+                it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == maps
+            } == true
+        }
+        val code = build.implementation!!
+        val self = code.registerCount - 1 - build.parameterTypes.size
+        check(self < 16 && code.instructions.none {
+            it.opcode.setsRegister() && (it as OneRegisterInstruction).registerA == self
+        }) { "Map suggestions: the list builder no longer keeps its own object" }
+
+        owner.addMethod(
+            "patch_dropMapSuggestions", listOf("Ljava/util/ArrayList;"), "V", locals = 3,
+            body = """
+                invoke-virtual {p1}, Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;
+                move-result-object v0
+                :next
+                invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+                move-result v1
+                if-eqz v1, :done
+                invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+                move-result-object v1
+                instance-of v2, v1, $maps
+                if-nez v2, :drop
+                instance-of v2, v1, ${found.type}
+                if-eqz v2, :next
+                check-cast v1, ${found.type}
+                iget-object v1, v1, $entity
+                iget-object v1, v1, $kind
+                invoke-virtual {v1}, Ljava/lang/Enum;->name()Ljava/lang/String;
+                move-result-object v1
+                const-string v2, "ADDRESS"
+                invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v1
+                if-eqz v1, :next
+                :drop
+                invoke-interface {v0}, Ljava/util/Iterator;->remove()V
+                goto :next
+                :done
+                return-void
+            """,
+        )
+        // Filtered on the way out, so what SwiftKey decides from the full list stays as it was.
+        val returns = code.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }
+        check(returns.isNotEmpty()) { "Map suggestions: the list builder no longer returns its list" }
+        for ((index, instruction) in returns.asReversed()) {
+            val list = (instruction as OneRegisterInstruction).registerA
+            check(list < 16) { "Map suggestions: the list is out of reach" }
+            build.addInstructions(
+                index,
+                "invoke-virtual {v$self, v$list}, ${owner.type}->patch_dropMapSuggestions(Ljava/util/ArrayList;)V",
+            )
+        }
     }
 }
 
