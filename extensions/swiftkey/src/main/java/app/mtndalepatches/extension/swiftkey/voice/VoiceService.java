@@ -521,7 +521,7 @@ public final class VoiceService extends RecognitionService {
                 }
 
                 @Override public void sentence(float[] samples) {
-                    later(() -> words.sentence(engine(model).decode(samples, s.names)));
+                    later(() -> words.sentence(engine(model).sentence(samples, s.names)));
                 }
             });
             short[] buffer = new short[512];

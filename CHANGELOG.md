@@ -1,3 +1,9 @@
+## 1.0.0-dev.45 (2026-12-29)
+
+Fixed:
+- **SwiftKey:** voice typing no longer lets your saved words put capitals on ordinary words in the middle of a sentence.
+- **SwiftKey:** the Tidy up buttons no longer sit on a white bar in a dark keyboard theme.
+
 ## 1.0.0-dev.44 (2026-12-29)
 
 Removed:

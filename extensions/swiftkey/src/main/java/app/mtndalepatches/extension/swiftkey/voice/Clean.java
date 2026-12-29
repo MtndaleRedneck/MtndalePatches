@@ -53,6 +53,54 @@ final class Clean {
         return GLUED.matcher(String.join(" ", kept)).replaceAll(" \\$");
     }
 
+    /** A capital and then small letters only: "Asking", not "I", "PR" or "iPhone". */
+    private static final Pattern TITLED = Pattern.compile("\\p{Lu}[\\p{Ll}'\u2019]+");
+
+    private static String bare(String token) {
+        return trimEnd(token, ".,?!;:").toLowerCase(Locale.ROOT);
+    }
+
+    /** Whether the token is a titled word that nothing before it explains: it doesn't open a sentence. */
+    private static boolean inside(String[] tokens, int at) {
+        String word = trimEnd(tokens[at], ".,?!;:");
+        return at > 0 && !ends(tokens[at - 1]) && TITLED.matcher(word).matches()
+                && !word.startsWith("I'") && !word.startsWith("I\u2019");
+    }
+
+    static boolean capitalInside(String text) {
+        String[] tokens = text.split(" +");
+        for (int i = 1; i < tokens.length; i++) if (inside(tokens, i)) return true;
+        return false;
+    }
+
+    /**
+     * The text with each capital inside a sentence dropped where the plain reading of the same audio wrote that word
+     * small. Words are lined up by their longest common run, so words the two readings differ on keep their capitals.
+     */
+    static String plainCapitals(String text, String plain) {
+        String[] a = text.split(" +");
+        String[] b = plain.split(" +");
+        int[][] common = new int[a.length + 1][b.length + 1];
+        for (int i = a.length - 1; i >= 0; i--) {
+            for (int j = b.length - 1; j >= 0; j--) {
+                common[i][j] = bare(a[i]).equals(bare(b[j])) ? common[i + 1][j + 1] + 1
+                        : Math.max(common[i + 1][j], common[i][j + 1]);
+            }
+        }
+        String[] out = a.clone();
+        for (int i = 0, j = 0; i < a.length && j < b.length; ) {
+            if (bare(a[i]).equals(bare(b[j]))) {
+                if (inside(a, i) && Character.isLowerCase(b[j].charAt(0))) {
+                    out[i] = Character.toLowerCase(a[i].charAt(0)) + a[i].substring(1);
+                }
+                i++;
+                j++;
+            } else if (common[i + 1][j] >= common[i][j + 1]) i++;
+            else j++;
+        }
+        return String.join(" ", out);
+    }
+
     /** Words to listen out for, as the keyboard sent them: plain words only, and not too many. */
     static String names(List<String> sent) {
         Set<String> names = new LinkedHashSet<>();

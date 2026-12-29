@@ -56,6 +56,16 @@ final class Engine {
         recognizer = new OfflineRecognizer(config.build());
     }
 
+    /**
+     * A finished sentence. Favouring words can also make the model write ordinary ones with capitals ("Stop Asking
+     * Me"), so where one turns up inside the sentence the same audio is read again without them for its capitals.
+     */
+    synchronized String sentence(float[] samples, String names) {
+        String text = decode(samples, names);
+        if (names.isEmpty() || !Clean.capitalInside(text)) return text;
+        return Clean.plainCapitals(text, decode(samples, ""));
+    }
+
     /** The names are words to favour, separated by "/". */
     synchronized String decode(float[] samples, String names) {
         OfflineStream stream = names.isEmpty() ? recognizer.createStream() : recognizer.createStream(names);

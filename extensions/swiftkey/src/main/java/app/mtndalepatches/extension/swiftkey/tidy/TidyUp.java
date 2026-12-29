@@ -501,12 +501,12 @@ public final class TidyUp {
         // there make way while these show.
         int[] at = new int[2];
         view.getLocationInWindow(at);
-        View mic = mic(view.getRootView(), rowTop(view), view.getHeight());
         int end = rowEnd(view);
         int width = Math.max(row.getMeasuredWidth(), end - at[0] - dp(service, MIC));
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        row.setBackgroundColor(mic != null && mic.getParent() instanceof View
-                ? TidyLook.of(service, (View) mic.getParent()).surface : look.surface);
+        // Painted like what it covers; read before the popup is up.
+        Integer covered = TidyLook.behind(view, Math.max(0, end - width), rowTop(view), width, view.getHeight());
+        row.setBackgroundColor(covered != null ? covered : look.surface);
         PopupWindow made = new PopupWindow(row, width, view.getHeight());
         made.setClippingEnabled(false);
         try {
