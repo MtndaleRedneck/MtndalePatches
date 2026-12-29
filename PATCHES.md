@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.42** (`main`) · **28 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.43** (`dev`) · **30 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -25,21 +25,21 @@
 
 | Patch | Details |
 |---|---|
-| **Code components** | Tab width, whitespace marks, diff signs, editor wrapping, code links, and code folding. |
-| **Comment components** | Bot and low-quality comments, hidden comment previews, mentions, short links, collapsible sections, and tables. |
-| **Copilot and analytics** | Hide the Copilot button and disclaimer, and turn off analytics. |
+| **Code components** | Adds tab width, whitespace marks, diff signs, editor wrapping, code links, and code folding. |
+| **Comment components** | Changes how bot and low-quality comments, hidden comment previews, mentions, short links, collapsible sections, and tables show. |
+| **Copilot and analytics** | Hides the Copilot button and disclaimer, and turns off analytics. |
 | **Download counts** | Shows how many times each release file was downloaded. |
-| **File viewer components** | HTML and SVG preview, image zoom, full-screen images, and Mermaid diagrams. |
-| **Haptic feedback** | Vibrate lightly on taps. |
-| **Home components** | Home page layout, header text, start page, and default search category. |
-| **Issue and pull request components** | Conventional commits, header labels, sorting, base branch, exact time, and issue forms. |
-| **Link handling** | Open pull requests from review links, and return to the repository from links. |
-| **Mtndale Patches** | The Mtndale Patches screen in GitHub settings, settings import and export, and crash reports. |
-| **Navigation bar components** | Tabs, swiping between them, labels, the glass bar, and bar size. |
-| **Notification components** | Bold unread and dimmer read notifications. |
-| **Profile components** | Follows-you note, join date, location links, and the contribution graph. |
-| **Repository components** | Repository menu and age, buttons, find on page, branches, commit tags, release swipe, and counts. |
-| **Theme** | AMOLED black, Material You, fonts, and icon-only floating buttons. |
+| **File viewer components** | Adds HTML and SVG preview, image zoom, full-screen images, and Mermaid diagrams. |
+| **Haptic feedback** | Adds haptic feedback to taps. |
+| **Home components** | Changes the Home page layout, header text, start page, and default search category. |
+| **Issue and pull request components** | Adds conventional commits, header labels, sorting, base branch, exact time, and issue forms. |
+| **Link handling** | Opens pull requests from review links, and returns to the repository from links. |
+| **Mtndale Patches** | Adds the Mtndale Patches screen to GitHub settings, with settings import and export, and crash reports. |
+| **Navigation bar components** | Changes the tabs, swiping between them, labels, the glass bar, and bar size. |
+| **Notification components** | Bolds unread notifications and dims read ones. |
+| **Profile components** | Adds the follows-you note, join date, location links, and the contribution graph. |
+| **Repository components** | Changes the repository menu and age, buttons, find on page, branches, commit tags, release swipe, and counts. |
+| **Theme** | Adds AMOLED black, Material You, fonts, and icon-only floating buttons. |
 
 ---
 
@@ -49,12 +49,14 @@
 
 | Patch | Details |
 |---|---|
-| **AI and privacy** | Hide AI extras and turn off usage telemetry. |
+| **AI and privacy** | Hides AI extras. |
 | **Better voice typing** | Replaces SwiftKey's voice typing model with NVIDIA's Parakeet, running locally on your phone. Automatically cleans up the text and adds proper punctuation. English only. |
-| **Clipboard shortcuts** | Clipboard shortcuts on the keyboard. |
-| **Clone** | Installs as a second copy next to the original. Cannot sign into your Microsoft account. The only way to sign in is to delete the original SwiftKey and patch without Clone.<br><sub>Options: Clone ID, App name</sub> |
+| **Clipboard shortcuts** | Adds clipboard shortcuts to the suggestion bar and the emoji key. |
+| **Clone** | Installs as a second copy next to the original. Cannot sign in to a Microsoft or Google account. The only way to sign in is to delete the original SwiftKey and patch without Clone.<br><sub>Options: Clone ID, App name</sub> |
+| **Emoji panel** | Adds one emoji tab with locked emoji, and can remove stickers and the camera. |
 | **Mtndale Patches** | Adds the Mtndale Patches screen to SwiftKey settings. Required. |
-| **Tidy up** | A Tidy up button rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch. |
-| **Toolbar components** | Modify toolbar components. |
+| **Telemetry** | Adds a switch that stops SwiftKey's usage records and Adjust tracking. |
+| **Tidy up** | Adds a Tidy up button that rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch. |
+| **Toolbar components** | Changes which toolbar buttons show, adds undo and redo, and more. |
 
 ---
