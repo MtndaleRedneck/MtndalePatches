@@ -1,3 +1,16 @@
+## 1.0.0-dev.43 (2026-12-29)
+
+Added:
+- **SwiftKey / GitHub / AccuWeather:** a tidier Mtndale Patches screen. Morphe Manager and GitHub repo buttons sit side by side, and crash reports can be opened, copied, or posted at any time.
+- **SwiftKey:** the emoji panel and telemetry blocking have their own patch switches. Check that both are ticked the next time you patch.
+
+Fixed:
+- **SwiftKey:** more patches keep working across small SwiftKey updates, including Tidy up, Clipboard shortcuts, and the toolbar.
+- **SwiftKey:** voice typing checks the microphone permission before opening the microphone.
+- **GitHub:** more patches keep working across GitHub updates, and a haptic feedback patching failure is fixed.
+- **AccuWeather:** the Settings row is safer against future app updates.
+- **SwiftKey / GitHub / AccuWeather:** clearer patch descriptions and error messages.
+
 ## 1.0.0-dev.42 (2026-12-28)
 
 Fixed:
