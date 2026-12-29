@@ -2,7 +2,8 @@ extension {
     name = "extensions/github.mpe"
 }
 
-configurations.configureEach {
+// Kotlin stays out of the extension. Only the app's own classpaths: lint's tools need it to run.
+configurations.matching { it.name.endsWith("RuntimeClasspath") || it.name.endsWith("CompileClasspath") }.configureEach {
     exclude(group = "org.jetbrains.kotlin")
 }
 
@@ -11,6 +12,8 @@ android {
     buildFeatures { buildConfig = true }
     sourceSets.getByName("main").java.srcDir("../../shared/settings-backup/src/main/java")
     defaultConfig {
+        // The oldest Android the patched app runs on.
+        minSdk = 32
         buildConfigField("String", "PATCH_BUNDLE_VERSION", "\"${rootProject.providers.gradleProperty("version").get()}\"")
     }
     compileSdk = 36

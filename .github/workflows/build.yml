@@ -27,7 +27,7 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash ./gradlew --no-daemon :patches:build :patches:checkAndroidApi :patches:generatePatchesList
+        run: bash ./gradlew --no-daemon build :patches:checkAndroidApi :patches:generatePatchesList
       - name: Check the patch list is current
         run: |
           diff <(git show HEAD:patches-list.json | jq 'del(.version)') <(jq 'del(.version)' patches-list.json)

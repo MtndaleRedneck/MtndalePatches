@@ -126,14 +126,21 @@ public final class ProfileAvatar {
                 try (InputStream in = connection.getInputStream()) {
                     Bitmap loaded = BitmapFactory.decodeStream(in);
                     if (loaded == null) return;
+                    // Encoded here, off the UI thread. It only replaces the saved picture if the account is still the same.
+                    File saved = File.createTempFile("avatar", null, cache(activity).getParentFile());
+                    try (OutputStream out = new FileOutputStream(saved)) {
+                        loaded.compress(Bitmap.CompressFormat.PNG, 100, out);
+                    }
                     activity.runOnUiThread(() -> {
                         // The account may have changed while this was loading.
-                        if (!login.equals(loadedFor)) return;
-                        try (OutputStream out = new FileOutputStream(cache(activity))) {
-                            loaded.compress(Bitmap.CompressFormat.PNG, 100, out);
+                        if (!login.equals(loadedFor)) {
+                            saved.delete();
+                            return;
+                        }
+                        if (saved.renameTo(cache(activity))) {
                             owner(activity).edit().putString("login", login).apply();
-                        } catch (Exception failure) {
-                            Failures.log(failure);
+                        } else {
+                            saved.delete();
                         }
                         show(loaded, login, bar);
                     });

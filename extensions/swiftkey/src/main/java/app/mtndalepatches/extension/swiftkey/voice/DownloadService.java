@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey.voice;
 
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -74,6 +75,8 @@ public final class DownloadService extends Service {
         return START_NOT_STICKY;
     }
 
+    // Without the notification permission Android drops the progress updates; the download itself carries on.
+    @SuppressLint("NotificationPermission")
     private void fetch(String model, String label, int id) throws IOException {
         NotificationManager manager = getSystemService(NotificationManager.class);
         long total = Store.bytes(model);

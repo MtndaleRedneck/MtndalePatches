@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.settings;
 
+import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -155,6 +156,8 @@ public abstract class SettingsBackupActivity extends Activity {
         }
     }
 
+    // For Android before 13. From 13 on, updateSystemBackOverride() takes Back over while work is running.
+    @SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { handleBack(); }
 
     private void handleBack() {

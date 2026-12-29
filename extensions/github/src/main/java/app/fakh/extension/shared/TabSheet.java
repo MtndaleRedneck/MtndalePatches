@@ -250,7 +250,9 @@ public final class TabSheet {
     public void close() {
         if (closing || scrim.getParent() == null) return;
         closing = true;
-        if (back != null) activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(back);
+        if (android.os.Build.VERSION.SDK_INT >= 33 && back != null) {
+            activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(back);
+        }
         back = null;
         View panel = scrim.getChildAt(0);
         scrim.animate().alpha(0f).setDuration(160).start();

@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.swiftkey.voice;
 
+import android.annotation.SuppressLint;
 import android.media.MediaPlayer;
 import android.media.AudioAttributes;
 import android.media.MediaDataSource;
@@ -203,6 +204,8 @@ public final class VoiceService extends RecognitionService {
         return engine;
     }
 
+    // The only caller has just checked the microphone permission.
+    @SuppressLint("MissingPermission")
     private AudioRecord recorder(Session s) {
         if (Build.VERSION.SDK_INT >= 31 && s.recordAs != null) {
             return new AudioRecord.Builder()
@@ -422,6 +425,11 @@ public final class VoiceService extends RecognitionService {
             });
             if (!asked) {
                 fail(s, SpeechRecognizer.ERROR_CLIENT);
+                return;
+            }
+            // Before making the recorder too: without the permission, building one can throw.
+            if (!eligible()) {
+                fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
                 return;
             }
             AudioRecord recorder = recorder(s);
