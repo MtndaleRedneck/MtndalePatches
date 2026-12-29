@@ -29,7 +29,11 @@ fun main(args: Array<String>) {
 private fun generatePatchList(version: String, patches: Set<Patch>) {
     val listJson = File("../patches-list.json")
 
-    val patchesMap = patches.sortedBy { it.name }.map { patch ->
+    // Some patches share a name, so the package name breaks the tie and keeps the output stable.
+    val sorted = patches.sortedWith(
+        compareBy({ it.name }, { it.compatibility?.firstOrNull()?.packageName ?: "" }),
+    )
+    val patchesMap = sorted.map { patch ->
         JsonPatch(
             name = patch.name!!,
             description = patch.description,

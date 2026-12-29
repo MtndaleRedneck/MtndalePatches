@@ -520,31 +520,38 @@
     },
     {
       "name": "Mtndale Patches",
-      "description": "Adds the Mtndale Patches screen to SwiftKey settings. Required.",
+      "description": "Adds the Mtndale Patches screen to AccuWeather settings. Required.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey Keyboard",
+          "packageName": "com.accuweather.android",
+          "name": "AccuWeather",
           "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0078D4",
+          "apkFileType": "APKS",
+          "appIconColor": "#F05514",
           "signatures": [
-            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+            "46120af63fcc75ca5844d181a87c66e284cb0e1d6b7f7fa56d3254720ba68e02"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.13.21.4",
+              "version": "21.2.3-1-rc",
               "versionCodes": {
-                "ARM64_V8A": 1236598848,
-                "ARMEABI_V7A": 1236598848,
-                "X86_64": 1236598848,
-                "X86": 1236598848
+                "ARM64_V8A": 210203001,
+                "ARMEABI_V7A": 210203001,
+                "X86_64": 210203001,
+                "X86": 210203001
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -585,38 +592,31 @@
     },
     {
       "name": "Mtndale Patches",
-      "description": "Adds the Mtndale Patches screen to AccuWeather settings. Required.",
+      "description": "Adds the Mtndale Patches screen to SwiftKey settings. Required.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.accuweather.android",
-          "name": "AccuWeather",
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
           "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#F05514",
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
           "signatures": [
-            "46120af63fcc75ca5844d181a87c66e284cb0e1d6b7f7fa56d3254720ba68e02"
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "21.2.3-1-rc",
+              "version": "9.13.21.4",
               "versionCodes": {
-                "ARM64_V8A": 210203001,
-                "ARMEABI_V7A": 210203001,
-                "X86_64": 210203001,
-                "X86": 210203001
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
               },
               "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
+              "minSdk": 26,
               "description": null
             }
           ]
