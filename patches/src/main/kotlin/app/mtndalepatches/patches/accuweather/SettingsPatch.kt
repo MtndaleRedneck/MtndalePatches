@@ -240,14 +240,15 @@ val accuWeatherPatchSettings: BytecodePatch = bytecodePatch(
                         it.parameterTypes.map(CharSequence::toString) == found.parameterTypes.map(CharSequence::toString)
                 }
                 taps.asReversed().forEach { index ->
-                    val value = (body[index] as TwoRegisterInstruction).registerA
+                    // The answer goes in a temporary register: the read below may use one register for both the row
+                    // and what it reads, and then writing that register here would lose the row.
                     val item = (body[index] as TwoRegisterInstruction).registerB
                     method.addInstructionsWithLabels(
                         index,
                         """
                             invoke-static/range { v$item .. v$item }, $MENU->open(Ljava/lang/Object;)Z
-                            move-result v$value
-                            if-nez v$value, :opened
+                            move-result t0
+                            if-nez t0, :opened
                         """,
                         ExternalLabel("opened", method.getInstruction(index + 2)),
                     )

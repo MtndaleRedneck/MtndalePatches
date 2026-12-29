@@ -176,7 +176,6 @@ val accuWeatherDetailRows = bytecodePatch(
                 invoke-static {v3}, $OPTIONS->hidesRow(I)Z
                 move-result v3
                 if-eqz v3, :next
-                :drop
                 invoke-interface {v0}, Ljava/util/Iterator;->remove()V
                 goto :next
                 :done
