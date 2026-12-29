@@ -82,3 +82,5 @@ patches/src/main/resources/swiftkey-voice contains, for 64-bit ARM Android:
 The speech model is not part of the patch bundle. The phone downloads it:
 - Parakeet TDT 0.6B v2 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), CC BY 4.0, int8 ONNX conversion
   by the sherpa-onnx project.
+
+  Enable Premium+ for AccuWeather, from github.com/NotknownnA/ KnownnPatches, commit 4cf0fcb (Constants.kt from cd59b33). GPLv3, copyright NotknownnA.
