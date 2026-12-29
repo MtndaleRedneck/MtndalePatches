@@ -1,5 +1,6 @@
 package app.mtndalepatches.patches.swiftkey
 
+import app.mtndalepatches.patches.common.requireMatches
 import app.mtndalepatches.patches.common.notNullOf
 import app.mtndalepatches.patches.common.indexOfFirstOf
 import app.mtndalepatches.patches.common.lastOf
@@ -224,16 +225,26 @@ val swiftKeyClipboardShortcuts = patch(
             instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
                 .firstOf { it.definingClass == toolbar.definingClass && it.type == type.toString() }
         }
-        check(ctor.registerCount == 31 && toolbar.parameters.size == 29)
-        val lastStore = instructions[toolbarEnd - 1] as TwoRegisterInstruction
-        check(lastStore.opcode == Opcode.IPUT_OBJECT && lastStore.registerA == 2 && lastStore.registerB == 1)
-        // Stock reuses both original argument registers before returning. Reload the initialized
-        // fields from p0 into dead registers instead of passing p1/p2 with invalid verifier types.
-        toolbar.addInstructions(toolbarEnd, """
-            iget-object v0, p0, $service
-            iget-object v2, p0, $model
-            invoke-static {v0, v2}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->attach(Landroid/inputmethodservice/InputMethodService;Ljava/lang/Object;)V
-        """.trimIndent())
+        // The constructor's last step is to keep a value in its own object, so p0 still holds the object there.
+        val self = ctor.registerCount - 1 - toolbar.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2.toInt() else 1 }
+        val lastStore = instructions[toolbarEnd - 1] as? TwoRegisterInstruction
+        check(lastStore?.opcode == Opcode.IPUT_OBJECT && lastStore.registerB == self) {
+            "Clipboard shortcuts: the toolbar constructor no longer ends by setting one of its own fields"
+        }
+        // The added method has registers of its own, so none has to be free in the constructor.
+        mutableClassDefBy(toolbar.definingClass).addMethod(
+            "patch_attachClipboard", emptyList(), "V", locals = 2,
+            body = """
+                iget-object v0, p0, $service
+                iget-object v1, p0, $model
+                invoke-static {v0, v1}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->attach(Landroid/inputmethodservice/InputMethodService;Ljava/lang/Object;)V
+                return-void
+            """,
+        )
+        toolbar.addInstructions(
+            toolbarEnd,
+            "invoke-virtual/range {p0 .. p0}, ${toolbar.definingClass}->patch_attachClipboard()V",
+        )
 
         // The key builder's fifth parameter is a key's actions, and their factory takes a callback that sets them up.
         val keyBuilder = StockKeyBuilder.method
@@ -439,15 +450,23 @@ val swiftKeyClipboardShortcuts = patch(
         val delegateClass = classDefBy(holdDelegate.definingClass)
         val delegateCode = holdDelegate.implementation!!.instructions.toList()
         // Before the hold is registered, the key is told to let go of its pressed state.
-        val letGo = delegateCode.indexOfFirstOf {
-            it.method?.let { call -> call.name == "<init>" && call.parameterTypes.size == 2 &&
-                call.parameterTypes[0].toString() == "I" } == true
+        // What is let go is state the delegate keeps in one of its own fields. Other constructors of the same shape
+        // elsewhere in the method take something else.
+        fun stateFor(index: Int): FieldReference? {
+            val call = delegateCode[index].method ?: return null
+            if (call.name != "<init>" || call.parameterTypes.size != 2 || call.parameterTypes[0].toString() != "I") return null
+            val argument = (delegateCode[index] as Instruction35c).registerE
+            val read = delegateCode.take(index).lastOrNull {
+                it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerA == argument
+            }?.field
+            return read?.takeIf { it.definingClass == holdDelegate.definingClass }
         }
+        val letGo = delegateCode.indices.firstOrNull { stateFor(it) != null }
+        check(letGo != null) { "Clipboard shortcuts: the call that lets go of a held key was not found" }
+        requireMatches(delegateCode.indices.filter { stateFor(it) != null }.map { delegateCode[it] }, 1)
         val release = delegateCode[letGo].method!!
         val pressed = (delegateCode[letGo] as Instruction35c).registerE
-        val stateRead = delegateCode.take(letGo).lastOf {
-            it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerA == pressed
-        }.field!!
+        val stateRead = stateFor(letGo)!!
 
         // The extension calls SwiftKey through its own interface: give Calls a method for each thing it needs, so
         // no scrambled name is looked up while the app runs.

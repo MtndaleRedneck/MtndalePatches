@@ -270,7 +270,9 @@ internal val swiftKeyGalleryVisibility = patch {
         ).method
         val stockList = list.implementation!!.instructions.toList()
         val adds = stockList.indices.single { stockList[it].field?.toString() == generation }
-        check(stockList[adds + 2].field?.toString() == morePacks)
+        // Some builds put null checks between the two tabs, so the next one is found rather than counted to.
+        val nextTab = (adds + 1 until minOf(adds + 9, stockList.size)).firstOrNull { stockList[it].field?.toString() == morePacks }
+        check(nextTab != null) { "Sticker gallery: the More packs tab no longer follows the Generation tab" }
         val item = (stockList[adds] as OneRegisterInstruction).registerA
         // The stock "no Dynamic Stickers" branch already targets this instruction. Replace it
         // in place so both stock branch paths pass through the new visibility check.
@@ -279,7 +281,7 @@ internal val swiftKeyGalleryVisibility = patch {
             move-result v$item
             if-nez v$item, :more_packs
             sget-object v$item, $generation
-        """.trimIndent(), ExternalLabel("more_packs", stockList[adds + 2]))
+        """.trimIndent(), ExternalLabel("more_packs", stockList[nextTab]))
 
         // An empty saved selection defaults to the native Generation page when present, or Recents.
         val find = pick.firstOf { it.findsTab() } as Instruction35c
@@ -302,12 +304,17 @@ internal val swiftKeyGalleryVisibility = patch {
         val shortcut = pick.indices.single { (pick[it] as? NarrowLiteralInstruction)?.narrowLiteral == 0x29 }
         val spare = (pick[shortcut] as OneRegisterInstruction).registerA
         val save = shortcut + 2
-        check(pick[shortcut + 1].opcode == Opcode.IF_NE && pick[save + 1].opcode == Opcode.NEW_INSTANCE)
+        // The save is a few instructions long (some builds load the tab first) and ends before the preference is read.
+        val read = (save + 1 until save + 5).firstOrNull { pick[it].opcode == Opcode.NEW_INSTANCE }
+        check(
+            pick[shortcut + 1].opcode == Opcode.IF_NE && read != null &&
+                (save until read).any { pick[it].method?.name == "putString" },
+        ) { "Sticker gallery: the save of the last tab for the Generation shortcut was not found" }
         selection.addInstructionsWithLabels(save, """
             invoke-static {}, $SWIFTKEY_RUNTIME/AiVisibility;->hideExtras()Z
             move-result v$spare
             if-nez v$spare, :read_preference
-        """.trimIndent(), ExternalLabel("read_preference", pick[save + 1]))
+        """.trimIndent(), ExternalLabel("read_preference", pick[read]))
 
         val insert = Fingerprint(
             returnType = "V",
