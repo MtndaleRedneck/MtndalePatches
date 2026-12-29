@@ -18,7 +18,11 @@ jobs:
           fetch-depth: 0
       - name: Release notes label each changed app (pending version only)
         run: python3 scripts/check_release_notes.py
+      # Dependabot's own pull requests cannot read the pattern secret, and the secret cannot be read back to copy it
+      # to Dependabot's secrets. Their diffs are version bumps with no text of ours, so only these two steps are
+      # skipped, only on a pull request run that Dependabot itself started. Every push is still scanned.
       - name: Load patterns (fails closed if secret missing)
+        if: ${{ !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
         env:
           PG_PATTERNS: ${{ secrets.PRIVACY_GUARD_PATTERNS }}
         run: |
@@ -32,6 +36,7 @@ jobs:
           # The first name alone is public. Full names, emails, notes and longer forms still block.
           printf '\nALLOW\tname\tfirst-name\t%s\n' '(?<![\w.@+-])(?<!per )(?<!as )(?<!said )(?<!asked )ezzy(?![\w@+-])(?![ \t]+(?-i:[A-Z]))(?![._-]\w)' >> "$RUNNER_TEMP/pg.txt"
       - name: Scan
+        if: ${{ !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
