@@ -66,6 +66,7 @@ internal val apiTokenPatch = bytecodePatch {
         val bearerAt = instructions.indexOfFirst {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Bearer "
         }
+        check(bearerAt >= 0) { "API token: the signer no longer builds a Bearer header" }
         val headerAt = (bearerAt + 1 until instructions.size).firstOrNull { index ->
             val ref = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
             instructions[index].opcode == Opcode.INVOKE_VIRTUAL && ref != null &&
