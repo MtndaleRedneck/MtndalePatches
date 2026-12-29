@@ -45,7 +45,9 @@ val githubRepositoryImageZoom = patch(
         }
         val target = (view.value as Instruction21c).registerA
         val invoke = constructor.value as Instruction35c
-        check(view.index == 0 && constructor.index == 3 && invoke.registerC == target && invoke.registerCount == 2)
+        check(view.index < constructor.index && invoke.registerC == target && invoke.registerCount == 2) {
+            "Repository image zoom: the image view is not built from a context as expected"
+        }
         method.replaceInstruction(constructor.index,
             "invoke-direct {v$target, v${invoke.registerD}}, $ZOOM_VIEW-><init>(Landroid/content/Context;)V")
         method.replaceInstruction(view.index, "new-instance v$target, $ZOOM_VIEW")
