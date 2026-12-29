@@ -1,3 +1,11 @@
+## 1.0.0-dev.41 (2026-12-28)
+
+Fixed:
+- **AccuWeather:** the patched app should open faster. Its code is now stored the way the original app stores it, so the app file is bigger.
+
+Not tried on a phone:
+- **AccuWeather:** everything in this release. The speed change was timed on a virtual phone, patched from the command line, not from Morphe Manager.
+
 ## 1.0.0-dev.40 (2026-12-28)
 
 Added:

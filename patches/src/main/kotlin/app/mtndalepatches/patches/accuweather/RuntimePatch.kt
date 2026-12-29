@@ -43,6 +43,6 @@ private val startupProvider = resourcePatch {
 
 /** The code behind the switches. Every patch with a switch depends on it. */
 internal val accuWeatherRuntime = bytecodePatch {
-    dependsOn(startupProvider)
+    dependsOn(startupProvider, storedDex)
     extendWith("extensions/accuweather.mpe")
 }
