@@ -40,12 +40,19 @@ public final class TidyLook {
                 at = at.getParent() instanceof View ? (View) at.getParent() : null) {
             Drawable background = at.getBackground();
             if (background == null || at.getWidth() < 2 || at.getHeight() < 2) continue;
-            Bitmap pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(pixel);
-            canvas.translate(-2, -at.getHeight() / 2f);
-            background.draw(canvas);
-            int color = pixel.getPixel(0, 0);
-            pixel.recycle();
+            int color;
+            try {
+                Bitmap pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(pixel);
+                canvas.translate(-2, -at.getHeight() / 2f);
+                background.draw(canvas);
+                color = pixel.getPixel(0, 0);
+                pixel.recycle();
+            } catch (RuntimeException unreadable) {
+                // One background that can't be drawn here must not cost the button.
+                Failures.log(unreadable);
+                continue;
+            }
             if (Color.alpha(color) > 0x80) {
                 surface = color | 0xff000000;
                 break;
