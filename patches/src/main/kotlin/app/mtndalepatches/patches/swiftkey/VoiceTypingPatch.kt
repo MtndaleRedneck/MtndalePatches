@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import app.mtndalepatches.patches.common.requireMatches
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -20,6 +21,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
@@ -31,19 +33,41 @@ private const val VOICE = "$SWIFTKEY_RUNTIME/VoiceRoute;"
 private const val NAMES = "$SWIFTKEY_RUNTIME/VoiceNames;"
 private const val TIDY = "$SWIFTKEY_RUNTIME/tidy/TidyUp;"
 
-/** SwiftKey's listener for one dictation. */
-private fun listener(name: String, vararg parameters: String) = Fingerprint(
-    definingClass = "Lx50/w0;",
-    name = name,
-    parameters = parameters.toList(),
+// SwiftKey's own class names change from one release to the next, so these go by the Android speech APIs.
+
+/** Where SwiftKey makes a recognizer, gives it a listener, and starts it. */
+private object RecognizerStart : Fingerprint(
+    parameters = listOf("Ljava/lang/Object;"),
     returnType = "V",
+    filters = listOf(
+        methodCall(definingClass = "Landroid/speech/SpeechRecognizer;", name = "setRecognitionListener"),
+        methodCall(definingClass = "Landroid/speech/SpeechRecognizer;", name = "startListening"),
+    ),
 )
 
 /** Where SwiftKey throws its recognizer away. A tap on the mic ends a dictation here, with no results callback. */
 private object StockRecognizerEnd : Fingerprint(
-    definingClass = "Lx50/n;",
-    name = "destroy",
+    classFingerprint = RecognizerStart,
     parameters = emptyList(),
+    returnType = "V",
+    filters = listOf(methodCall(definingClass = "Landroid/speech/SpeechRecognizer;", name = "destroy")),
+)
+
+/** SwiftKey's listener for one dictation. */
+private object DictationListener : Fingerprint(
+    name = "onReadyForSpeech",
+    parameters = listOf("Landroid/os/Bundle;"),
+    returnType = "V",
+    custom = { _, classDef ->
+        "Landroid/speech/RecognitionListener;" in classDef.interfaces &&
+            classDef.methods.any { it.name == "onSegmentResults" }
+    },
+)
+
+private fun listener(name: String, vararg parameters: String) = Fingerprint(
+    classFingerprint = DictationListener,
+    name = name,
+    parameters = parameters.toList(),
     returnType = "V",
 )
 
@@ -89,16 +113,9 @@ private val tidyHooks = bytecodePatch {
         }
         StockRecognizerEnd.method.addInstructions(0, "invoke-static/range {p0 .. p0}, $TIDY->stopped(Ljava/lang/Object;)V")
         // Which holder each listener belongs to, so throwing away an older recognizer ends nothing.
-        val starting = Fingerprint(
-            definingClass = "Lx50/n;",
-            name = "m",
-            parameters = listOf("Ljava/lang/Object;"),
-            returnType = "V",
-        ).method
-        val set = starting.implementation!!.instructions.withIndex().single {
-            ((it.value as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setRecognitionListener"
-        }
-        val listenerRegister = (set.value as Instruction35c).registerD
+        val starting = RecognizerStart.method
+        val set = RecognizerStart.instructionMatches.first()
+        val listenerRegister = set.getInstruction<FiveRegisterInstruction>().registerD
         starting.addInstructions(set.index, "invoke-static {p0, v$listenerRegister}, $TIDY->attached(Ljava/lang/Object;Ljava/lang/Object;)V")
         StockInputStart.method.addInstructions(
             0,
