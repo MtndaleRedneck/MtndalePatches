@@ -2,6 +2,7 @@ package app.mtndalepatches.extension.settings;
 
 import android.app.Activity;
 import java.util.TreeSet;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.Map;
 import java.util.Locale;
@@ -122,8 +123,8 @@ public final class CrashReporter extends ContentProvider {
     }
 
     /** The report from the settings screen. It works with or without a crash. */
-    static void showReport(Activity activity, SharedPreferences switches) {
-        String report = fullReport(activity, switches);
+    static void showReport(Activity activity, SharedPreferences switches, Set<String> keys) {
+        String report = fullReport(activity, switches, keys);
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle("Crash report")
                 .setView(details(builder.getContext(), report))
@@ -140,13 +141,13 @@ public final class CrashReporter extends ContentProvider {
     }
 
     /**
-     * Versions, the phone, the installed patches, on or off switches, errors the patches carried on past, the last
-     * crash, and why Android last closed the app. No text the user typed: only switch names and their on or off
-     * state are read from the settings, and no exception messages.
+     * Versions, the phone, the installed features, the patches' own on or off switches, errors the patches carried on past, the last
+     * crash, and why Android last closed the app. No text the user typed: only the patches' own switch names and their on or off
+     * state are reported from the settings, and no exception messages.
      */
-    private static String fullReport(Context context, SharedPreferences switches) {
+    private static String fullReport(Context context, SharedPreferences switches, Set<String> keys) {
         StringBuilder text = new StringBuilder(header(context));
-        text.append("\n\nPatches:");
+        text.append("\n\nFeatures:");
         try {
             Bundle data = context.getPackageManager()
                     .getApplicationInfo(context.getPackageName(), PackageManager.GET_META_DATA).metaData;
@@ -160,7 +161,7 @@ public final class CrashReporter extends ContentProvider {
         }
         text.append("\n\nSwitches you have set:");
         for (Map.Entry<String, ?> entry : new TreeMap<String, Object>(switches.getAll()).entrySet()) {
-            if (entry.getValue() instanceof Boolean) {
+            if (keys.contains(entry.getKey()) && entry.getValue() instanceof Boolean) {
                 text.append("\n  ").append(entry.getKey()).append((Boolean) entry.getValue() ? ": on" : ": off");
             }
         }

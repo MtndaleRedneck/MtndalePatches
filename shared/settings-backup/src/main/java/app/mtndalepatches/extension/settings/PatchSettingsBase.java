@@ -1,5 +1,6 @@
 package app.mtndalepatches.extension.settings;
 
+import java.util.Set;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -54,6 +55,8 @@ public abstract class PatchSettingsBase extends Activity {
     protected abstract String appName();
     protected abstract boolean darkMode();
     protected abstract SharedPreferences preferences();
+    /** The keys of the patches' own switches. A crash report lists no other setting. */
+    protected abstract Set<String> switchKeys();
     /** Adds the app's own switches between the header cards and the backup card. */
     protected abstract void featureSections();
     /** Paths of the settings added since dev.4, as {@code "Folder/Title"}. Earlier entries are never removed. */
@@ -188,7 +191,7 @@ public abstract class PatchSettingsBase extends Activity {
                     v -> startActivityForResult(backupScreen, RESTORE_SETTINGS));
         }
         if (CrashReporter.installed(this)) {
-            cardRow(updates, "Crash reports", v -> CrashReporter.showReport(this, preferences()));
+            cardRow(updates, "Crash reports", v -> CrashReporter.showReport(this, preferences(), switchKeys()));
         }
         featureSections();
         showUpdateNotice();

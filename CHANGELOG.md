@@ -2,6 +2,7 @@
 
 Added:
 - **SwiftKey / GitHub / AccuWeather:** a tidier Mtndale Patches screen. Morphe Manager and GitHub repo buttons sit side by side, and crash reports can be opened, copied, or posted at any time.
+- **SwiftKey / GitHub / AccuWeather:** crash reports are now always on, including for anyone who had turned them off.
 - **SwiftKey:** the emoji panel and telemetry blocking have their own patch switches. Check that both are ticked the next time you patch.
 
 Fixed:

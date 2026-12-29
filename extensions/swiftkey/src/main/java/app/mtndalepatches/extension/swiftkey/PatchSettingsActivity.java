@@ -35,6 +35,15 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     @Override protected String appName() { return "SwiftKey"; }
     @Override protected void buzz(View pressed) { ClipboardShortcuts.vibrateLikeAKey(pressed); }
     @Override protected SharedPreferences preferences() { return PatchPreferences.get(this); }
+    @Override protected java.util.Set<String> switchKeys() {
+        return new java.util.HashSet<>(java.util.Arrays.asList(
+            PatchPreferences.SUGGESTION_CLIPBOARD, PatchPreferences.EMOJI_HOLD, PatchPreferences.HIDE_AI_EXTRAS,
+            PatchPreferences.PASSWORD_TOOLBAR, PatchPreferences.TELEMETRY_OFF, PatchPreferences.HIDE_SYNC_ROW,
+            PatchPreferences.SETTINGS_DARK, PatchPreferences.BACK_CLOSES_CLIPBOARD, PatchPreferences.HIDE_STICKERS,
+            PatchPreferences.HIDE_CAMERA, PatchPreferences.COMBINED_EMOJI, PatchPreferences.TIDY_UP,
+            PatchPreferences.SAVE_WORD, PatchPreferences.UNDO_REDO, PatchPreferences.HIDE_TRANSLATOR,
+            PatchPreferences.HIDE_REWARDS, PatchPreferences.HIDE_WRITING_ASSISTANT));
+    }
     @Override protected boolean darkMode() {
         return PatchPreferences.get(this).getBoolean(PatchPreferences.SETTINGS_DARK,
             (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);

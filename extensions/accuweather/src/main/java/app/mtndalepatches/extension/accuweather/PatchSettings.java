@@ -13,6 +13,12 @@ public final class PatchSettings extends PatchSettingsBase {
 
     @Override protected String appName() { return "AccuWeather"; }
     @Override protected SharedPreferences preferences() { return Options.store(this); }
+    @Override protected java.util.Set<String> switchKeys() {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (String[] item : Options.SWITCHES) keys.add(item[1]);
+        keys.add(Options.SETTINGS_DARK);
+        return keys;
+    }
     @Override protected boolean darkMode() { return Options.store(this).getBoolean(Options.SETTINGS_DARK, true); }
     @Override protected Runnable appearanceToggle() {
         return () -> preferences().edit().putBoolean(Options.SETTINGS_DARK, !dark).apply();

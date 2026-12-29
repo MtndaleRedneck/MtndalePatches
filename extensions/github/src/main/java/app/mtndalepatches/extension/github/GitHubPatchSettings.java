@@ -49,6 +49,7 @@ public final class GitHubPatchSettings extends PatchSettingsBase {
     public static Drawable icon(Context context) { return new PatchIcon(context); }
     @Override protected String appName() { return "GitHub"; }
     @Override protected SharedPreferences preferences() { return LocalOptions.store(this); }
+    @Override protected java.util.Set<String> switchKeys() { return LocalOptions.backup(this).keys(); }
     @Override protected boolean darkMode() { return LocalOptions.darkMode(this); }
     @Override protected boolean blackBackground() { return Features.on(AMOLED); }
     private String folder() {
