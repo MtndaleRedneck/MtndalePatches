@@ -11,6 +11,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22c
@@ -99,40 +100,50 @@ internal val githubPatchSettings = patch {
         val clickReferences = click.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
         check("$PREF->${intent.name}:$INTENT" in clickReferences && "${CONTEXT}->startActivity($INTENT)V" in clickReferences)
         val start = ApplicationStart.method
-        val boot = start.implementation!!.instructions
-        val superCall = boot[1] as Instruction35c
-        check(superCall.opcode == Opcode.INVOKE_SUPER && superCall.registerCount == 1 && superCall.registerC == 0)
-        val parent = classDefBy(APP).superclass
-        check(superCall.reference.toString() == "$parent->onCreate()V")
-        start.addInstructions(2, "invoke-static {v0}, $LOCAL_OPTIONS->initialize($CONTEXT)V")
+        val superName = "${classDefBy(APP).superclass}->onCreate()V"
+        val superCall = start.implementation!!.instructions.indexOfFirst {
+            it.opcode == Opcode.INVOKE_SUPER && (it as ReferenceInstruction).reference.toString() == superName
+        }
+        check(superCall >= 0) { "Settings row: GitHubApplication.onCreate no longer calls $superName" }
+        start.addInstructions(superCall + 1, "invoke-static/range {p0 .. p0}, $LOCAL_OPTIONS->initialize($CONTEXT)V")
 
         val builder = SettingsBuilder.method
         val instructions = builder.implementation!!.instructions.toList()
         val calls = instructions.map { (it as? ReferenceInstruction)?.reference as? MethodReference }
         fun MethodReference.takes(vararg types: String) = parameterTypes.map(CharSequence::toString) == types.toList()
         // The row goes in as soon as the empty screen exists, ahead of every stock row: that is when the screen is
-        // handed its manager, the first call that takes anything but text.
-        val screenReady = instructions.withIndex().firstOf(6) { (index, _) ->
-            calls[index]?.let { it.definingClass == PREF && it.returnType == "V" && it.parameterTypes.size == 1 } == true
+        // handed its manager, the first call that takes anything but text or a flag.
+        val screenReady = calls.indices.firstOrNull { index ->
+            calls[index]?.let {
+                it.definingClass == PREF && it.returnType == "V" && it.parameterTypes.size == 1 &&
+                    it.parameterTypes.single().toString().let { type ->
+                        type.startsWith("L") && type != "Ljava/lang/String;" && type != "Ljava/lang/CharSequence;"
+                    }
+            } == true
         }
-        check(!calls[screenReady.index]!!.takes("Ljava/lang/String;"))
+        check(screenReady != null) { "Settings row: the call that hands the screen its manager was not found" }
         val context = calls.filterNotNull().firstOf { it.returnType == CONTEXT && it.takes() }
         // A row is keyed, then titled with a string resource, then told it changed.
         val keyed = instructions.indexOfFirstOf {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "key_notifications"
         }
         val setKey = calls.drop(keyed).filterNotNull().first()
-        check(setKey.definingClass == PREF && setKey.takes("Ljava/lang/String;") && setKey.returnType == "V")
-        val titled = calls.indices.firstOf(21) { index ->
+        check(setKey.definingClass == PREF && setKey.takes("Ljava/lang/String;") && setKey.returnType == "V") {
+            "Settings row: the call that keys a row was not found"
+        }
+        check(screenReady < keyed) { "Settings row: the screen gets its manager after the first row" }
+        val titled = calls.indices.firstOrNull { index ->
             index > 0 && calls[index]?.let { it.definingClass == PREF && it.takes("Ljava/lang/String;") } == true &&
                 instructions[index - 1].opcode == Opcode.MOVE_RESULT_OBJECT
         }
+        check(titled != null) { "Settings row: no call titles a row with a string" }
         val setTitle = calls[titled]!!
         val changed = calls[titled + 1]!!
-        check(setTitle.name != setKey.name && changed.definingClass == PREF && changed.takes() && changed.returnType == "V")
+        check(setTitle.name != setKey.name && changed.definingClass == PREF && changed.takes() && changed.returnType == "V") {
+            "Settings row: a row is no longer keyed, titled, then told it changed"
+        }
         val add = calls.filterNotNull().firstOf { it.definingClass == GROUP && it.takes(PREF) && it.returnType == "V" }
-        val ready = screenReady.value as Instruction35c
-        check(builder.implementation!!.registerCount == 15 && ready.registerC == 3)
+        val screen = (instructions[screenReady] as FiveRegisterInstruction).registerC
         // Reuse the stock divider layout between sections.
         val dividerStore = instructions.withIndex().first { (_, ins) ->
             ins.opcode == Opcode.IPUT && (ins as ReferenceInstruction).reference.toString().startsWith("$PREF->")
@@ -174,6 +185,6 @@ internal val githubPatchSettings = patch {
             return-void
         """.trimIndent())
         mutableClassDefBy(SETTINGS).methods.add(method)
-        builder.addInstructions(screenReady.index + 1, "invoke-static {v14, v3}, $SETTINGS->$INSTALL($SETTINGS$SCREEN)V")
+        builder.addInstructions(screenReady + 1, "invoke-static {p0, v$screen}, $SETTINGS->$INSTALL($SETTINGS$SCREEN)V")
     }
 }
