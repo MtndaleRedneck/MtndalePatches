@@ -1,6 +1,18 @@
 package app.mtndalepatches.extension.settings;
 
 import android.app.Activity;
+import java.util.TreeSet;
+import java.util.TreeMap;
+import java.util.Map;
+import java.util.Locale;
+import java.util.List;
+import java.util.Date;
+import java.text.SimpleDateFormat;
+import java.io.IOException;
+import android.content.pm.PackageManager;
+import android.app.ApplicationExitInfo;
+import android.app.ActivityManager;
+import android.annotation.TargetApi;
 import android.app.AlertDialog;
 import android.app.Application;
 import android.content.ActivityNotFoundException;
@@ -26,28 +38,20 @@ import java.nio.file.Files;
 import java.util.function.Consumer;
 
 /**
- * Keeps the last crash on the phone and offers it the next time a screen of the app opens. Nothing is sent by itself.
- * Exception messages are left out, since they can hold text the user typed. It is a provider only so that Android
+ * Keeps the last crash on the phone and offers it the next time a screen of the app opens. The settings screen can
+ * also show a report at any time, with or without a crash. Nothing is sent by itself. Exception messages are left out, since they can hold text the user typed. It is a provider only so that Android
  * starts it with the app.
  */
 public final class CrashReporter extends ContentProvider {
     private static final String FILE = "mtndale_crash.txt";
+    /** A crash that has been offered, kept for the report on the settings screen. */
+    private static final String SEEN = "mtndale_crash_last.txt";
     private static final int LIMIT = 4000;
+    private static final String MARKERS = "app.mtndalepatches.enabled.";
     private static boolean showing;
-
-    private static SharedPreferences switches(Context context) {
-        return context.getSharedPreferences("mtndale_crash", Context.MODE_PRIVATE);
-    }
 
     static boolean installed(Context context) {
         return context.getPackageManager().resolveContentProvider(context.getPackageName() + ".mtndale.crash", 0) != null;
-    }
-
-    static boolean enabled(Context context) { return switches(context).getBoolean("enabled", true); }
-
-    static void setEnabled(Context context, boolean on) {
-        switches(context).edit().putBoolean("enabled", on).apply();
-        if (!on) new File(context.getFilesDir(), FILE).delete();
     }
 
     @Override public boolean onCreate() {
@@ -66,7 +70,7 @@ public final class CrashReporter extends ContentProvider {
         Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, failure) -> {
             try {
-                if (enabled(context)) Files.write(new File(context.getFilesDir(), FILE).toPath(),
+                Files.write(new File(context.getFilesDir(), FILE).toPath(),
                         describe(context, failure).getBytes(StandardCharsets.UTF_8));
             } catch (Throwable ignored) {
                 // Never stand in the way of the app's own crash handling.
@@ -91,10 +95,8 @@ public final class CrashReporter extends ContentProvider {
     }
 
     private static String describe(Context context, Throwable failure) {
-        StringBuilder text = new StringBuilder();
-        text.append(appName(context)).append(' ').append(appVersion(context))
-                .append("\nPatch ").append(ReleaseCheck.VERSION)
-                .append("\nAndroid ").append(Build.VERSION.RELEASE).append(", ").append(Build.MODEL);
+        StringBuilder text = new StringBuilder(header(context));
+        text.append("\nCrashed ").append(time(System.currentTimeMillis()));
         for (Throwable cause = failure; cause != null && text.length() < LIMIT; cause = cause.getCause()) {
             text.append(cause == failure ? "\n" : "\nCaused by ").append(cause.getClass().getName());
             for (StackTraceElement frame : cause.getStackTrace()) {
@@ -103,6 +105,116 @@ public final class CrashReporter extends ContentProvider {
             }
         }
         return text.toString();
+    }
+
+    private static String header(Context context) {
+        return appName(context) + ' ' + appVersion(context)
+                + "\nPatch " + ReleaseCheck.VERSION
+                + "\nAndroid " + Build.VERSION.RELEASE + ", " + Build.MODEL;
+    }
+
+    private static String time(long millis) {
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(millis));
+    }
+
+    private static void seen(File file) {
+        if (!file.renameTo(new File(file.getParentFile(), SEEN))) file.delete();
+    }
+
+    /** The report from the settings screen. It works with or without a crash. */
+    static void showReport(Activity activity, SharedPreferences switches) {
+        String report = fullReport(activity, switches);
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+        builder.setTitle("Crash report")
+                .setView(details(builder.getContext(), report))
+                .setNeutralButton("Close", (d, which) -> buzz(d, which))
+                .setNegativeButton("Copy", (d, which) -> {
+                    buzz(d, which);
+                    copy(activity, report);
+                })
+                .setPositiveButton("Report on GitHub", (d, which) -> {
+                    buzz(d, which);
+                    report(activity, report, "");
+                })
+                .show();
+    }
+
+    /**
+     * Versions, the phone, the installed patches, on or off switches, errors the patches carried on past, the last
+     * crash, and why Android last closed the app. No text the user typed: only switch names and their on or off
+     * state are read from the settings, and no exception messages.
+     */
+    private static String fullReport(Context context, SharedPreferences switches) {
+        StringBuilder text = new StringBuilder(header(context));
+        text.append("\n\nPatches:");
+        try {
+            Bundle data = context.getPackageManager()
+                    .getApplicationInfo(context.getPackageName(), PackageManager.GET_META_DATA).metaData;
+            if (data != null) {
+                for (String key : new TreeSet<>(data.keySet())) {
+                    if (key.startsWith(MARKERS)) text.append("\n  ").append(key.substring(MARKERS.length()));
+                }
+            }
+        } catch (PackageManager.NameNotFoundException | RuntimeException unavailable) {
+            Failures.log(unavailable);
+        }
+        text.append("\n\nSwitches you have set:");
+        for (Map.Entry<String, ?> entry : new TreeMap<String, Object>(switches.getAll()).entrySet()) {
+            if (entry.getValue() instanceof Boolean) {
+                text.append("\n  ").append(entry.getKey()).append((Boolean) entry.getValue() ? ": on" : ": off");
+            }
+        }
+        text.append("\n\nErrors the patches carried on past since the app started:");
+        List<String> errors = Failures.recent();
+        if (errors.isEmpty()) text.append(" none");
+        for (String error : errors) text.append('\n').append(error);
+        text.append("\n\nLast crash:");
+        File file = new File(context.getFilesDir(), FILE);
+        if (!file.exists()) file = new File(context.getFilesDir(), SEEN);
+        if (!file.exists()) {
+            text.append(" none recorded");
+        } else {
+            try {
+                text.append('\n').append(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+            } catch (IOException unreadable) {
+                Failures.log(unreadable);
+                text.append(" could not be read");
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 30) exits(context, text);
+        return text.toString();
+    }
+
+    /** Only the kind of exit and its time: Android's description of an exit is left out. */
+    @TargetApi(30)
+    private static void exits(Context context, StringBuilder text) {
+        text.append("\n\nTimes Android closed the app for a problem:");
+        int found = 0;
+        try {
+            ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            for (ApplicationExitInfo exit : manager.getHistoricalProcessExitReasons(null, 0, 30)) {
+                String why = why(exit.getReason());
+                if (why == null) continue;
+                text.append("\n  ").append(time(exit.getTimestamp())).append(' ').append(why);
+                if (++found == 5) break;
+            }
+        } catch (RuntimeException unavailable) {
+            Failures.log(unavailable);
+        }
+        if (found == 0) text.append(" none recorded");
+    }
+
+    @TargetApi(30)
+    private static String why(int reason) {
+        switch (reason) {
+            case ApplicationExitInfo.REASON_CRASH: return "crash";
+            case ApplicationExitInfo.REASON_CRASH_NATIVE: return "native crash";
+            case ApplicationExitInfo.REASON_ANR: return "froze";
+            case ApplicationExitInfo.REASON_LOW_MEMORY: return "low memory";
+            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "used too many resources";
+            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "failed to start";
+            default: return null;
+        }
     }
 
     private static void offer(Application application) {
@@ -128,7 +240,6 @@ public final class CrashReporter extends ContentProvider {
     private static void show(Activity activity) {
         File file = new File(activity.getFilesDir(), FILE);
         if (showing || !file.exists()) return;
-        if (!enabled(activity)) return;
         try {
             String report = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             AlertDialog.Builder builder = new AlertDialog.Builder(activity);
@@ -137,17 +248,17 @@ public final class CrashReporter extends ContentProvider {
                     .setView(details(builder.getContext(), report))
                     .setNeutralButton("Close", (d, which) -> {
                         buzz(d, which);
-                        file.delete();
+                        seen(file);
                     })
                     .setNegativeButton("Copy", (d, which) -> {
                         buzz(d, which);
                         copy(activity, report);
-                        file.delete();
+                        seen(file);
                     })
                     .setPositiveButton("Report on GitHub", (d, which) -> {
                         buzz(d, which);
-                        report(activity, report);
-                        file.delete();
+                        report(activity, report, " closed unexpectedly");
+                        seen(file);
                     })
                     .create();
             dialog.setOnDismissListener(d -> showing = false);
@@ -183,10 +294,10 @@ public final class CrashReporter extends ContentProvider {
         if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("Crash details", report));
     }
 
-    private static void report(Activity activity, String report) {
+    private static void report(Activity activity, String report, String what) {
         Uri url = Uri.parse(ReleaseCheck.ISSUES_URL + "/new").buildUpon()
                 .appendQueryParameter("template", "bug_report.yml")
-                .appendQueryParameter("title", "Bug: " + appName(activity) + " closed unexpectedly")
+                .appendQueryParameter("title", "Bug: " + appName(activity) + what)
                 .appendQueryParameter("app", appName(activity))
                 .appendQueryParameter("app-version", appVersion(activity))
                 .appendQueryParameter("patch-version", ReleaseCheck.VERSION)

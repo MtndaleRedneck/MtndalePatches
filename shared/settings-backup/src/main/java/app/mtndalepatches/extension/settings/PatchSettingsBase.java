@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
@@ -172,48 +173,72 @@ public abstract class PatchSettingsBase extends Activity {
             searchPill(hint);
             action(hint, v -> startActivity(searchIntent()), pill());
         }
-        LinearLayout updates = settingsCard(true, 8);
+        LinearLayout updates = settingsCard(true, 12);
         TextView versions = label(appName() + " v" + installedAppVersion() + " - Patch v" + ReleaseCheck.VERSION, 14, ink, true);
         versions.setPadding(0, dp(3), 0, dp(6));
         updates.addView(versions);
         updateStatus = label("Patch update available", 14, ink, true);
         updateStatus.setPadding(0, dp(5), 0, 0);
         updates.addView(updateStatus);
-        TextView manager = label("Open Morphe Manager", 14, dark ? 0xFFDAEDFF : 0xFF123E62, true);
-        manager.setMinHeight(dp(48));
-        manager.setPadding(dp(12), dp(6), dp(12), dp(6));
-        action(manager, v -> openManager(), solid(dark ? 0xFF204B73 : 0xFFD9EBFC, 12));
-        LinearLayout.LayoutParams managerLayout = new LinearLayout.LayoutParams(-2, -2);
-        managerLayout.setMargins(0, dp(8), 0, dp(6));
-        updates.addView(manager, managerLayout);
-        View hairline = new View(this);
-        hairline.setBackgroundColor(line);
-        updates.addView(hairline, new LinearLayout.LayoutParams(-1, dp(1)));
-        LinearLayout repo = externalRow("GitHub repository", null, dark ? accent : 0xFF2F506E);
-        action(repo, v -> openLink(ReleaseCheck.REPOSITORY_URL, "GitHub"), null);
-        updates.addView(repo);
-        LinearLayout feedback = externalRow("Feature requests & bugs", "", ink);
-        feedback.setPadding(dp(16), dp(10), dp(16), dp(10));
-        action(feedback, v -> openFeedback(), outlined(surface));
-        LinearLayout.LayoutParams feedbackLayout = new LinearLayout.LayoutParams(-1, -2);
-        feedbackLayout.bottomMargin = dp(12);
-        content.addView(feedback, feedbackLayout);
+        updates.addView(sourceButtons());
+        cardRow(updates, "Feature requests & bugs", v -> openFeedback());
         Intent backupScreen = backupIntent();
         if (backupScreen != null) {
-            LinearLayout backup = externalRow("Import / export settings", "", ink);
-            backup.setPadding(dp(16), dp(10), dp(16), dp(10));
-            action(backup, v -> startActivityForResult(backupScreen, RESTORE_SETTINGS), outlined(surface));
-            LinearLayout.LayoutParams backupLayout = new LinearLayout.LayoutParams(-1, -2);
-            backupLayout.bottomMargin = dp(12);
-            content.addView(backup, backupLayout);
+            cardRow(updates, "Import / export settings",
+                    v -> startActivityForResult(backupScreen, RESTORE_SETTINGS));
+        }
+        if (CrashReporter.installed(this)) {
+            cardRow(updates, "Crash reports", v -> CrashReporter.showReport(this, preferences()));
         }
         featureSections();
-        if (CrashReporter.installed(this)) {
-            divider();
-            toggle("Crash reports", "Show the details after the app closes unexpectedly.",
-                    CrashReporter.enabled(this), on -> CrashReporter.setEnabled(this, on));
-        }
         showUpdateNotice();
+    }
+
+    /** An arrow row inside the top card, under a line. */
+    private void cardRow(LinearLayout card, String title, View.OnClickListener listener) {
+        View hairline = new View(this);
+        hairline.setBackgroundColor(line);
+        card.addView(hairline, new LinearLayout.LayoutParams(-1, dp(1)));
+        LinearLayout row = externalRow(title, "", ink);
+        row.setMinimumHeight(dp(58));
+        action(row, listener, null);
+        card.addView(row);
+    }
+
+    /** Morphe Manager and the GitHub repository, side by side and the same size. */
+    private LinearLayout sourceButtons() {
+        int text = dark ? 0xFFDAEDFF : 0xFF123E62;
+        LinearLayout manager = sourceButton("Morphe Manager", null, text, v -> openManager());
+        LinearLayout repo = sourceButton("GitHub repo", new GitHubMark(dark ? Color.WHITE : Color.BLACK), text,
+                v -> openLink(ReleaseCheck.REPOSITORY_URL, "GitHub"));
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setBaselineAligned(false);
+        buttons.addView(manager, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -1, 1);
+        second.setMarginStart(dp(8));
+        buttons.addView(repo, second);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(0, dp(8), 0, dp(12));
+        buttons.setLayoutParams(p);
+        return buttons;
+    }
+
+    private LinearLayout sourceButton(String title, Drawable icon, int color, View.OnClickListener listener) {
+        LinearLayout button = new LinearLayout(this);
+        button.setGravity(Gravity.CENTER);
+        button.setMinimumHeight(dp(48));
+        button.setPadding(dp(8), dp(6), dp(8), dp(6));
+        if (icon != null) {
+            View mark = new View(this);
+            mark.setBackground(icon);
+            LinearLayout.LayoutParams size = lp(19, 19);
+            size.setMarginEnd(dp(8));
+            button.addView(mark, size);
+        }
+        button.addView(label(title, 14, color, true));
+        button.setContentDescription(title);
+        action(button, listener, solid(dark ? 0xFF204B73 : 0xFFD9EBFC, 12));
+        return button;
     }
 
     private GradientDrawable pill() {
