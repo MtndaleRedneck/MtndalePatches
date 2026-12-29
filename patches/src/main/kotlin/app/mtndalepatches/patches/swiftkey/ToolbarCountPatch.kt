@@ -1,5 +1,7 @@
 package app.mtndalepatches.patches.swiftkey
 
+import com.android.tools.smali.dexlib2.AccessFlags
+import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.Fingerprint
 import app.mtndalepatches.patches.common.indexOfFirstOf
 import app.morphe.patcher.methodCall
@@ -184,27 +186,40 @@ val swiftKeyToolbarCount = patch(
         }
         val chain = code3[spread] as Instruction3rc
         val set = chain.startRegister
-        val rowEnd = set + 2
-        val ids = set + 3
-        check(set + chain.registerCount <= 11)
+        check(chain.registerCount == 6 && chain.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
+            "Toolbar count: the call that spreads the row changed"
+        }
+        val spreadRow = chain.method()!!
         val connect = code3.mapNotNull { it.method() }.filter {
-            it.definingClass == chain.method()!!.definingClass &&
+            it.definingClass == spreadRow.definingClass &&
                 it.parameterTypes.map(CharSequence::toString) == listOf("I", "I", "I", "I")
         }.distinctBy { it.toString() }.single()
-        layout.addInstructionsWithLabels(
+        // The one-button case needs two registers of its own, so it lives in an added method that takes the same
+        // arguments as the stock call, which it replaces.
+        val takes = listOf(spreadRow.definingClass) + spreadRow.parameterTypes.map(CharSequence::toString)
+        val owner = mutableClassDefBy(layout.definingClass)
+        owner.addMethod(
+            name = "patch_chain",
+            returnType = "V",
+            parameters = takes,
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+            smali = """
+                array-length v0, p3
+                const/4 v1, 0x1
+                if-ne v0, v1, :spread
+                const/4 v1, 0x0
+                aget v0, p3, v1
+                const/4 v1, 0x7
+                invoke-virtual {p0, v0, v1, p2, v1}, $connect
+                return-void
+                :spread
+                invoke-virtual/range {p0 .. p5}, $spreadRow
+                return-void
+            """,
+        )
+        layout.replaceInstruction(
             spread,
-            """
-                array-length v11, v$ids
-                const/4 v12, 0x1
-                if-ne v11, v12, :spread
-                const/4 v12, 0x0
-                aget v11, v$ids, v12
-                const/4 v12, 0x7
-                invoke-virtual {v$set, v11, v12, v$rowEnd, v12}, $connect
-                goto :done
-            """.trimIndent(),
-            ExternalLabel("spread", layout.getInstruction(spread)),
-            ExternalLabel("done", layout.getInstruction(spread + 1)),
+            "invoke-static/range {v$set .. v${set + 5}}, ${layout.definingClass}->patch_chain(${takes.joinToString("")})V",
         )
 
         // SwiftKey never lets a button be dropped on the dividing line, so a bar with no button on it could not
