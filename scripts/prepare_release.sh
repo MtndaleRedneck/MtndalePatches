@@ -24,9 +24,9 @@ jq -n --arg version "$version" --arg url "https://github.com/$repo/releases/down
    --arg key "$key" --arg created "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --rawfile notes "$stage/notes.md" \
    '{created_at:$created,description:($notes|rtrimstr("\n")),download_url:$url,signature_download_url:"",public_key:$key,version:$version}' \
    > patches-bundle.json
-./gradlew --no-daemon "-Pversion=$version" :patches:buildAndroid :patches:generatePatchesList
+bash ./gradlew --no-daemon "-Pversion=$version" :patches:buildAndroid :patches:generatePatchesList
 # Verification is separate so Gradle cannot verify before buildAndroid finalizes the MPP.
-./gradlew --no-daemon "-Pversion=$version" :patches:verifyReleaseArtifact
+bash ./gradlew --no-daemon "-Pversion=$version" :patches:verifyReleaseArtifact
 jq -e --arg version "$version" '.version == $version' patches-list.json
 python3 .github/scripts/generate_patches_readme.py "$repo" "$branch" patches-list.json README.md
 python3 - "$repo" "$version" <<'TAGLINK'
