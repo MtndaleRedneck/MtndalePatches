@@ -13,4 +13,6 @@ MtndalePatches is an unofficial patch source for Morphe Manager. One source in M
 
 The button opens Morphe Manager on Android. This project distributes patches, not modified apps.
 
+Root mount installs are not supported. A mount keeps the original app manifest, which leaves out screens these patches add. Use a standard install.
+
 [More details](docs/details.md)
