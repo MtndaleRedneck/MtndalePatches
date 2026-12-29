@@ -68,8 +68,12 @@ public final class TidyLook {
             Bitmap small = Bitmap.createBitmap(width / 4, height / 4, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(small);
             canvas.scale(0.25f, 0.25f);
-            canvas.translate(-left, -top);
-            within.getRootView().draw(canvas);
+            // The place is given in the window; drawing starts at the root view, wherever that sits in it.
+            View root = within.getRootView();
+            int[] origin = new int[2];
+            root.getLocationInWindow(origin);
+            canvas.translate(origin[0] - left, origin[1] - top);
+            root.draw(canvas);
             int[] pixels = new int[small.getWidth() * small.getHeight()];
             small.getPixels(pixels, 0, small.getWidth(), 0, 0, small.getWidth(), small.getHeight());
             small.recycle();

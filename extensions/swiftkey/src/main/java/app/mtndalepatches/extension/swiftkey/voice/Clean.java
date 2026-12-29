@@ -58,15 +58,29 @@ final class Clean {
     /** A capital and then small letters only: "Asking", not "I", "PR" or "iPhone". */
     private static final Pattern TITLED = Pattern.compile("\\p{Lu}[\\p{Ll}'\u2019]+");
 
-    private static String bare(String token) {
-        return trimEnd(token, ".,?!;:").toLowerCase(Locale.ROOT);
+    private static final String CLOSERS = "\"')]\u201d\u2019";
+
+    /** The token from its first letter or digit on, without any opening quote or bracket. */
+    private static String opened(String token) {
+        int start = 0;
+        while (start < token.length() && "\"'([\u201c\u2018".indexOf(token.charAt(start)) >= 0) start++;
+        return token.substring(start);
     }
 
-    /** Whether the token is a titled word that nothing before it explains: it doesn't open a sentence. */
-    private static boolean inside(String[] tokens, int at) {
-        String word = trimEnd(tokens[at], ".,?!;:\"')]\u201d\u2019");
+    private static String bare(String token) {
+        return trimEnd(opened(token), ".,?!;:" + CLOSERS).toLowerCase(Locale.ROOT);
+    }
+
+    /** Whether nothing before this token explains a capital: it doesn't open a sentence. */
+    private static boolean midSentence(String[] tokens, int at) {
         // A closing quote or bracket doesn't hide the end of the sentence before it.
-        return at > 0 && !ends(trimEnd(tokens[at - 1], "\"')]\u201d\u2019")) && TITLED.matcher(word).matches()
+        return at > 0 && !ends(trimEnd(tokens[at - 1], CLOSERS));
+    }
+
+    /** Whether the token is a titled word inside a sentence. */
+    private static boolean inside(String[] tokens, int at) {
+        String word = trimEnd(tokens[at], ".,?!;:" + CLOSERS);
+        return midSentence(tokens, at) && TITLED.matcher(word).matches()
                 && !word.startsWith("I'") && !word.startsWith("I\u2019");
     }
 
@@ -80,15 +94,16 @@ final class Clean {
 
     /**
      * The text with a capital inside a sentence dropped only where the plain reading of the same audio has that word
-     * and never writes it with a capital. Words are matched by spelling, not by place, so a word the plain reading
-     * writes both ways ("Apple makes apple pie") keeps what it had.
+     * inside a sentence and never writes it there with a capital. A word that opens a sentence says nothing either way.
+     * Words are matched by spelling, not by place, so one the plain reading writes both ways keeps what it had.
      */
     static String plainCapitals(String text, String plain) {
         Map<String, Boolean> small = new HashMap<>();
-        for (String token : plain.split(" +")) {
-            String word = bare(token);
-            if (word.isEmpty()) continue;
-            boolean lower = Character.isLowerCase(token.charAt(0));
+        String[] read = plain.split(" +");
+        for (int i = 1; i < read.length; i++) {
+            String word = bare(read[i]);
+            if (word.isEmpty() || !midSentence(read, i)) continue;
+            boolean lower = Character.isLowerCase(opened(read[i]).charAt(0));
             Boolean before = small.get(word);
             small.put(word, lower && (before == null || before));
         }
