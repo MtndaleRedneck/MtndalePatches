@@ -92,9 +92,9 @@ public final class Options {
     public static boolean analyticsOff() { return on(ANALYTICS); }
     public static boolean crashReportingOff() { return on(CRASHES); }
 
-    /** The built-in Today screen's rows, numbered in the order the patch finds their names. */
-    public static boolean hidesRow(int row) {
-        return on(row == 0 ? HUMIDITY : row == 1 ? VISIBILITY : row == 2 ? CEILING : AIR);
+    /** Whether the switch for one of the built-in Today screen's rows is on. The patch passes the switch's key. */
+    public static boolean hidesRow(String key) {
+        return on(key);
     }
 
     /** Puts the current switches in front of a script for the app's web pages. */

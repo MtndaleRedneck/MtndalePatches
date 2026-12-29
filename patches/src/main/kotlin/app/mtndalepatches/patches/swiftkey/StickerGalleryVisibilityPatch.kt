@@ -92,7 +92,9 @@ internal val swiftKeyGalleryVisibility = patch {
         val initialize = overlayCode.indexOfFirstOf(36) { it.opcode == Opcode.IGET_OBJECT }
         // The request is kept in v2 from the start, and the registers used here are free.
         val kept = overlayCode[1] as TwoRegisterInstruction
-        check(kept.registerA == 2 && kept.registerB == overlay.implementation!!.registerCount - 2)
+        check(kept.registerA == 2 && kept.registerB == overlay.implementation!!.registerCount - 2) {
+            "Sticker gallery visibility: the app's code is not as expected (kept.registerA == 2 && kept.registerB == overlay.implementation!!.registerCount - 2)"
+        }
         overlay.addInstructionsWithLabels(initialize, """
             invoke-static {}, $SWIFTKEY_RUNTIME/AiVisibility;->hideExtras()Z
             move-result v1
@@ -147,7 +149,9 @@ internal val swiftKeyGalleryVisibility = patch {
             val named = tabCode.indexOfFirstOf {
                 ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == label
             }
-            check(named >= 0)
+            check(named >= 0) {
+                "Sticker gallery visibility: the app's code is not as expected (named >= 0)"
+            }
             // Exactly one tab is stored between this label and the next one.
             return tabCode.drop(named + 1).takeWhile { it.opcode != Opcode.CONST_STRING }
                 .single { it.opcode == Opcode.SPUT_OBJECT }.field!!.toString()
@@ -248,7 +252,9 @@ internal val swiftKeyGalleryVisibility = patch {
             it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf("I") && it.name != KIND
         }
         val originalType = viewType.implementation!!.instructions.first()
-        check(originalType.opcode == Opcode.IGET_OBJECT && viewType.implementation!!.registerCount == 6)
+        check(originalType.opcode == Opcode.IGET_OBJECT && viewType.implementation!!.registerCount == 6) {
+            "Sticker gallery visibility: the app's code is not as expected (originalType.opcode == Opcode.IGET_OBJECT && viewType.implementation!!.registerCount == 6)"
+        }
         viewType.addInstructionsWithLabels(0, """
             invoke-virtual {p0, p1}, $adapterType->$KIND(I)I
             move-result v0
@@ -294,7 +300,9 @@ internal val swiftKeyGalleryVisibility = patch {
             it > byName && pick[it].opcode == Opcode.IGET_OBJECT &&
                 pick[it].field?.definingClass == "Lcom/google/android/material/tabs/TabLayout;"
         }
-        check(pick[byName + 1].opcode == Opcode.MOVE_RESULT && tabs == byName + 2)
+        check(pick[byName + 1].opcode == Opcode.MOVE_RESULT && tabs == byName + 2) {
+            "Sticker gallery visibility: the app's code is not as expected (pick[byName + 1].opcode == Opcode.MOVE_RESULT && tabs == byName + 2)"
+        }
         selection.addInstructionsWithLabels(defaults, """
             invoke-virtual {v${find.registerC}, v$generationName}, ${find.method}
             move-result v$found
@@ -331,7 +339,9 @@ internal val swiftKeyGalleryVisibility = patch {
             val reads = consumer.implementation!!.instructions.withIndex().filter { (_, instruction) ->
                 instruction.opcode == Opcode.IGET && instruction.field?.toString() == initialCount
             }
-            check(reads.size == expectedCount)
+            check(reads.size == expectedCount) {
+                "Sticker gallery visibility: the app's code is not as expected (reads.size == expectedCount)"
+            }
             for ((index, instruction) in reads.asReversed()) {
                 val r = instruction as TwoRegisterInstruction
                 consumer.replaceInstruction(index, "invoke-virtual/range {v${r.registerB} .. v${r.registerB}}, $adapterType->$COUNT()I")

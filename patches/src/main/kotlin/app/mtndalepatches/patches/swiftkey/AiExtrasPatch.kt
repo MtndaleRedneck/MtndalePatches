@@ -146,7 +146,9 @@ val swiftKeyHideAiExtras = patch(
 
         val copilot = CopilotVisibility.method
         val returns = copilot.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN }
-        check(returns.isNotEmpty())
+        check(returns.isNotEmpty()) {
+            "Ai extras: the app's code is not as expected (returns.isNotEmpty())"
+        }
         for ((index, instruction) in returns.asReversed()) {
             copilot.addInstructions(index, gateRegister((instruction as OneRegisterInstruction).registerA))
         }
@@ -155,7 +157,9 @@ val swiftKeyHideAiExtras = patch(
         // change the Compact Mode preference, local prediction engine, or any account checks.
         val bingBar = BingBarModel.method
         val startBing = bingBar.implementation!!.instructions.first()
-        check(startBing.opcode == Opcode.IGET_OBJECT)
+        check(startBing.opcode == Opcode.IGET_OBJECT) {
+            "Ai extras: the app's code is not as expected (startBing.opcode == Opcode.IGET_OBJECT)"
+        }
         bingBar.addInstructionsWithLabels(0, """
             invoke-static {}, $SWIFTKEY_RUNTIME/AiVisibility;->hideExtras()Z
             move-result v0
@@ -179,7 +183,9 @@ val swiftKeyHideAiExtras = patch(
                 equal.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
         )
         val hidden = homeInstructions[sentinel + 2] as OneRegisterInstruction
-        check(hidden.opcode == Opcode.MOVE_RESULT && homeInstructions[sentinel + 3].opcode == Opcode.IF_EQZ)
+        check(hidden.opcode == Opcode.MOVE_RESULT && homeInstructions[sentinel + 3].opcode == Opcode.IF_EQZ) {
+            "Ai extras: the app's code is not as expected (hidden.opcode == Opcode.MOVE_RESULT && homeInstructions[sentinel + 3].opcode == Opcode.IF_EQZ)"
+        }
         val hiddenReg = hidden.registerA
         settingsHome.addInstructions(sentinel + 3, """
             invoke-static/range {v$hiddenReg .. v$hiddenReg}, $SWIFTKEY_RUNTIME/AiVisibility;->hideFromSettings(Z)Z
@@ -198,7 +204,9 @@ val swiftKeyHideAiExtras = patch(
         // The first "may it show" question after the Bing switch's key.
         val bingVisibility = RichInputSettingsVisibility.instructionMatches[1].index
         val bingShown = richCode[bingVisibility + 1] as OneRegisterInstruction
-        check(bingShown.opcode == Opcode.MOVE_RESULT)
+        check(bingShown.opcode == Opcode.MOVE_RESULT) {
+            "Ai extras: the app's code is not as expected (bingShown.opcode == Opcode.MOVE_RESULT)"
+        }
         richSettings.addInstructions(bingVisibility + 2, gateRegister(bingShown.registerA))
 
         // In the clipboard item's own UI binder, veto only text search and visual search. The
@@ -223,12 +231,16 @@ val swiftKeyHideAiExtras = patch(
             instruction.opcode == Opcode.IGET_BOOLEAN &&
                 (instruction as ReferenceInstruction).reference.toString() in flags
         }
-        check(searchToggles.map { (it.value as ReferenceInstruction).reference.toString() } == flags)
+        check(searchToggles.map { (it.value as ReferenceInstruction).reference.toString() } == flags) {
+            "Ai extras: the app's code is not as expected (searchToggles.map { (it.value as ReferenceInstruction).reference.toString() } == flags)"
+        }
         for ((index, instruction) in searchToggles.asReversed()) {
             val previous = (clipboardCode[index - 1] as ReferenceInstruction).reference as FieldReference
             val flag = (instruction as ReferenceInstruction).reference as FieldReference
             // The model holding the flag was just read from the growth settings.
-            check(previous.type == flag.definingClass)
+            check(previous.type == flag.definingClass) {
+                "Ai extras: the app's code is not as expected (previous.type == flag.definingClass)"
+            }
             clipboardActions.addInstructions(index + 1, gateRegister((instruction as TwoRegisterInstruction).registerA))
         }
 

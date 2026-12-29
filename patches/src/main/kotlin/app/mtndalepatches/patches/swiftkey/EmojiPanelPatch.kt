@@ -132,9 +132,13 @@ val swiftKeyEmojiPanel = patch(
         val header = list.registerB
         // The list the loop fills next is not created yet, so its register is free here.
         val next = rowCode[read + 2]
-        check(next.opcode == Opcode.NEW_INSTANCE)
+        check(next.opcode == Opcode.NEW_INSTANCE) {
+            "Emoji panel: the app's code is not as expected (next.opcode == Opcode.NEW_INSTANCE)"
+        }
         val spare = (next as OneRegisterInstruction).registerA
-        check(items == header && spare != items && items < 16 && spare < 16)
+        check(items == header && spare != items && items < 16 && spare < 16) {
+            "Emoji panel: the app's code is not as expected (items == header && spare != items && items < 16 && spare < 16)"
+        }
         row.addInstructions(
             read + 1,
             """
@@ -191,7 +195,9 @@ val swiftKeyEmojiPanel = patch(
                 it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == emojiButton
             } == true
         }
-        check(holder >= 0)
+        check(holder >= 0) {
+            "Emoji panel: the app's code is not as expected (holder >= 0)"
+        }
         val (predicate, wrapped) = setupCode.withIndex().firstOf(2) { (index, instruction) ->
             index > holder && instruction.method?.let {
                 it.name == "<init>" &&
@@ -286,7 +292,9 @@ val swiftKeyEmojiPanel = patch(
         fun only(returns: String, vararg takes: String) =
             sourceMethods.single { it.returnType == returns && it.types() == takes.toList() }.name
         val reloaders = sourceMethods.filter { it.returnType == "V" && it.types().isEmpty() }.map { it.name }
-        check(reloaders.size == 2)
+        check(reloaders.size == 2) {
+            "Emoji panel: the app's code is not as expected (reloaders.size == 2)"
+        }
         // The panel's grid closes the list; the other of the pair loads it.
         val close = Fingerprint(
             definingClass = "Lcom/touchtype/keyboard/view/richcontent/emoji/EmojiRecyclerView;",
@@ -306,7 +314,9 @@ val swiftKeyEmojiPanel = patch(
             .filter { it.definingClass == source && it.returnType == "Ljava/lang/String;" }
             .map { it.name }.distinct().single()
         // The combined list answers it by position.
-        check(sourceMethods.count { it.name == item && it.types() == listOf("I") } == 1)
+        check(sourceMethods.count { it.name == item && it.types() == listOf("I") } == 1) {
+            "Emoji panel: the app's code is not as expected (sourceMethods.count { it.name == item && it.types() == listOf(\"I\") } == 1)"
+        }
         val detail = sourceMethods.single {
             it.returnType == "Ljava/lang/String;" && it.types() == listOf("I") && it.name != item
         }.name
@@ -336,7 +346,9 @@ val swiftKeyEmojiPanel = patch(
             it.opcode == Opcode.NEW_INSTANCE && (it as OneRegisterInstruction).registerA == sourceRegister
         }
         val recents = classDefBy(((made as ReferenceInstruction).reference as TypeReference).type)
-        check(source in recents.interfaces)
+        check(source in recents.interfaces) {
+            "Emoji panel: the app's code is not as expected (source in recents.interfaces)"
+        }
         // It announces changes through a store: an observable that can also hand out its current value.
         fun ClassDef.announcer() = superclass?.let { classDefByOrNull(it) }?.methods
             ?.singleOrNull { it.returnType == "V" && it.types() == listOf("I", "Ljava/lang/Object;") }
@@ -438,7 +450,9 @@ val swiftKeyEmojiPanel = patch(
         }
         // The combined list becomes SwiftKey's own kind: every method of its list interface, by delegation.
         val emojiList = public(source)
-        check(AccessFlags.INTERFACE.isSet(emojiList.accessFlags) && emojiList.interfaces.isEmpty())
+        check(AccessFlags.INTERFACE.isSet(emojiList.accessFlags) && emojiList.interfaces.isEmpty()) {
+            "Emoji panel: the app's code is not as expected (AccessFlags.INTERFACE.isSet(emojiList.accessFlags) && emojiList.interfaces.isEmpty())"
+        }
         val combined = "$bridge\$Combined;"
         val own = mapOf(
             "$open()V" to "mtndaleOpen", "$close()V" to "mtndaleClose", "$item(I)$string" to "mtndaleItem",
@@ -450,7 +464,9 @@ val swiftKeyEmojiPanel = patch(
             val added = emojiList.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { method ->
                 val takes = method.types()
                 val returns = method.returnType
-                check(takes.size <= 1 && takes.none { it == "J" || it == "D" } && returns != "J" && returns != "D")
+                check(takes.size <= 1 && takes.none { it == "J" || it == "D" } && returns != "J" && returns != "D") {
+                    "Emoji panel: the app's code is not as expected (takes.size <= 1 && takes.none { it == \"J\" || it == \"D\" } && returns != \"J\" && returns != \"D\")"
+                }
                 val signature = "${method.name}(${takes.joinToString("")})$returns"
                 val argument = if (takes.isEmpty()) "" else ", p1"
                 val kind = when { returns == "V" -> null; returns.startsWith("L") || returns.startsWith("[") -> "-object"

@@ -7,7 +7,8 @@ import sys
 # A comma, one more item without a comma, then "and"/"or" with no comma in front of it.
 LIST = re.compile(r',\s+(?:(?!,|\.\s|[;:!?]|\band\b|\bor\b)[^"\n]){1,200}?\s(and|or)\s')
 FILES = re.compile(r'^(CHANGELOG\.md|README\.md|NOTICE|PATCHES\.md|patches-list\.json|patches/build\.gradle\.kts|'
-                   r'patches/src/main/kotlin/.*\.kt|extensions/.*\.(java|xml)|extensions/.*/translations/en\.json)$')
+                   r'patches/src/main/kotlin/.*\.kt|extensions/.*\.(java|xml)|extensions/.*/translations/en\.json|'
+                   r'docs/.*\.md|\.github/ISSUE_TEMPLATE/.*\.yml)$')
 # Sentences the pattern matches that are not lists. Add one only after reading it.
 NOT_LISTS = [
     'if your phone has one, stays and opens',
@@ -31,6 +32,14 @@ NOT_LISTS = [
     'buttons for the previous and next match',
     'settings import and export, and',
     'the Top Weather News and Trending Today',
+    'adds undo and redo, and more',
+    'never stock or patched',
+    'release page and assets',
+    'inspect the live release and tag',
+    'partial or invalid data',
+    'escalate and prepare',
+    'the repository owner and respect',
+    'do not rebase or rerun',
 ]
 # Instructions sent to the language model; nobody reads them on screen.
 SKIP = {'extensions/swiftkey/src/main/java/app/mtndalepatches/extension/swiftkey/tidy/Cloudflare.java'}
@@ -41,6 +50,7 @@ def texts(path):
     if path.endswith(('.kt', '.java', '.kts')):
         source = re.sub(r'"\s*\+\s*\n?\s*"', '', source)
         for match in re.finditer(r'"""(.*?)"""|"((?:\\.|[^"\\\n])*)"', source, re.S):
+            # Triple-quoted strings are injected code here (JavaScript and smali), not text anyone reads.
             yield match.group(2) or ''
     else:
         yield from source.split('\n')

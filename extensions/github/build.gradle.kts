@@ -107,7 +107,7 @@ android.sourceSets.getByName("main").java.srcDir(generatedTranslationsDir.get().
 tasks.named("preBuild") { dependsOn(generateTranslations) }
 
 dependencies {
-    // Jira's page of the patches is a ComponentActivity, which the app already has.
+    // One page of the patches is a ComponentActivity, which the app already has.
     compileOnly("androidx.activity:activity:1.9.3")
     // Renders the SVG files of a VS Code icon theme. The app's own copy keeps only two exception classes.
     implementation("com.caverock:androidsvg:1.4")

@@ -83,7 +83,9 @@ val swiftKeyToolbarCount = patch(
             m.definingClass == "Ljava/util/ArrayList;" && m.name == "size"
         } == true }
         val items = (measure as Instruction35c).registerC
-        check(items < 16 && count < 16 && items != count)
+        check(items < 16 && count < 16 && items != count) {
+            "Toolbar count: the app's code is not as expected (items < 16 && count < 16 && items != count)"
+        }
         build.addInstructions(
             clamp + 2,
             """
@@ -97,13 +99,17 @@ val swiftKeyToolbarCount = patch(
         val code = drag.implementation!!.instructions.toList()
         val removals = code.withIndex().filter { it.value.method()?.let { m -> m.definingClass == "Ljava/util/List;" && m.name == "remove" } == true }
         val inserts = code.withIndex().filter { it.value.method()?.let { m -> m.definingClass == "Ljava/util/List;" && m.name == "add" } == true }
-        check(removals.size == 2 && inserts.size == 2)
+        check(removals.size == 2 && inserts.size == 2) {
+            "Toolbar count: the app's code is not as expected (removals.size == 2 && inserts.size == 2)"
+        }
         val lift = removals.first().value as Instruction35c
         val list = lift.registerC
         val divider = lift.registerD
         // The first parameters are the button's old and new places.
         val from = drag.implementation!!.registerCount - 3
-        check(divider == from + 2 && list < 16 && divider < 16)
+        check(divider == from + 2 && list < 16 && divider < 16) {
+            "Toolbar count: the app's code is not as expected (divider == from + 2 && list < 16 && divider < 16)"
+        }
         val start = removals.first().index
         val end = inserts.last().index
         drag.removeInstructions(start, end - start + 1)
@@ -123,12 +129,18 @@ val swiftKeyToolbarCount = patch(
         }
         // The grid is cut into (columns x buttons on the bar) slices just before the layout manager is made.
         val multiply = manager - 1
-        check(screenCode[multiply].opcode == Opcode.MUL_INT_2ADDR)
+        check(screenCode[multiply].opcode == Opcode.MUL_INT_2ADDR) {
+            "Toolbar count: the app's code is not as expected (screenCode[multiply].opcode == Opcode.MUL_INT_2ADDR)"
+        }
         val product = screenCode[multiply] as TwoRegisterInstruction
         val width = screenCode[multiply - 1] as TwoRegisterInstruction
-        check(screenCode[multiply - 1].opcode == Opcode.IGET && width.registerA == product.registerA)
+        check(screenCode[multiply - 1].opcode == Opcode.IGET && width.registerA == product.registerA) {
+            "Toolbar count: the app's code is not as expected (screenCode[multiply - 1].opcode == Opcode.IGET && width.registerA == product.registerA)"
+        }
         val slices = product.registerA
-        check(slices < 16)
+        check(slices < 16) {
+            "Toolbar count: the app's code is not as expected (slices < 16)"
+        }
         screen.addInstructions(
             multiply + 1,
             """
@@ -158,7 +170,9 @@ val swiftKeyToolbarCount = patch(
         val counted = spanCode.indexOfFirst { it.opcode == Opcode.MOVE_RESULT }
         val onBar = (spanCode[counted] as OneRegisterInstruction).registerA
         val position = span.implementation!!.registerCount - 1
-        check(onBar < 16 && position < 16)
+        check(onBar < 16 && position < 16) {
+            "Toolbar count: the app's code is not as expected (onBar < 16 && position < 16)"
+        }
         span.addInstructions(
             counted + 1,
             """
@@ -173,9 +187,13 @@ val swiftKeyToolbarCount = patch(
         val layout = ToolbarLayout.method
         val before = layout.implementation!!.instructions.toList()
         val clear = before.indexOfFirstOf { it.method()?.name == "removeAllViews" }
-        check(clear > 2 && before[clear - 3].opcode == Opcode.CONST_4 && before[clear - 2].opcode == Opcode.IF_GE)
+        check(clear > 2 && before[clear - 3].opcode == Opcode.CONST_4 && before[clear - 2].opcode == Opcode.IF_GE) {
+            "Toolbar count: the app's code is not as expected (clear > 2 && before[clear - 3].opcode == Opcode.CONST_4 && before[clear - 2].opcode == Opcode.IF_GE)"
+        }
         val least = before[clear - 3] as OneRegisterInstruction
-        check((least as NarrowLiteralInstruction).narrowLiteral == 2)
+        check((least as NarrowLiteralInstruction).narrowLiteral == 2) {
+            "Toolbar count: the app's code is not as expected ((least as NarrowLiteralInstruction).narrowLiteral == 2)"
+        }
         layout.replaceInstruction(clear - 3, "const/4 v${least.registerA}, 0x1")
         // The number is used again further down.
         layout.addInstructions(clear + 1, "const/4 v${least.registerA}, 0x2")
@@ -227,7 +245,9 @@ val swiftKeyToolbarCount = patch(
         val drop = ToolbarDrop.method
         val dropCode = drop.implementation!!.instructions.toList()
         val refusals = dropCode.withIndex().filter { it.value.opcode == Opcode.IF_EQ }
-        check(refusals.size == 2)
+        check(refusals.size == 2) {
+            "Toolbar count: the app's code is not as expected (refusals.size == 2)"
+        }
         val line = (refusals.first().value as TwoRegisterInstruction).registerA
         val adapterPosition = dropCode.mapNotNull { it.method() }.filter {
             it.returnType == "I" && it.parameterTypes.isEmpty()
@@ -262,7 +282,9 @@ val swiftKeyToolbarCount = patch(
         val (at, buzz) = pickUp.implementation!!.instructions.withIndex()
             .single { it.value.method()?.name == "performHapticFeedback" }
         buzz as Instruction35c
-        check(pickUp.implementation!!.instructions.toList()[at + 1].opcode != Opcode.MOVE_RESULT)
+        check(pickUp.implementation!!.instructions.toList()[at + 1].opcode != Opcode.MOVE_RESULT) {
+            "Toolbar count: the app's code is not as expected (pickUp.implementation!!.instructions.toList()[at + 1].opcode != Opcode.MOVE_RESULT)"
+        }
         pickUp.replaceInstruction(
             at,
             "invoke-static {v${buzz.registerC}, v${buzz.registerD}}, $TOOLBAR_COUNT->pickedUp(Landroid/view/View;I)V",
@@ -277,7 +299,9 @@ val swiftKeyToolbarCount = patch(
             .filter { it.opcode == Opcode.INSTANCE_OF }
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }
             .distinct().single()
-        check(allow.implementation!!.registerCount - 4 >= 1)
+        check(allow.implementation!!.registerCount - 4 >= 1) {
+            "Toolbar count: the app's code is not as expected (allow.implementation!!.registerCount - 4 >= 1)"
+        }
         allow.addInstructionsWithLabels(
             0,
             """

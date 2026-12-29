@@ -85,12 +85,16 @@ val swiftKeyPasswordToolbar = patch(
 
     execute {
         val method = ToolbarVisibility.method
-        check(method.implementation!!.registerCount in 2..16)
+        check(method.implementation!!.registerCount in 2..16) {
+            "Privacy switch: the app's code is not as expected (method.implementation!!.registerCount in 2..16)"
+        }
         val code = method.implementation!!.instructions.toList()
         // The flag read right before the one test for "not zero".
         val suppressed = (code[code.indexOfFirstOf { it.opcode == Opcode.IF_NEZ } - 1] as ReferenceInstruction)
             .reference as FieldReference
-        check(suppressed.definingClass == method.definingClass && suppressed.type == "Z")
+        check(suppressed.definingClass == method.definingClass && suppressed.type == "Z") {
+            "Privacy switch: the app's code is not as expected (suppressed.definingClass == method.definingClass && suppressed.type == \"Z\")"
+        }
         method.addInstructionsWithLabels(
             0,
             """
@@ -120,7 +124,9 @@ val swiftKeyHideTranslateChip = patch(
             it.opcode == Opcode.SGET_OBJECT &&
                 ((it as ReferenceInstruction).reference as FieldReference).definingClass == translate
         })
-        check(offered.implementation!!.registerCount - 2 in 1..14)
+        check(offered.implementation!!.registerCount - 2 in 1..14) {
+            "Privacy switch: the app's code is not as expected (offered.implementation!!.registerCount - 2 in 1..14)"
+        }
         offered.addInstructionsWithLabels(
             0,
             """
@@ -145,7 +151,9 @@ val swiftKeyTelemetrySwitch = patch(
 
     execute {
         val queue = TelemetryQueue.method
-        check(queue.implementation!!.registerCount > 2)
+        check(queue.implementation!!.registerCount > 2) {
+            "Privacy switch: the app's code is not as expected (queue.implementation!!.registerCount > 2)"
+        }
         queue.addInstructionsWithLabels(
             0,
             """

@@ -89,7 +89,9 @@ val swiftKeyPatchSettings = patch(
     execute {
         val home = HomePreferences.method
         val last = home.implementation!!.instructions.withIndex().last()
-        check(last.value.opcode == Opcode.RETURN_VOID)
+        check(last.value.opcode == Opcode.RETURN_VOID) {
+            "Settings: the app's code is not as expected (last.value.opcode == Opcode.RETURN_VOID)"
+        }
         // The method's last loop jumps to this return. Replace the return itself, so that jump lands on
         // the call; inserting in front of it would leave the call where nothing reaches it.
         home.replaceInstruction(last.index, """

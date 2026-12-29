@@ -278,7 +278,9 @@ val swiftKeyOfflineVoice = patch(
         // besides the owner to ask with.
         fun Method.spare() = implementation!!.registerCount - parameterTypes.size - 1
         val component = SpeechComponent.method
-        check(component.spare() >= 1)
+        check(component.spare() >= 1) {
+            "Voice typing: the app's code is not as expected (component.spare() >= 1)"
+        }
         component.addInstructionsWithLabels(
             0,
             """
@@ -295,7 +297,9 @@ val swiftKeyOfflineVoice = patch(
         )
         // Switched on, always SwiftKey's own panel: its other answers lead to Google's voice keyboard or popup.
         val panel = OwnPanel.method
-        check(panel.spare() >= 1)
+        check(panel.spare() >= 1) {
+            "Voice typing: the app's code is not as expected (panel.spare() >= 1)"
+        }
         panel.addInstructionsWithLabels(
             0,
             """
@@ -321,10 +325,14 @@ val swiftKeyOfflineVoice = patch(
         }
         val route = (code[asked] as Instruction35c).registerC
         val result = code[asked + 1]
-        check(result.opcode == Opcode.MOVE_RESULT)
+        check(result.opcode == Opcode.MOVE_RESULT) {
+            "Voice typing: the app's code is not as expected (result.opcode == Opcode.MOVE_RESULT)"
+        }
         val answer = (result as OneRegisterInstruction).registerA
         // The added code reads the owner again after the answer is written, and only takes low registers.
-        check(answer != route && answer < 16 && route < 16)
+        check(answer != route && answer < 16 && route < 16) {
+            "Voice typing: the app's code is not as expected (answer != route && answer < 16 && route < 16)"
+        }
         // Switched on without its model, stop here: the later branches can hand the microphone to Google.
         // Asking wrote over SwiftKey's own answer, so its question is asked again: off, that is the stock answer.
         val ask = (code[asked] as ReferenceInstruction).reference as MethodReference
@@ -440,7 +448,7 @@ val swiftKeyOfflineVoice = patch(
 @Suppress("unused")
 val swiftKeyTidyUp = patch(
     name = "Tidy up",
-    description = "A Tidy up button rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch.",
+    description = "Adds a Tidy up button that rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)

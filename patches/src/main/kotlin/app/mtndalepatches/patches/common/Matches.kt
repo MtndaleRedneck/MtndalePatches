@@ -18,17 +18,11 @@ fun <T> requireMatches(matches: List<T>, expected: Int): List<T> {
     return matches
 }
 
-inline fun <T> Iterable<T>.firstOf(expected: Int = 1, test: (T) -> Boolean): T {
-    val first = first(test)
-    requireMatches(filter { runCatching { test(it) }.getOrDefault(false) }, expected)
-    return first
-}
+inline fun <T> Iterable<T>.firstOf(expected: Int = 1, test: (T) -> Boolean): T =
+    requireMatches(filter { runCatching { test(it) }.getOrDefault(false) }, expected).first()
 
-inline fun <T> Iterable<T>.lastOf(expected: Int = 1, test: (T) -> Boolean): T {
-    val last = last(test)
-    requireMatches(filter { runCatching { test(it) }.getOrDefault(false) }, expected)
-    return last
-}
+inline fun <T> Iterable<T>.lastOf(expected: Int = 1, test: (T) -> Boolean): T =
+    requireMatches(filter { runCatching { test(it) }.getOrDefault(false) }, expected).last()
 
 inline fun <T> Iterable<T>.indexOfFirstOf(expected: Int = 1, test: (T) -> Boolean): Int {
     val index = indexOfFirst(test)

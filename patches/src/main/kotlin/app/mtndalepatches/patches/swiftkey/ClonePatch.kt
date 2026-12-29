@@ -23,7 +23,7 @@ private const val WARNING = "A clone cannot sign in to a Microsoft or Google acc
 @Suppress("unused")
 val swiftKeyClone = patch(
     name = "Clone",
-    description = "Installs as a second copy next to the original. Cannot sign into your Microsoft account. " +
+    description = "Installs as a second copy next to the original. Cannot sign in to a Microsoft or Google account. " +
         "The only way to sign in is to delete the original SwiftKey and patch without Clone.",
     default = false,
 ) {

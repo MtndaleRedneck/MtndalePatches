@@ -25,7 +25,9 @@ internal fun featureMarker(marker: String) = resourcePatch {
             val android = "http://schemas.android.com/apk/res/android"
             val app = doc.getElementsByTagName("application").item(0) as Element
             val entries = app.getElementsByTagName("meta-data")
-            check((0 until entries.length).none { (entries.item(it) as Element).getAttributeNS(android, "name") == marker })
+            check((0 until entries.length).none { (entries.item(it) as Element).getAttributeNS(android, "name") == marker }) {
+                "Feature markers: the app's code is not as expected ((0 until entries.length).none { (entries.item(it) as Element).getAttributeNS(android, \"name\") == marker })"
+            }
             app.appendChild(doc.createElement("meta-data").apply {
                 setAttributeNS(android, "android:name", marker)
                 setAttributeNS(android, "android:value", "true")

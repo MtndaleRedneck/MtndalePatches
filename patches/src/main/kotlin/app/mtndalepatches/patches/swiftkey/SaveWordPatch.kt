@@ -83,7 +83,9 @@ val swiftKeySaveWord = patch(
         // Its builder is told the OK button first, then the cancel button.
         val (ok, no) = calls("Ljava/lang/String;", "Landroid/content/DialogInterface\$OnClickListener;")
         val shown = calls("Landroid/app/Dialog;", "Landroid/os/IBinder;").last()
-        check(shown.index > no.index && no.index > ok.index)
+        check(shown.index > no.index && no.index > ok.index) {
+            "Save word: the app's code is not as expected (shown.index > no.index && no.index > ok.index)"
+        }
 
         // Later instructions first, so the earlier places stay where they are.
         val dialog = (shown.value as Instruction35c).registerC
@@ -179,7 +181,9 @@ val swiftKeySaveWord = patch(
 
         val holder = classDefBy(holderType)
         fun member(name: String) = holder.fields.single { it.name == name }.smali()
-        check(AccessFlags.PUBLIC.isSet(public(wrapper).accessFlags))
+        check(AccessFlags.PUBLIC.isSet(public(wrapper).accessFlags)) {
+            "Save word: the app's code is not as expected (AccessFlags.PUBLIC.isSet(public(wrapper).accessFlags))"
+        }
         val queued = submit.parameterTypes[0].toString()
         bridged(holderType, "Learner").apply {
             addMethod("mtndaleIncognitoState", emptyList(), "Ljava/lang/Object;", 1, """
@@ -216,9 +220,13 @@ val swiftKeySaveWord = patch(
         """)
         // The extension's task becomes SwiftKey's own kind.
         val task = public(taskType)
-        check(AccessFlags.INTERFACE.isSet(task.accessFlags) && task.interfaces.isEmpty())
+        check(AccessFlags.INTERFACE.isSet(task.accessFlags) && task.interfaces.isEmpty()) {
+            "Save word: the app's code is not as expected (AccessFlags.INTERFACE.isSet(task.accessFlags) && task.interfaces.isEmpty())"
+        }
         val run = task.methods.single()
-        check(run.returnType == "V" && run.parameterTypes.map(CharSequence::toString) == listOf(contextType))
+        check(run.returnType == "V" && run.parameterTypes.map(CharSequence::toString) == listOf(contextType)) {
+            "Save word: the app's code is not as expected (run.returnType == \"V\" && run.parameterTypes.map(CharSequence::toString) == listOf(contextType))"
+        }
         mutableClassDefBy("$bridge\$Task;").apply {
             implement(taskType)
             addMethod(run.name, listOf(contextType), "V", 0, """

@@ -46,7 +46,9 @@ internal val swiftKeyKeyFeedback = bytecodePatch {
         val create = made.methods.single {
             it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(application)
         }
-        check(feedback.parameterTypes.map(CharSequence::toString) == listOf(context, options))
+        check(feedback.parameterTypes.map(CharSequence::toString) == listOf(context, options)) {
+            "Key feedback: the app's code is not as expected (feedback.parameterTypes.map(CharSequence::toString) == listOf(context, options))"
+        }
         for (flags in listOf(owner.accessFlags, buzz.accessFlags, feedback.accessFlags, made.accessFlags,
             create.accessFlags)) check(AccessFlags.PUBLIC.isSet(flags)) { "SwiftKey's key feedback is not public" }
         val bridge = RUNTIME.removeSuffix(";")

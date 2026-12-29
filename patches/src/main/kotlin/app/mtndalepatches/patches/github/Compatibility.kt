@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.SupportedAbi
 
 internal val GITHUB_ANDROID = Compatibility(
     name = "GitHub",
+    appIconColor = 0x24292F,
     packageName = "com.github.android",
     apkFileType = ApkFileType.XAPK,
     signatures = setOf("df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"),

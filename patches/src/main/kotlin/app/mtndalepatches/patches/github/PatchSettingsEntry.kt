@@ -90,15 +90,21 @@ internal val githubPatchSettings = patch {
         // The preference library's members are renamed, so each is found by its type or by how GitHub uses it.
         val preference = mutableClassDefBy(PREF)
         val intent = preference.fields.single { it.type == INTENT }
-        check(AccessFlags.PUBLIC.isSet(intent.accessFlags) && !AccessFlags.STATIC.isSet(intent.accessFlags))
+        check(AccessFlags.PUBLIC.isSet(intent.accessFlags) && !AccessFlags.STATIC.isSet(intent.accessFlags)) {
+            "Patch settings entry: the app's code is not as expected (AccessFlags.PUBLIC.isSet(intent.accessFlags) && !AccessFlags.STATIC.isSet(intent.accessFlags))"
+        }
         val icon = preference.fields.single { it.type == DRAWABLE }
-        check(AccessFlags.PUBLIC.isSet(icon.accessFlags) && !AccessFlags.STATIC.isSet(icon.accessFlags))
+        check(AccessFlags.PUBLIC.isSet(icon.accessFlags) && !AccessFlags.STATIC.isSet(icon.accessFlags)) {
+            "Patch settings entry: the app's code is not as expected (AccessFlags.PUBLIC.isSet(icon.accessFlags) && !AccessFlags.STATIC.isSet(icon.accessFlags))"
+        }
         val click = preference.methods.single {
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
                 it.parameterTypes.singleOrNull()?.toString() == "Landroid/view/View;"
         }
         val clickReferences = click.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
-        check("$PREF->${intent.name}:$INTENT" in clickReferences && "${CONTEXT}->startActivity($INTENT)V" in clickReferences)
+        check("$PREF->${intent.name}:$INTENT" in clickReferences && "${CONTEXT}->startActivity($INTENT)V" in clickReferences) {
+            "Patch settings entry: the app's code is not as expected (\"\$PREF->\${intent.name}:\$INTENT\" in clickReferences && \"\${CONTEXT}->startActivity(\$INTENT)V\" in clickReferences)"
+        }
         val start = ApplicationStart.method
         val superName = "${classDefBy(APP).superclass}->onCreate()V"
         val superCall = start.implementation!!.instructions.indexOfFirst {
@@ -150,10 +156,14 @@ internal val githubPatchSettings = patch {
         }
         val layoutReference = (dividerStore.value as ReferenceInstruction).reference as FieldReference
         val layout = preference.fields.single { it.name == layoutReference.name && it.type == "I" }
-        check(AccessFlags.PUBLIC.isSet(layout.accessFlags))
+        check(AccessFlags.PUBLIC.isSet(layout.accessFlags)) {
+            "Patch settings entry: the app's code is not as expected (AccessFlags.PUBLIC.isSet(layout.accessFlags))"
+        }
         val dividerRegister = (dividerStore.value as Instruction22c).registerA
         val divider = instructions[dividerStore.index - 1]
-        check(divider.opcode == Opcode.CONST && (instructions[dividerStore.index - 1] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == dividerRegister)
+        check(divider.opcode == Opcode.CONST && (instructions[dividerStore.index - 1] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == dividerRegister) {
+            "Patch settings entry: the app's code is not as expected (divider.opcode == Opcode.CONST && (instructions[dividerStore.index - 1] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == dividerRegister)"
+        }
         val dividerLayout = (divider as NarrowLiteralInstruction).narrowLiteral
         val method = ImmutableMethod(
             SETTINGS, INSTALL, listOf(SETTINGS, SCREEN).map { ImmutableMethodParameter(it, null, null) }, "V",

@@ -2,7 +2,7 @@
 
 ## Compatibility
 
-The patches target Microsoft SwiftKey 9.13.21.4 and GitHub for Android 1.289.1. Both use one source and one bundle version in Morphe Manager.
+The patches target Microsoft SwiftKey 9.13.21.4, GitHub for Android 1.289.1, and AccuWeather 21.2.3. All three use one source and one bundle version in Morphe Manager.
 
 ## Distribution
 
@@ -11,6 +11,16 @@ Releases contain patch bundles. Morphe Manager applies those patches to an app c
 ## Features
 
 [PATCHES.md](../PATCHES.md) lists the patches Morphe Manager shows for each app. Most features have their own switch inside the patched app, on the Mtndale Patches screen in its settings.
+
+## What leaves your phone
+
+These are the requests the patches add. What the apps themselves send is not covered here.
+
+- **All three apps:** opening the Mtndale Patches screen reads the latest version from this repository on GitHub.
+- **SwiftKey, Better voice typing:** downloads the speech model from Hugging Face. Speech is turned into text on the phone.
+- **SwiftKey, Tidy up:** only if you set it up, sends the text you dictated to your own Cloudflare account.
+- **GitHub:** some added features ask GitHub for more data, such as branches, releases, counts, the contribution graph, files to preview, and profile pictures. Installing an icon theme downloads it from Open VSX or the Visual Studio Marketplace. Previewing an HTML file can also load images and styles it links to on other sites.
+- **Crash reports:** saved on the phone. Nothing is sent unless you choose to open a prefilled GitHub issue and submit it.
 
 ## Source and licenses
 

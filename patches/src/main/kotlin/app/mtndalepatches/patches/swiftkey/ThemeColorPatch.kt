@@ -85,7 +85,9 @@ internal val swiftKeyThemeColor = bytecodePatch {
         }
 
         val returns = container.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
-        check(returns.isNotEmpty())
+        check(returns.isNotEmpty()) {
+            "Theme color: the app's code is not as expected (returns.isNotEmpty())"
+        }
         for ((index, _) in returns.asReversed()) {
             container.addInstructions(index, "invoke-static/range {p0 .. p0}, $RUNTIME;->barBuilt(Landroid/view/View;)V")
         }

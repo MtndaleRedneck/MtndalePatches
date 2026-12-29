@@ -82,12 +82,12 @@ import app.mtndalepatches.patches.swiftkey.swiftKeyTelemetrySwitch
 import app.mtndalepatches.patches.swiftkey.swiftKeyToolbarCount
 import app.mtndalepatches.patches.swiftkey.swiftKeyUndoRedo
 
-// One patch per area, as RVX lists them. Every feature still has its own switch inside the app.
+// One patch per area, as RVX lists them. Most features also have their own switch inside the app.
 
 @Suppress("unused")
 val githubCore = patch(
     name = "Mtndale Patches",
-    description = "The Mtndale Patches screen in GitHub settings, settings import and export, and crash reports.",
+    description = "Adds the Mtndale Patches screen to GitHub settings, with settings import and export, and crash reports.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -101,7 +101,7 @@ val githubCore = patch(
 @Suppress("unused")
 val githubTheme = patch(
     name = "Theme",
-    description = "AMOLED black, Material You, fonts, and icon-only floating buttons.",
+    description = "Adds AMOLED black, Material You, fonts, and icon-only floating buttons.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -118,7 +118,7 @@ val githubTheme = patch(
 @Suppress("unused")
 val githubHomeComponents = patch(
     name = "Home components",
-    description = "Home page layout, header text, start page, and default search category.",
+    description = "Changes the Home page layout, header text, start page, and default search category.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -134,7 +134,7 @@ val githubHomeComponents = patch(
 @Suppress("unused")
 val githubNavigationComponents = patch(
     name = "Navigation bar components",
-    description = "Tabs, swiping between them, labels, the glass bar, and bar size.",
+    description = "Changes the tabs, swiping between them, labels, the glass bar, and bar size.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -151,7 +151,7 @@ val githubNavigationComponents = patch(
 @Suppress("unused")
 val githubCopilotAnalytics = patch(
     name = "Copilot and analytics",
-    description = "Hide the Copilot button and disclaimer, and turn off analytics.",
+    description = "Hides the Copilot button and disclaimer, and turns off analytics.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -166,7 +166,7 @@ val githubCopilotAnalytics = patch(
 @Suppress("unused")
 val githubIssueComponents = patch(
     name = "Issue and pull request components",
-    description = "Conventional commits, header labels, sorting, base branch, exact time, and issue forms.",
+    description = "Adds conventional commits, header labels, sorting, base branch, exact time, and issue forms.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -184,7 +184,7 @@ val githubIssueComponents = patch(
 @Suppress("unused")
 val githubCommentComponents = patch(
     name = "Comment components",
-    description = "Bot and low-quality comments, hidden comment previews, mentions, short links, collapsible sections, and tables.",
+    description = "Changes how bot and low-quality comments, hidden comment previews, mentions, short links, collapsible sections, and tables show.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -204,7 +204,7 @@ val githubCommentComponents = patch(
 @Suppress("unused")
 val githubCodeComponents = patch(
     name = "Code components",
-    description = "Tab width, whitespace marks, diff signs, editor wrapping, code links, and code folding.",
+    description = "Adds tab width, whitespace marks, diff signs, editor wrapping, code links, and code folding.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -222,7 +222,7 @@ val githubCodeComponents = patch(
 @Suppress("unused")
 val githubRepositoryComponents = patch(
     name = "Repository components",
-    description = "Repository menu and age, buttons, find on page, branches, commit tags, release swipe, and counts.",
+    description = "Changes the repository menu and age, buttons, find on page, branches, commit tags, release swipe, and counts.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -245,7 +245,7 @@ val githubRepositoryComponents = patch(
 @Suppress("unused")
 val githubProfileComponents = patch(
     name = "Profile components",
-    description = "Follows-you note, join date, location links, and the contribution graph.",
+    description = "Adds the follows-you note, join date, location links, and the contribution graph.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -263,7 +263,7 @@ val githubProfileComponents = patch(
 @Suppress("unused")
 val githubNotificationComponents = patch(
     name = "Notification components",
-    description = "Bold unread and dimmer read notifications.",
+    description = "Bolds unread notifications and dims read ones.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -276,7 +276,7 @@ val githubNotificationComponents = patch(
 @Suppress("unused")
 val githubLinkHandling = patch(
     name = "Link handling",
-    description = "Open pull requests from review links, and return to the repository from links.",
+    description = "Opens pull requests from review links, and returns to the repository from links.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -303,7 +303,7 @@ val githubDownloadCounts = patch(
 @Suppress("unused")
 val githubFileViewerComponents = patch(
     name = "File viewer components",
-    description = "HTML and SVG preview, image zoom, full-screen images, and Mermaid diagrams.",
+    description = "Adds HTML and SVG preview, image zoom, full-screen images, and Mermaid diagrams.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -320,7 +320,7 @@ val githubFileViewerComponents = patch(
 @Suppress("unused")
 val githubHapticFeedback = patch(
     name = "Haptic feedback",
-    description = "Vibrate lightly on taps.",
+    description = "Adds haptic feedback to taps.",
     default = true,
 ) {
     compatibleWith(GITHUB_ANDROID)
@@ -346,7 +346,7 @@ val swiftKeyCore = patch(
 @Suppress("unused")
 val swiftKeyClipboard = patch(
     name = "Clipboard shortcuts",
-    description = "Clipboard shortcuts on the keyboard.",
+    description = "Adds clipboard shortcuts to the suggestion bar and the emoji key.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
@@ -359,7 +359,7 @@ val swiftKeyClipboard = patch(
 @Suppress("unused")
 val swiftKeyToolbarComponents = patch(
     name = "Toolbar components",
-    description = "Modify toolbar components.",
+    description = "Changes which toolbar buttons show, adds undo and redo, and more.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
@@ -377,7 +377,7 @@ val swiftKeyToolbarComponents = patch(
 @Suppress("unused")
 val swiftKeyAiPrivacy = patch(
     name = "AI and privacy",
-    description = "Hide AI extras and turn off usage telemetry.",
+    description = "Hides AI extras and turns off usage telemetry.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)

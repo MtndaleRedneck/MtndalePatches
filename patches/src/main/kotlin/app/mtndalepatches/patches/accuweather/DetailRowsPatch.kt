@@ -45,14 +45,17 @@ private fun ClassDef.fieldStoredFrom(argument: Int, signature: (List<String>) ->
         ?: throw PatchException("Expected one field stored from argument $argument in $type")
 }
 
+/** The rows that can be hidden: the app's name for each one's label, and the key of its switch. */
+private val ROWS = listOf(
+    "indoor_humidity" to "hide_indoor_humidity",
+    "visibility" to "hide_visibility",
+    "ceiling" to "hide_cloud_ceiling",
+    "air_quality" to "hide_air_quality",
+)
+
 /** Builds the built-in Today screen's model, including its list of current condition rows. */
 private object TodayModel : Fingerprint(
-    filters = listOf(
-        resourceLiteral(ResourceType.STRING, "indoor_humidity"),
-        resourceLiteral(ResourceType.STRING, "visibility"),
-        resourceLiteral(ResourceType.STRING, "ceiling"),
-        resourceLiteral(ResourceType.STRING, "air_quality"),
-    ),
+    filters = ROWS.map { (label, _) -> resourceLiteral(ResourceType.STRING, label) },
 )
 
 private val detailrowsMarker = featureMarker("app.mtndalepatches.enabled.accuweather.detailrows")
@@ -143,7 +146,7 @@ val accuWeatherDetailRows = bytecodePatch(
         val rows = labels.indices.joinToString("\n") {
             """
                 :row$it
-                const/4 v3, $it
+                const-string v3, "${ROWS[it].second}"
                 goto :ask
             """
         }
@@ -173,7 +176,7 @@ val accuWeatherDetailRows = bytecodePatch(
                 goto :next
                 $rows
                 :ask
-                invoke-static {v3}, $OPTIONS->hidesRow(I)Z
+                invoke-static {v3}, $OPTIONS->hidesRow(Ljava/lang/String;)Z
                 move-result v3
                 if-eqz v3, :next
                 invoke-interface {v0}, Ljava/util/Iterator;->remove()V

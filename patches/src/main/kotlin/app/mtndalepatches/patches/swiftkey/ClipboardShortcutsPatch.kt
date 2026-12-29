@@ -43,7 +43,9 @@ private val dedicatedCandidateClipboardSlot = resourcePatch {
         document("res/layout/candidate_container_layout.xml").use { doc ->
             val android = "http://schemas.android.com/apk/res/android"
             val root = doc.documentElement
-            check(root.tagName == "merge")
+            check(root.tagName == "merge") {
+                "Clipboard shortcuts: the app's code is not as expected (root.tagName == \"merge\")"
+            }
             val frames = root.getElementsByTagName("FrameLayout").let { nodes ->
                 (0 until nodes.length).map { nodes.item(it) as Element }
             }
@@ -57,10 +59,14 @@ private val dedicatedCandidateClipboardSlot = resourcePatch {
             }
             val app = requireNotNull(endAttribute.namespaceURI)
             val prefix = requireNotNull(endAttribute.prefix)
-            check(predictions.getAttributeNS(app, "layout_constraintEnd_toStartOf").substringAfter('/') == "end_view_container")
+            check(predictions.getAttributeNS(app, "layout_constraintEnd_toStartOf").substringAfter('/') == "end_view_container") {
+                "Clipboard shortcuts: the app's code is not as expected (predictions.getAttributeNS(app, \"layout_constraintEnd_toStartOf\").substringAfter('/') == \"end_view_container\")"
+            }
             val slot = doc.createElement("FrameLayout")
             val id = "mtndale_clipboard_slot"
-            check(frames.none { it.readId() == id })
+            check(frames.none { it.readId() == id }) {
+                "Clipboard shortcuts: the app's code is not as expected (frames.none { it.readId() == id })"
+            }
             slot.setAttributeNS(android, "android:id", "@+id/$id")
             slot.setAttributeNS(android, "android:tag", id)
             slot.setAttributeNS(android, "android:visibility", "gone")
@@ -216,7 +222,9 @@ val swiftKeyClipboardShortcuts = patch(
 
     execute {
         val toolbar = StockToolbar.method
-        check(toolbar.parameterTypes.first().toString() == "Lcom/touchtype/KeyboardService;")
+        check(toolbar.parameterTypes.first().toString() == "Lcom/touchtype/KeyboardService;") {
+            "Clipboard shortcuts: the app's code is not as expected (toolbar.parameterTypes.first().toString() == \"Lcom/touchtype/KeyboardService;\")"
+        }
         val ctor = toolbar.implementation!!
         val instructions = ctor.instructions
         val toolbarEnd = instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.single().index
@@ -278,7 +286,9 @@ val swiftKeyClipboardShortcuts = patch(
 
         val container = StockCandidateContainer.method
         val returns = container.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
-        check(returns.isNotEmpty())
+        check(returns.isNotEmpty()) {
+            "Clipboard shortcuts: the app's code is not as expected (returns.isNotEmpty())"
+        }
         for ((index, _) in returns.asReversed()) {
             container.addInstructions(index, """
                 invoke-static/range {p0 .. p0}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->mountCandidateShortcut(Landroid/view/View;)V
@@ -297,7 +307,9 @@ val swiftKeyClipboardShortcuts = patch(
         val row = syncRow.implementation!!.instructions
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
             .firstOf(3) { it.definingClass == syncRow.definingClass }
-        check(row.type == "Ljava/lang/Object;")
+        check(row.type == "Ljava/lang/Object;") {
+            "Clipboard shortcuts: the app's code is not as expected (row.type == \"Ljava/lang/Object;\")"
+        }
         syncRow.addInstructions(drawn.index, """
             iget-object v0, p0, $row
             check-cast v0, Landroid/view/View;
@@ -711,7 +723,9 @@ val swiftKeyClipboardShortcuts = patch(
             StockKeyDown.method to "invoke-static {p1, p2}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->backKeyDown(ILandroid/view/KeyEvent;)Z",
             StockKeyUp.method to "invoke-static {p1}, $SWIFTKEY_RUNTIME/ClipboardShortcuts;->backKeyUp(I)Z",
         )) {
-            check(method.implementation!!.registerCount > 3)
+            check(method.implementation!!.registerCount > 3) {
+                "Clipboard shortcuts: the app's code is not as expected (method.implementation!!.registerCount > 3)"
+            }
             method.addInstructionsWithLabels(
                 0,
                 """

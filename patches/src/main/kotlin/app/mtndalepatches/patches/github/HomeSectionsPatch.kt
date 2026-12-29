@@ -72,7 +72,9 @@ val githubHideHomeSections = patch(
                 code[it + 1].opcode == Opcode.RETURN_OBJECT
         }
         val result = (code[handOver] as TwoRegisterInstruction).registerA
-        check((code[handOver + 1] as OneRegisterInstruction).registerA == result)
+        check((code[handOver + 1] as OneRegisterInstruction).registerA == result) {
+            "Home sections: the app's code is not as expected ((code[handOver + 1] as OneRegisterInstruction).registerA == result)"
+        }
         method.replaceInstruction(handOver,
             "invoke-static/range { v$list .. v$list }, $HOME_LAYOUT->apply(Ljava/util/List;)Ljava/util/List;")
         method.addInstructions(handOver + 1, """
@@ -131,7 +133,9 @@ val githubHideHomeSections = patch(
         val route = "Lcom/github/android/home/navigation/EditMyWorkRoute;"
         val instance = classDefByOrNull(route)!!.fields.single { it.name == "INSTANCE" }.type
         fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-        check(navigate.parameterTypes[2].toString().startsWith("L"))
+        check(navigate.parameterTypes[2].toString().startsWith("L")) {
+            "Home sections: the app's code is not as expected (navigate.parameterTypes[2].toString().startsWith(\"L\"))"
+        }
         mutableClassDefBy(HOME_FRAGMENT).apply {
             implement("$layout\$Screens;")
             fun opens(name: String, picker: String) = addMethod(name, emptyList(), "V", 0, """

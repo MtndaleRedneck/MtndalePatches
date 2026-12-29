@@ -4,7 +4,7 @@
   "patches": [
     {
       "name": "AI and privacy",
-      "description": "Hide AI extras and turn off usage telemetry.",
+      "description": "Hides AI extras and turns off usage telemetry.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -72,7 +72,7 @@
     },
     {
       "name": "Clipboard shortcuts",
-      "description": "Clipboard shortcuts on the keyboard.",
+      "description": "Adds clipboard shortcuts to the suggestion bar and the emoji key.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -106,7 +106,7 @@
     },
     {
       "name": "Clone",
-      "description": "Installs as a second copy next to the original. Cannot sign into your Microsoft account. The only way to sign in is to delete the original SwiftKey and patch without Clone.",
+      "description": "Installs as a second copy next to the original. Cannot sign in to a Microsoft or Google account. The only way to sign in is to delete the original SwiftKey and patch without Clone.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -159,7 +159,7 @@
     },
     {
       "name": "Code components",
-      "description": "Tab width, whitespace marks, diff signs, editor wrapping, code links, and code folding.",
+      "description": "Adds tab width, whitespace marks, diff signs, editor wrapping, code links, and code folding.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -168,7 +168,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -190,7 +190,7 @@
     },
     {
       "name": "Comment components",
-      "description": "Bot and low-quality comments, hidden comment previews, mentions, short links, collapsible sections, and tables.",
+      "description": "Changes how bot and low-quality comments, hidden comment previews, mentions, short links, collapsible sections, and tables show.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -199,7 +199,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -221,7 +221,7 @@
     },
     {
       "name": "Copilot and analytics",
-      "description": "Hide the Copilot button and disclaimer, and turn off analytics.",
+      "description": "Hides the Copilot button and disclaimer, and turns off analytics.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -230,7 +230,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -261,7 +261,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -324,7 +324,7 @@
     },
     {
       "name": "File viewer components",
-      "description": "HTML and SVG preview, image zoom, full-screen images, and Mermaid diagrams.",
+      "description": "Adds HTML and SVG preview, image zoom, full-screen images, and Mermaid diagrams.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -333,7 +333,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -355,7 +355,7 @@
     },
     {
       "name": "Haptic feedback",
-      "description": "Vibrate lightly on taps.",
+      "description": "Adds haptic feedback to taps.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -364,7 +364,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -427,7 +427,7 @@
     },
     {
       "name": "Home components",
-      "description": "Home page layout, header text, start page, and default search category.",
+      "description": "Changes the Home page layout, header text, start page, and default search category.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -436,7 +436,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -458,7 +458,7 @@
     },
     {
       "name": "Issue and pull request components",
-      "description": "Conventional commits, header labels, sorting, base branch, exact time, and issue forms.",
+      "description": "Adds conventional commits, header labels, sorting, base branch, exact time, and issue forms.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -467,7 +467,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -489,7 +489,7 @@
     },
     {
       "name": "Link handling",
-      "description": "Open pull requests from review links, and return to the repository from links.",
+      "description": "Opens pull requests from review links, and returns to the repository from links.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -498,7 +498,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -561,7 +561,7 @@
     },
     {
       "name": "Mtndale Patches",
-      "description": "The Mtndale Patches screen in GitHub settings, settings import and export, and crash reports.",
+      "description": "Adds the Mtndale Patches screen to GitHub settings, with settings import and export, and crash reports.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -570,7 +570,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -626,7 +626,7 @@
     },
     {
       "name": "Navigation bar components",
-      "description": "Tabs, swiping between them, labels, the glass bar, and bar size.",
+      "description": "Changes the tabs, swiping between them, labels, the glass bar, and bar size.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -635,7 +635,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -657,7 +657,7 @@
     },
     {
       "name": "Notification components",
-      "description": "Bold unread and dimmer read notifications.",
+      "description": "Bolds unread notifications and dims read ones.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -666,7 +666,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -688,7 +688,7 @@
     },
     {
       "name": "Profile components",
-      "description": "Follows-you note, join date, location links, and the contribution graph.",
+      "description": "Adds the follows-you note, join date, location links, and the contribution graph.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -697,7 +697,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -801,7 +801,7 @@
     },
     {
       "name": "Repository components",
-      "description": "Repository menu and age, buttons, find on page, branches, commit tags, release swipe, and counts.",
+      "description": "Changes the repository menu and age, buttons, find on page, branches, commit tags, release swipe, and counts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -810,7 +810,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -832,7 +832,7 @@
     },
     {
       "name": "Theme",
-      "description": "AMOLED black, Material You, fonts, and icon-only floating buttons.",
+      "description": "Adds AMOLED black, Material You, fonts, and icon-only floating buttons.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -841,7 +841,7 @@
           "name": "GitHub",
           "description": null,
           "apkFileType": "XAPK",
-          "appIconColor": null,
+          "appIconColor": "#24292F",
           "signatures": [
             "df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"
           ],
@@ -863,7 +863,7 @@
     },
     {
       "name": "Tidy up",
-      "description": "A Tidy up button rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch.",
+      "description": "Adds a Tidy up button that rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -897,7 +897,7 @@
     },
     {
       "name": "Toolbar components",
-      "description": "Modify toolbar components.",
+      "description": "Changes which toolbar buttons show, adds undo and redo, and more.",
       "default": true,
       "category": null,
       "compatiblePackages": [

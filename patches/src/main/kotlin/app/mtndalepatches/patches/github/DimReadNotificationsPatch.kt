@@ -69,7 +69,9 @@ val githubDimReadNotifications = patch(
         val alpha = Alpha(modifier).method
         fun Instruction.callee() = (this as? ReferenceInstruction)?.reference as? MethodReference
         val instructions = row.implementation!!.instructions
-        check(row.implementation!!.registerCount == 20)
+        check(row.implementation!!.registerCount == 20) {
+            "Dim read notifications: the app's code is not as expected (row.implementation!!.registerCount == 20)"
+        }
         // The row's one padding call: a modifier and a distance in, a modifier out.
         val padding = instructions.withIndex().single { (_, instruction) ->
             val callee = instruction.callee()
@@ -77,7 +79,9 @@ val githubDimReadNotifications = patch(
                 callee.parameterTypes.map(CharSequence::toString) == listOf(modifier, "F")
         }.index
         val target = instructions[padding + 1] as OneRegisterInstruction
-        check(target.opcode == Opcode.MOVE_RESULT_OBJECT && target.registerA == 1)
+        check(target.opcode == Opcode.MOVE_RESULT_OBJECT && target.registerA == 1) {
+            "Dim read notifications: the app's code is not as expected (target.opcode == Opcode.MOVE_RESULT_OBJECT && target.registerA == 1)"
+        }
         val name = "mtndaleReadModifier"
         val params = listOf(modifier, item, "Z", "Z")
         val helper = ImmutableMethod(
@@ -118,7 +122,9 @@ val githubDimReadNotifications = patch(
             method.implementation!!.instructions.any { it.callee()?.isDraw() == true }
         }
 
-        check(text.implementation!!.registerCount - 4 == 29 && draw.implementation!!.registerCount == 32)
+        check(text.implementation!!.registerCount - 4 == 29 && draw.implementation!!.registerCount == 32) {
+            "Dim read notifications: the app's code is not as expected (text.implementation!!.registerCount - 4 == 29 && draw.implementation!!.registerCount == 32)"
+        }
         text.addInstructions(
             calls(text) { it.isDraw() }.index, """
                 move-object/from16 v2, v30
@@ -134,7 +140,9 @@ val githubDimReadNotifications = patch(
             it.returnType == it.definingClass && wanted.size > 3 && wanted[0] == it.definingClass &&
                 wanted[1] == "J" && wanted[2] == "J"
         }
-        check((copy.value as RegisterRangeInstruction).startRegister == 13)
+        check((copy.value as RegisterRangeInstruction).startRegister == 13) {
+            "Dim read notifications: the app's code is not as expected ((copy.value as RegisterRangeInstruction).startRegister == 13)"
+        }
         val style = copy.index
         val weight = copy.value.callee()!!.parameterTypes[3].toString()
         draw.addInstructionsWithLabels(
