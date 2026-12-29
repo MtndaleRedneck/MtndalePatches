@@ -20,7 +20,7 @@ PREVIOUS = {
     "com.touchtype.swiftkey": [1236533312],
 }
 # Left out of every run.
-DISABLED = ["Enable Premium+"]
+DISABLED = []
 # Patches that are off by default and still have to apply.
 ENABLED = {"com.touchtype.swiftkey": ["Clone"]}
 
