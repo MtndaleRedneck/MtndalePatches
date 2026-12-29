@@ -66,11 +66,12 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         boolean panel = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PANEL);
         boolean saveWord = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_SAVE_WORD);
         boolean voice = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_VOICE);
+        boolean undoRedo = PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_UNDO_REDO);
         String folder = folder();
         if (folder == null) {
             if (voice) folder(VOICE);
             if (saveWord) toggle("Save word", "Hold a suggestion to save or remove the word.", PatchPreferences.SAVE_WORD, false);
-            if (panel) toggle("Undo and redo", "Two buttons in the toolbar.", PatchPreferences.UNDO_REDO, true);
+            if (undoRedo) toggle("Undo and redo", "Two buttons in the toolbar.", PatchPreferences.UNDO_REDO, true);
             if (clipboard || password) folder(CLIPBOARD);
             if (panel) folder(PANEL);
             if (ai || telemetry) folder(AI);

@@ -366,7 +366,6 @@ val swiftKeyToolbarComponents = patch(
     dependsOn(
         swiftKeyPatchSettings,
         swiftKeyPasswordToolbar,
-        swiftKeyEmojiPanel,
         swiftKeySaveWord,
         swiftKeyUndoRedo,
         swiftKeyToolbarCount,
@@ -377,13 +376,38 @@ val swiftKeyToolbarComponents = patch(
 @Suppress("unused")
 val swiftKeyAiPrivacy = patch(
     name = "AI and privacy",
-    description = "Hides AI extras and turns off usage telemetry.",
+    description = "Hides AI extras.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
     dependsOn(
         swiftKeyPatchSettings,
         swiftKeyHideAiExtras,
+    )
+}
+
+@Suppress("unused")
+val swiftKeyEmojiPanelGroup = patch(
+    name = "Emoji panel",
+    description = "Adds one emoji tab with locked emoji, and can remove stickers and the camera.",
+    default = true,
+) {
+    compatibleWith(SWIFTKEY)
+    dependsOn(
+        swiftKeyPatchSettings,
+        swiftKeyEmojiPanel,
+    )
+}
+
+@Suppress("unused")
+val swiftKeyTelemetry = patch(
+    name = "Telemetry",
+    description = "Adds a switch that stops SwiftKey's usage records and Adjust tracking.",
+    default = true,
+) {
+    compatibleWith(SWIFTKEY)
+    dependsOn(
+        swiftKeyPatchSettings,
         swiftKeyTelemetrySwitch,
     )
 }

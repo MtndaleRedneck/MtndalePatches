@@ -52,12 +52,6 @@ internal object AskedTab : Fingerprint(
     strings = listOf("initialQuery"),
 )
 
-/** Picks the buttons the toolbar and its menu show. */
-private object ToolbarItems : Fingerprint(
-    parameters = listOf("Z"),
-    strings = listOf("toolbar_default_order_override", "seen_ordering"),
-)
-
 /** Every request to open the panel on a tab, from the toolbar, a key or a link, makes one of these. */
 private object PanelRequest : Fingerprint(name = "<init>", returnType = "V", strings = listOf("initialFeature"))
 
@@ -109,7 +103,7 @@ val swiftKeyEmojiPanel = patch(
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    dependsOn(swiftKeyPatchSettings, panelMarker, swiftKeyKeyFeedback, swiftKeyThemeColor)
+    dependsOn(swiftKeyPatchSettings, panelMarker, swiftKeyKeyFeedback, swiftKeyThemeColor, swiftKeyToolbarItems)
     extendWith("extensions/swiftkey.mpe")
 
     execute {
@@ -156,19 +150,6 @@ val swiftKeyEmojiPanel = patch(
                 move-result v$spare
             """.trimIndent(),
         )
-
-        val toolbar = ToolbarItems.method
-        val toolbarCode = toolbar.implementation!!.instructions
-        val stock = toolbarCode.withIndex().single { (_, instruction) ->
-            instruction.opcode == Opcode.SGET_OBJECT && instruction.field?.type == "Ljava/util/List;"
-        }.index
-        // new ArrayList(stock ids), add one more, then keep a button only when the list holds it.
-        // The copy is cast and built first, so the add is the third instruction after the read.
-        val extra = stock + 3
-        check((toolbarCode[extra] as ReferenceInstruction).reference.toString() ==
-            "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z")
-        val allowed = (toolbarCode[extra] as Instruction35c).registerC
-        toolbar.addInstructions(extra + 1, "invoke-static {v$allowed}, $SWITCHES->toolbarItems(Ljava/util/List;)V")
 
         AskedTab.method.addInstructions(
             0,

@@ -2,6 +2,8 @@ package app.mtndalepatches.patches.swiftkey
 
 import com.android.tools.smali.dexlib2.AccessFlags
 import app.mtndalepatches.patches.common.fillNames
+import app.mtndalepatches.patches.common.SWIFTKEY_UNDO_REDO_CONFIG
+import app.mtndalepatches.patches.common.featureMarker
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -59,13 +61,14 @@ private val icons = resourcePatch {
     }
 }
 
+private val undoRedoMarker = featureMarker(SWIFTKEY_UNDO_REDO_CONFIG)
+
 val swiftKeyUndoRedo = patch(
     description = "Adds undo and redo buttons to the toolbar.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
-    // The emoji panel patch owns the list of buttons the toolbar may show.
-    dependsOn(swiftKeyPatchSettings, swiftKeyEmojiPanel, icons)
+    dependsOn(swiftKeyPatchSettings, undoRedoMarker, swiftKeyToolbarItems, icons)
     extendWith("extensions/swiftkey.mpe")
 
     execute {

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import android.app.Application;
 import android.content.Context;
+import app.mtndalepatches.extension.settings.PatchFeatures;
 
 /** Switches read by code added to SwiftKey. All start off, and off means SwiftKey behaves as it always has. */
 public final class Switches {
@@ -59,7 +60,13 @@ public final class Switches {
 
     /** Takes the Stickers button, toolbar item 5, out of the buttons the toolbar may show. */
     public static void toolbarItems(List<?> allowed) {
-        if (on(PatchPreferences.HIDE_STICKERS)) allowed.remove(Integer.valueOf(5));
+        Context context = application();
+        if (context == null) return;
+        if (PatchFeatures.installed(context, PatchFeatures.SWIFTKEY_PANEL) && on(PatchPreferences.HIDE_STICKERS)) {
+            allowed.remove(Integer.valueOf(5));
+        }
+        // The rest belongs to Toolbar components, which the emoji panel does not need.
+        if (!PatchFeatures.installed(context, PatchFeatures.SWIFTKEY_UNDO_REDO)) return;
         UndoRedo.filter(allowed);
         // These three start hidden: 10 is Translator, 45 Rewards and 29 the writing assistant.
         hide(allowed, 10, PatchPreferences.HIDE_TRANSLATOR);
