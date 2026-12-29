@@ -1,0 +1,63 @@
+name: build
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MORPHE_VERSION: 2.9.0
+      MORPHE_SHA256: 3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and check
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash ./gradlew --no-daemon :patches:build :patches:checkAndroidApi :patches:generatePatchesList
+      - name: Check the patch list is current
+        run: |
+          diff <(git show HEAD:patches-list.json | jq 'del(.version)') <(jq 'del(.version)' patches-list.json)
+      - name: Oxford commas
+        run: python3 scripts/check_oxford_commas.py
+      - name: Backup picker smoke test
+        run: |
+          out=$(mktemp -d)
+          javac -d "$out" shared/settings-backup/src/main/java/app/mtndalepatches/extension/settings/BackupPickerState.java tests/BackupPickerLifecycleSmoke.java
+          java -cp "$out" app.mtndalepatches.extension.settings.BackupPickerLifecycleSmoke
+      - name: Restore APKs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/apks
+          key: apks-${{ hashFiles('patches-list.json', 'scripts/validate_patches.py') }}
+          restore-keys: apks-
+      - name: Download Morphe Desktop
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/morphe.jar" "https://github.com/MorpheApp/morphe-desktop/releases/download/v$MORPHE_VERSION/morphe-desktop-$MORPHE_VERSION-all.jar"
+          echo "$MORPHE_SHA256  $RUNNER_TEMP/morphe.jar" | sha256sum -c -
+      - name: Patch the pinned versions with --validate
+        run: |
+          bundle=$(ls patches/build/libs/patches-*.mpp | grep -vE -- '-(sources|javadoc)\.mpp$')
+          python3 scripts/validate_patches.py --bundle "$bundle" --morphe "$RUNNER_TEMP/morphe.jar" --cache "$RUNNER_TEMP/apks"
+      - name: Patch older releases (report only)
+        run: |
+          bundle=$(ls patches/build/libs/patches-*.mpp | grep -vE -- '-(sources|javadoc)\.mpp$')
+          {
+            echo '### Older releases, patched with -f (not supported versions, never fails the build)'
+            echo '```'
+            python3 scripts/validate_patches.py --previous --bundle "$bundle" --morphe "$RUNNER_TEMP/morphe.jar" --cache "$RUNNER_TEMP/apks" || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
