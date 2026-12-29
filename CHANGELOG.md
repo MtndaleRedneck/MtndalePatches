@@ -1,3 +1,11 @@
+## 1.0.0-dev.42 (2026-12-28)
+
+Fixed:
+- **AccuWeather:** Hide Premium prompts now also hides the upgrade box and family plan link in the side menu, and the Remove Ads button.
+
+Not tried on a phone:
+- **AccuWeather:** everything in this release.
+
 ## 1.0.0-dev.41 (2026-12-28)
 
 Fixed:

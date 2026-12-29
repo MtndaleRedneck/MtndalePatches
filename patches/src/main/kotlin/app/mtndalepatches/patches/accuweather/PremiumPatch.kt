@@ -28,13 +28,46 @@ private val PREMIUM_SCRIPT = """
   var keep = ':not(:is(' + alerts + ')):not(:is(' + alerts + ') *):not(:has(' + alerts + '))';
   // Only offers to buy. Sign-in links and the footer stay, so people who already pay can still get in.
   var offers = ['.header-upsell', 'a.upsell-ad', '.tabbed-content-upsell', 'a.upsell-button',
-      'a[href*="/g-account/offerings"]', 'a[href*="/account/upsell"]'];
+      'a[href*="/g-account/offerings"]', 'a[href*="/account/upsell"]', 'button.aw-ads-pill'];
   var style = document.createElement('style');
   // One rule each: a selector an older web view does not know must not undo the others.
   document.documentElement.appendChild(style);
   offers.forEach(function (offer) {
     try { style.sheet.insertRule(offer + keep + '{display:none!important}', style.sheet.cssRules.length); } catch (e) {}
   });
+  // The app's side menu has its Premium box and family plan link under classes other things share, so those are
+  // told apart by name. The menu is drawn again as it changes, so what stops naming Premium+ is shown again.
+  function menu() {
+    queued = false;
+    var items = document.querySelectorAll('.flyout-menu .feedback-cta,.flyout-menu .external-link');
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var words = item.textContent;
+      // "Manage Premium+" is for people who already pay, and anything that is or holds an alert stays.
+      var offer = words.indexOf('Premium+') >= 0 && !/manage/i.test(words) &&
+          !item.closest(alerts) && !item.querySelector(alerts);
+      var was = item.getAttribute('data-mtndale-offer');
+      if (offer) {
+        // Kept once, but hidden on every pass: a redraw can keep the mark and undo the hiding.
+        if (was === null) {
+          var shown = [item.style.getPropertyValue('display'), item.style.getPropertyPriority('display')];
+          item.setAttribute('data-mtndale-offer', JSON.stringify(shown));
+        }
+        item.style.setProperty('display', 'none', 'important');
+      } else if (was !== null) {
+        var before = JSON.parse(was);
+        item.style.setProperty('display', before[0], before[1]);
+        item.removeAttribute('data-mtndale-offer');
+      }
+    }
+  }
+  var queued = false;
+  new MutationObserver(function () {
+    if (queued) return;
+    queued = true;
+    setTimeout(menu, 50);
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  menu();
 })();
 """
 
