@@ -56,36 +56,61 @@ final class Engine {
         recognizer = new OfflineRecognizer(config.build());
     }
 
-    /** The longest sentence worth reading twice: the words wait for both readings. */
-    private static final int REREAD = 16000 * 20;
+    /** The longest stretch worth reading twice: the words wait for both readings. */
+    private static final int REREAD = 16000 * 22;
 
-    /**
-     * A finished sentence. Favouring words can also make the model write ordinary ones with capitals ("Stop Asking
-     * Me"), so where several turn up inside a sentence the same audio is read again without them for its capitals.
-     * The first reading stands if the second one fails.
-     */
-    synchronized String sentence(float[] samples, String names) {
-        String text = decode(samples, names);
-        if (names.isEmpty() || samples.length > REREAD || !Clean.capitalsInside(text)) return text;
-        try {
-            return Clean.plainCapitals(text, decode(samples, ""));
-        } catch (RuntimeException failure) {
-            app.mtndalepatches.extension.settings.Failures.log(failure);
-            return text;
+    /** One reading of some audio: the model's tokens and the second at which each starts. */
+    static final class Reading {
+        final String[] tokens;
+        final float[] times;
+        /** The model's own text of all of it, as the earlier voice typing used it. */
+        final String full;
+        Reading(String[] tokens, float[] times, String full) {
+            this.full = full;
+            this.tokens = tokens;
+            this.times = times;
         }
+        /** The words of tokens from (inclusive) to (exclusive), without hesitation sounds. */
+        String text(int from, int to) { return Clean.fillers(Split.text(tokens, from, to)); }
     }
 
     /** The names are words to favour, separated by "/". */
-    synchronized String decode(float[] samples, String names) {
+    synchronized Reading read(float[] samples, String names) {
         OfflineStream stream = names.isEmpty() ? recognizer.createStream() : recognizer.createStream(names);
         try {
             // Without this the beam search can skip the speech after a pause (sherpa-onnx PR 4084).
             stream.setOption("length_reward", "0.5");
             stream.acceptWaveform(samples, 16000);
             recognizer.decode(stream);
-            return Clean.fillers(recognizer.getResult(stream).getText().trim());
+            return new Reading(recognizer.getResult(stream).getTokens(), recognizer.getResult(stream).getTimestamps(),
+                    Clean.fillers(recognizer.getResult(stream).getText().trim()));
         } finally {
             stream.release();
+        }
+    }
+
+    /**
+     * Text about to become permanent. Favouring words can also make the model write ordinary ones with capitals
+     * ("Stop Asking Me"), so where several turn up inside a sentence the same audio is read again without them for
+     * its capitals. The first reading stands if the second one fails.
+     */
+    synchronized String settled(String text, float[] samples, String names) {
+        return settled(text, samples, names, REREAD);
+    }
+
+    /** The earlier voice typing's finished sentence, unchanged. */
+    synchronized String sentence(float[] samples, String names) {
+        return settled(read(samples, names).full, samples, names, 16000 * 20);
+    }
+
+    private String settled(String text, float[] samples, String names, int longest) {
+        if (names.isEmpty() || samples.length > longest || !Clean.capitalsInside(text)) return text;
+        try {
+            Reading plain = read(samples, "");
+            return Clean.plainCapitals(text, plain.full);
+        } catch (RuntimeException failure) {
+            app.mtndalepatches.extension.settings.Failures.log(failure);
+            return text;
         }
     }
 

@@ -30,6 +30,16 @@ public final class Store {
         return on(context) == on;
     }
 
+    /** The switch for the new voice bar and punctuation. A file that is there means the earlier way. */
+    public static boolean fresh(Context context) { return !new File(root(context), "classic").exists(); }
+
+    public static boolean setFresh(Context context, boolean fresh) {
+        File classic = new File(root(context), "classic");
+        if (fresh) classic.delete();
+        else write(classic, "classic");
+        return fresh(context) == fresh;
+    }
+
     /** There is one model. */
     public static String model(Context context) { return "parakeet"; }
 

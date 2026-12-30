@@ -5,6 +5,7 @@ import android.media.MediaPlayer;
 import android.media.AudioAttributes;
 import android.media.MediaDataSource;
 import app.mtndalepatches.extension.swiftkey.VoiceNames;
+import app.mtndalepatches.extension.swiftkey.tidy.Dictation;
 import android.Manifest;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -64,6 +65,8 @@ public final class VoiceService extends RecognitionService {
         /** Words the keyboard asked us to listen out for. Kept for this session only, never stored or logged. */
         String names = "";
         final Turn turn;
+        /** The new punctuation and voice bar, as switched when this dictation started. */
+        boolean fresh;
         /** The time limit on the last callback, once the session is meant to be finishing. */
         volatile Runnable deadline;
 
@@ -293,6 +296,7 @@ public final class VoiceService extends RecognitionService {
         boolean segmented = Build.VERSION.SDK_INT >= 33 && intent.hasExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION);
         Session s = new Session(cb, this);
         s.recordAs = recordAs;
+        s.fresh = Store.fresh(this);
         s.names = Clean.names(VoiceNames.read(this));
         synchronized (LOCK) {
             // Android runs one session at a time; if one is still open, it is ended before it is replaced.
@@ -452,7 +456,11 @@ public final class VoiceService extends RecognitionService {
             }
             // The tone sounds while the microphone already records; nothing waits for it.
             if (s.turn.listening()) tone("open", "mtndale_mic_on.ogg");
-            if (s.turn.listening()) give(s, () -> deliver(() -> cb.readyForSpeech(new Bundle())));
+            if (s.turn.listening()) give(s, () -> {
+                Bundle ready = new Bundle();
+                ready.putBoolean(Dictation.FRESH, s.fresh);
+                deliver(() -> cb.readyForSpeech(ready));
+            });
             // What is said while the detector is made waits in the recorder's four second buffer.
             Engine.load();
             Vad detector = new Vad(VadModelConfig.builder()
@@ -474,8 +482,35 @@ public final class VoiceService extends RecognitionService {
                         deliver(() -> cb.partialResults(clear));
                     }));
             AtomicBoolean busy = new AtomicBoolean();
-            boolean[] began = {false};
+            Capture[] held = {null};
+            AtomicBoolean began = new AtomicBoolean();
             Capture capture = new Capture(new Capture.Sink() {
+                @Override public void started() {
+                    give(s, () -> deliver(cb::beginningOfSpeech));
+                }
+
+                @Override public boolean changed() {
+                    if (!busy.compareAndSet(false, true)) return false;
+                    boolean queued = queue(() -> {
+                        try {
+                            if (s.turn.listening()) read(s, model, held[0], words);
+                        } catch (Throwable failure) {
+                            Log.e(TAG, "live decoding failed: " + failure.getClass().getName());
+                            fail(s, SpeechRecognizer.ERROR_CLIENT);
+                        } finally {
+                            busy.set(false);
+                        }
+                    });
+                    if (!queued) {
+                        busy.set(false);
+                        fail(s, SpeechRecognizer.ERROR_CLIENT);
+                    }
+                    return queued;
+                }
+            });
+            held[0] = capture;
+            // Switched off: sentence by sentence, as before.
+            Sentences sentences = s.fresh ? null : new Sentences(new Sentences.Sink() {
                 private void later(Runnable work) {
                     boolean queued = queue(() -> {
                         if (!s.turn.open()) return;
@@ -491,20 +526,17 @@ public final class VoiceService extends RecognitionService {
                 }
 
                 @Override public void started() {
-                    if (!began[0]) {
-                        began[0] = true;
-                        give(s, () -> deliver(cb::beginningOfSpeech));
-                    }
+                    if (began.compareAndSet(false, true)) give(s, () -> deliver(cb::beginningOfSpeech));
                 }
 
-                @Override public boolean live(Capture.Audio samples) {
+                @Override public boolean live(Sentences.Audio samples) {
                     if (!busy.compareAndSet(false, true)) return false;
-                    float[] audio = samples.copy();
+                    float[] heard = samples.copy();
                     boolean queued = queue(() -> {
                         try {
                             if (s.turn.listening()) {
-                                String text = engine(model).decode(audio, s.names);
-                                if (s.turn.listening()) words.speaking(text);
+                                Engine.Reading reading = engine(model).read(heard, s.names);
+                                if (s.turn.listening()) words.speaking(reading.full);
                             }
                         } catch (Throwable failure) {
                             Log.e(TAG, "live decoding failed: " + failure.getClass().getName());
@@ -546,8 +578,14 @@ public final class VoiceService extends RecognitionService {
                 for (int i = 0; i < got; i++) chunk[i] = buffer[i] / 32768f;
                 detector.acceptWaveform(chunk);
                 boolean speech = detector.isSpeechDetected();
+                // For the pill's picture of the voice: nothing while quiet.
+                float energy = 0;
+                for (float sample : chunk) energy += sample * sample;
+                float level = speech ? (float) Math.min(10, 1 + Math.sqrt(energy / got) * 60) : 0;
+                if (s.fresh) s.turn.words(() -> deliver(() -> cb.rmsChanged(level)));
                 while (!detector.empty()) detector.pop();
-                capture.feed(chunk, speech);
+                if (sentences == null) capture.feed(chunk, speech);
+                else sentences.feed(chunk, speech);
             }
             // The microphone goes off first, on this thread. A cancel or an end then has nothing left to wait for.
             expectEnd(s);
@@ -559,12 +597,22 @@ public final class VoiceService extends RecognitionService {
             orDie("speech detector", detector::release);
             s.turn.micOff();
             if (!s.turn.open()) return;
-            capture.end();
+            if (sentences != null) sentences.end();
             boolean queued = queue(() -> {
                 if (!s.turn.open()) return;
+                try {
+                    capture.end();
+                    float[] rest = capture.snapshot();
+                    if (rest.length > 0) words.sentence(whole(model, rest, s.names));
+                } catch (Throwable failure) {
+                    Log.e(TAG, "decoding failed: " + failure.getClass().getName());
+                    fail(s, SpeechRecognizer.ERROR_CLIENT);
+                    return;
+                }
                 if (!eligible()) fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
                 // Audio was decoded, but none of it was words; any live guess has already been taken back.
-                else if (words.all().isEmpty()) fail(s, SpeechRecognizer.ERROR_NO_MATCH);
+                // The new stop keeps SwiftKey listening, so saying nothing ends quietly, not as an error.
+                else if (words.all().isEmpty() && !s.fresh) fail(s, SpeechRecognizer.ERROR_NO_MATCH);
                 else s.turn.end(() -> {
                     deliver(cb::endOfSpeech);
                     deliver(() -> {
@@ -579,6 +627,28 @@ public final class VoiceService extends RecognitionService {
             if (record != null) close(record);
             if (vad != null) orDie("speech detector", vad::release);
         }
+    }
+
+    /** Only called on the decoder thread: audio that is finished with, as its final words. */
+    private String whole(String model, float[] samples, String names) {
+        Engine.Reading reading = engine(model).read(samples, names);
+        return engine(model).settled(reading.text(0, reading.tokens.length), samples, names);
+    }
+
+    /** Only called on the decoder thread: reads the open audio again and shows it, settling its oldest part. */
+    private void read(Session s, String model, Capture capture, Transcript words) {
+        float[] audio = capture.snapshot();
+        if (audio.length == 0) return;
+        Engine.Reading reading = engine(model).read(audio, s.names);
+        if (!s.turn.listening()) return;
+        int open = Split.at(reading.tokens, reading.times, audio.length / 16000f);
+        if (open > 0) {
+            int cut = Math.round(reading.times[open] * 16000);
+            float[] done = java.util.Arrays.copyOf(audio, Math.min(cut, audio.length));
+            words.sentence(engine(model).settled(reading.text(0, open), done, s.names));
+            capture.drop(done.length);
+        }
+        words.speaking(reading.text(open, reading.tokens.length));
     }
 
     @Override protected void onStopListening(Callback cb) {

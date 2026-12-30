@@ -200,6 +200,13 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
                     Toast.makeText(this, "Couldn't change it. Check free storage and try again.", Toast.LENGTH_LONG).show();
                     recreate();
                 });
+        toggle("New voice bar and punctuation", "Punctuates from the whole of what you said, and shows when "
+                + "the words are still being written. Off goes back to the earlier voice typing.", Store.fresh(this),
+                on -> {
+                    if (Store.setFresh(this, on)) return;
+                    Toast.makeText(this, "Couldn't change it. Check free storage and try again.", Toast.LENGTH_LONG).show();
+                    recreate();
+                });
         reading("SwiftKey's built-in voice typing sends your voice to Google. This "
                 + "replaces it with a more modern speech-to-text model that runs on your phone, cleans up your text, "
                 + "and adds proper punctuation. After a one-time download, it works offline and your voice is not "

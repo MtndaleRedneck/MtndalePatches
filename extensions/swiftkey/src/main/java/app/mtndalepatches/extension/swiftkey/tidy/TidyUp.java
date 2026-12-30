@@ -34,6 +34,7 @@ import android.widget.Toast;
 
 import app.mtndalepatches.extension.settings.Failures;
 import app.mtndalepatches.extension.swiftkey.TidyLook;
+import app.mtndalepatches.extension.swiftkey.VoiceBar;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -106,6 +107,8 @@ public final class TidyUp {
     /** A dictation starts. Only its own listener is heard from until the next one. */
     public static void listening(Object listener) {
         guard(() -> {
+            // A replaced recognizer's late start takes nothing over. This runs ahead of the voice patch's own check.
+            if (!Dictation.current(listener)) return;
             dismiss();
             mark = null;
             session = new WeakReference<>(listener);
@@ -303,6 +306,8 @@ public final class TidyUp {
                 if (tidied == null || account != Cloudflare.version()) {
                     toast((message == null ? "Cancelled." : message) + " Your words are unchanged.");
                     dismiss();
+                } else if (tidied.trim().equals(dictated)) {
+                    unchanged(said, field);
                 } else {
                     apply(said, field, dictated, tidied);
                 }
@@ -312,6 +317,23 @@ public final class TidyUp {
             toast("Tidy up is busy. Your words are unchanged.");
             dismiss();
         }
+    }
+
+    /** Tidy up had nothing to fix: a short note where the button was, and nothing to undo. */
+    private static void unchanged(Swap.Span said, InputConnection field) {
+        InputMethodService service = keyboard.get();
+        if (service == null || !canShow()) {
+            toast("Nothing changed.");
+            dismiss();
+            return;
+        }
+        TidyLook look = look(service);
+        shownField = field;
+        show(service, look, said, chip(service, "✓ Nothing changed", 0, look.accent));
+        final int mine = turn;
+        MAIN.postDelayed(() -> guard(() -> {
+            if (mine == turn) dismiss();
+        }), 2000);
     }
 
     private static boolean canShow() {
@@ -503,6 +525,19 @@ public final class TidyUp {
         view.getLocationInWindow(at);
         int end = rowEnd(view);
         int width = Math.max(row.getMeasuredWidth(), end - at[0] - dp(service, MIC));
+        if (VoiceBar.showing()) {
+            // The voice pill is in the middle: the buttons are a little narrower and cover no more than themselves.
+            // SwiftKey's mic is unseen on the right, so two buttons may use its place rather than reach the pill.
+            for (TextView button : buttons) {
+                int side = dp(service, buttons.length > 1 ? 8 : 12);
+                button.setPadding(side, 0, side, 0);
+            }
+            row.setPadding(0, 0, dp(service, 8), 0);
+            if (buttons.length > 1) end += dp(service, MIC);
+            row.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    View.MeasureSpec.makeMeasureSpec(view.getHeight(), View.MeasureSpec.EXACTLY));
+            width = row.getMeasuredWidth();
+        }
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         row.setBackgroundColor(look.surface);
         PopupWindow made = new PopupWindow(row, width, view.getHeight());

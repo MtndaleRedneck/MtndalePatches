@@ -32,6 +32,8 @@ import org.w3c.dom.Element
 private const val VOICE = "$SWIFTKEY_RUNTIME/VoiceRoute;"
 private const val NAMES = "$SWIFTKEY_RUNTIME/VoiceNames;"
 private const val TIDY = "$SWIFTKEY_RUNTIME/tidy/TidyUp;"
+private const val LATE = "$SWIFTKEY_RUNTIME/tidy/Dictation;"
+private const val PILL = "$SWIFTKEY_RUNTIME/VoiceBar;"
 
 // SwiftKey's own class names change from one release to the next, so these go by the Android speech APIs.
 
@@ -270,6 +272,84 @@ val swiftKeyOfflineVoice = patch(
     extendWith("extensions/swiftkey.mpe")
 
     execute {
+        StockInputStart.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $LATE->inputStarted(Landroid/inputmethodservice/InputMethodService;)V",
+        )
+        StockInputEnd.method.addInstructions(0, "invoke-static {}, $LATE->inputFinished()V")
+        // The recognizer a stop from the pill asks to finish.
+        val making = RecognizerStart.method
+        val attaching = making.implementation!!.instructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setRecognitionListener"
+        }
+        check(attaching >= 0)
+        val (recognizer, heard) = making.getInstruction<FiveRegisterInstruction>(attaching)
+            .let { it.registerC to it.registerD }
+        making.addInstructions(
+            attaching,
+            "invoke-static {p0, v$recognizer, v$heard}, $LATE->starting(" +
+                "Ljava/lang/Object;Landroid/speech/SpeechRecognizer;Ljava/lang/Object;)V",
+        )
+        // Words that were sent while dictation went on are not written again.
+        listener("onReadyForSpeech", "Landroid/os/Bundle;").method
+            .addInstructions(0, "invoke-static/range {p0 .. p1}, $LATE->listening(Ljava/lang/Object;Landroid/os/Bundle;)V")
+        // What the voice row's pill shows follows SwiftKey's own listener.
+        listener("onReadyForSpeech", "Landroid/os/Bundle;").method
+            .addInstructions(0, "invoke-static {}, $PILL->listening()V")
+        listener("onRmsChanged", "F").method
+            .addInstructions(0, "invoke-static/range {p1 .. p1}, $PILL->level(F)V")
+        listener("onError", "I").method.addInstructions(0, "invoke-static {}, $LATE->finished()V")
+        listener("onEndOfSegmentedSession").method.addInstructions(0, "invoke-static {}, $LATE->finished()V")
+        listener("onResults", "Landroid/os/Bundle;").method.addInstructions(0, "invoke-static {}, $LATE->finished()V")
+        StockRecognizerEnd.method
+            .addInstructions(0, "invoke-static/range {p0 .. p0}, $LATE->tornDown(Ljava/lang/Object;)V")
+        for (callback in listOf("onPartialResults", "onSegmentResults")) {
+            val written = listener(callback, "Landroid/os/Bundle;").method
+            check(written.implementation!!.registerCount - written.parameterTypes.size - 1 >= 1) {
+                "Voice typing: the app's code is not as expected (no spare register for $callback)"
+            }
+            written.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range {p0 .. p1}, $LATE->allow(Ljava/lang/Object;Landroid/os/Bundle;)Z
+                    move-result v0
+                    if-nez v0, :write
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("write", written.getInstruction(0)),
+            )
+        }
+        // The closing results always reach SwiftKey, emptied when their words must not be written.
+        listener("onResults", "Landroid/os/Bundle;").method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p1}, $LATE->closing(Ljava/lang/Object;Landroid/os/Bundle;)V",
+        )
+        // Added last, so it runs first: a replaced recognizer's listener changes neither text nor what is shown.
+        for ((callback, parameters) in listOf(
+            "onReadyForSpeech" to listOf("Landroid/os/Bundle;"),
+            "onBeginningOfSpeech" to emptyList(),
+            "onEndOfSpeech" to emptyList(),
+            "onPartialResults" to listOf("Landroid/os/Bundle;"),
+            "onSegmentResults" to listOf("Landroid/os/Bundle;"),
+            "onResults" to listOf("Landroid/os/Bundle;"),
+            "onEndOfSegmentedSession" to emptyList(),
+            "onError" to listOf("I"),
+        )) {
+            val heard = listener(callback, *parameters.toTypedArray()).method
+            check(heard.implementation!!.registerCount - heard.parameterTypes.size - 1 >= 1) {
+                "Voice typing: the app's code is not as expected (no spare register for $callback)"
+            }
+            heard.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range {p0 .. p0}, $LATE->current(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-nez v0, :heard
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("heard", heard.getInstruction(0)),
+            )
+        }
         val speech = SpeechComponent.method.definingClass
         val context = SpeechComponent.classDef.fields.toList()
             .filter { it.type == "Landroid/content/Context;" }

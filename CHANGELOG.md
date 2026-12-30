@@ -1,3 +1,19 @@
+## 1.0.0-dev.46 (2026-12-29)
+
+Added:
+- **SwiftKey:** a "Hide copy popups" patch keeps copied items from popping up on the suggestion bar. The clipboard still saves them. It is ticked by default, so untick it to keep quick paste.
+
+Changed:
+- **SwiftKey:** voice typing punctuates from the whole of what you said, so pausing to think no longer ends the sentence.
+- **SwiftKey:** the voice row has a new pill that moves with your voice, stays flat when you are quiet, says "Writing" after you stop, then turns back into a small mic. It follows your keyboard theme.
+- **SwiftKey:** Tidy up says "Nothing changed" when there is nothing to fix.
+- **SwiftKey:** a new switch, "New voice bar and punctuation", goes back to the earlier voice typing when off.
+- **SwiftKey:** with the new way on, sending a message, or moving to another text box, while still dictating stops the mic. Anything said just after Send is not kept, so tap the mic again.
+- **SwiftKey:** typing while it says "Writing" can drop the last words. What is already on screen stays.
+
+Fixed:
+- **SwiftKey:** the last words are no longer lost or left unpolished when you tap the mic to stop.
+
 ## 1.0.0-dev.45 (2026-12-29)
 
 Fixed:

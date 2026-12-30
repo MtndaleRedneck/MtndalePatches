@@ -40,6 +40,8 @@ public final class VoiceRoute {
         if (!Store.on(context)) return;
         hide(find(panel, "locale_button"));
         View status = find(panel, "voice_status");
+        // Once the panel is laid out, so the pill lies on top of everything in it.
+        panel.post(() -> VoiceBar.add(panel, find(panel, "mic_button"), status));
         if (!(status instanceof TextView)) {
             hide(status);
             return;

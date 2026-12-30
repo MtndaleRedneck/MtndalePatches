@@ -57,6 +57,7 @@
 | **Mtndale Patches** | Adds the Mtndale Patches screen to SwiftKey settings. Required. |
 | **Telemetry** | Adds a switch that stops SwiftKey's usage records and Adjust tracking. |
 | **Tidy up** | Adds a Tidy up button that rewrites what you dictated, like Gboard's Rambler. Requires the Better voice typing patch. |
+| **Hide copy popups** | Stops copied items from popping up on the suggestion bar. The clipboard still saves them. |
 | **Toolbar components** | Changes which toolbar buttons show, adds undo and redo, and more. |
 
 ---

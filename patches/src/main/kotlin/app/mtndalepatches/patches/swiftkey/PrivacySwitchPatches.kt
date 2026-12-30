@@ -264,3 +264,26 @@ val swiftKeyTelemetrySwitch = patch(
         start.replaceInstruction(index, "invoke-static {v$register}, $SWITCHES->startAdjust(Ljava/lang/Object;)V")
     }
 }
+
+/**
+ * Where the suggestion bar hears of a new copy. It is the only place that fills the bar's copied item, so nothing
+ * copied reaches the bar without it. The clipboard itself saves the item before telling anyone.
+ */
+private object CopySuggestionListener : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L"),
+    strings = listOf("item", "cloud_clip_as_smart_clip_enabled_key"),
+)
+
+@Suppress("unused")
+val swiftKeyHideCopyPopups = patch(
+    name = "Hide copy popups",
+    description = "Stops copied items from popping up on the suggestion bar. The clipboard still saves them.",
+    default = true,
+) {
+    compatibleWith(SWIFTKEY)
+
+    execute {
+        CopySuggestionListener.method.addInstructions(0, "return-void")
+    }
+}
