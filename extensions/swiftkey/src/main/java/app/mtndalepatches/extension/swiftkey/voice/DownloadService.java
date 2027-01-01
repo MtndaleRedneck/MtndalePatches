@@ -48,7 +48,7 @@ public final class DownloadService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String asked = intent == null ? null : intent.getStringExtra("model");
         final String model = Catalog.files(asked) != null ? asked : Store.model(this);
-        final String label = "Downloading Parakeet voice model";
+        final String label = "Downloading " + Catalog.title(model) + " voice model";
         final int id = 0x6d76;
         if (Build.VERSION.SDK_INT >= 29) startForeground(id, note(label, 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         else startForeground(id, note(label, 0));

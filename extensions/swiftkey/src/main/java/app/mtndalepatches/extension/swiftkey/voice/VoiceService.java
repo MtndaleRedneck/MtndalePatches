@@ -59,6 +59,8 @@ public final class VoiceService extends RecognitionService {
 
     private static final class Session {
         final Callback cb;
+        /** The microphone stays open, and what it hears is thrown away. */
+        volatile boolean paused;
         final VoiceService owner;
         /** Android 12 and later: the context the microphone is opened with. */
         Context recordAs;
@@ -99,6 +101,15 @@ public final class VoiceService extends RecognitionService {
     /** Only used on the decoder thread. */
     private static Engine engine;
     /** The newest session. Replaced only holding LOCK. */
+    /** Sent by the voice bar, from the keyboard's process, to pause or resume the open session. */
+    public static final String PAUSE = "app.mtndale.voice.PAUSE";
+    public static final String PAUSED = "paused";
+    private final BroadcastReceiver pause = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            Session s = current;
+            if (s != null) s.paused = intent.getBooleanExtra(PAUSED, false);
+        }
+    };
     private static volatile Session current;
     private static final Object LOCK = new Object();
 
@@ -180,8 +191,11 @@ public final class VoiceService extends RecognitionService {
     @Override public void onCreate() {
         super.onCreate();
         IntentFilter off = new IntentFilter(Intent.ACTION_SCREEN_OFF);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, off, Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(screenOff, off);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(screenOff, off, Context.RECEIVER_NOT_EXPORTED);
+            // Only here can other apps be kept from sending it, so the Pause button is only offered from Android 13.
+            registerReceiver(pause, new IntentFilter(PAUSE), Context.RECEIVER_NOT_EXPORTED);
+        } else registerReceiver(screenOff, off);
         getContentResolver().registerContentObserver(
                 Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, keyboardSwitched);
     }
@@ -557,6 +571,7 @@ public final class VoiceService extends RecognitionService {
                 }
             });
             short[] buffer = new short[512];
+            boolean pausedLast = false;
             long started = SystemClock.elapsedRealtime();
             int reads = 0;
             // The user ends the session. This only stops a forgotten one from keeping the microphone open.
@@ -574,6 +589,16 @@ public final class VoiceService extends RecognitionService {
                     fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
                     break;
                 }
+                if (s.paused) {
+                    if (!pausedLast) {
+                        pausedLast = true;
+                        detector.reset();
+                        // What was said before the pause becomes final now, behind any reading already queued.
+                        if (!queue(() -> settle(s, model, capture, words))) fail(s, SpeechRecognizer.ERROR_CLIENT);
+                    }
+                    continue;
+                }
+                pausedLast = false;
                 float[] chunk = new float[got];
                 for (int i = 0; i < got; i++) chunk[i] = buffer[i] / 32768f;
                 detector.acceptWaveform(chunk);
@@ -636,6 +661,21 @@ public final class VoiceService extends RecognitionService {
         return engine(model).settled(reading.text(0, reading.tokens.length), samples, names);
     }
 
+    /** Only called on the decoder thread: everything heard so far, as final words. The session stays open. */
+    private void settle(Session s, String model, Capture capture, Transcript words) {
+        if (!s.turn.open()) return;
+        try {
+            capture.end();
+            float[] heard = capture.snapshot();
+            if (heard.length == 0) return;
+            words.sentence(whole(model, heard, s.names));
+            capture.drop(heard.length);
+        } catch (Throwable failure) {
+            Log.e(TAG, "decoding failed: " + failure.getClass().getName());
+            fail(s, SpeechRecognizer.ERROR_CLIENT);
+        }
+    }
+
     /** Only called on the decoder thread: reads the open audio again and shows it, settling its oldest part. */
     private void read(Session s, String model, Capture capture, Transcript words) {
         float[] audio = capture.snapshot();
@@ -676,6 +716,7 @@ public final class VoiceService extends RecognitionService {
     @Override public void onDestroy() {
         getContentResolver().unregisterContentObserver(keyboardSwitched);
         unregisterReceiver(screenOff);
+        if (Build.VERSION.SDK_INT >= 33) unregisterReceiver(pause);
         // Its capture and decode threads carry on under their time limits until each call returns. The loaded
         // model stays with the process, so the next tap is quick.
         Session s = current;

@@ -1,5 +1,12 @@
 package app.mtndalepatches.extension.swiftkey.voice;
 
+import java.io.BufferedReader;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+
 import android.content.Context;
 import com.k2fsa.sherpa.onnx.LibraryLoader;
 import com.k2fsa.sherpa.onnx.OfflineModelConfig;
@@ -49,11 +56,34 @@ final class Engine {
                         .setDecoder(d + "/decoder.int8.onnx")
                         .setJoiner(d + "/joiner.int8.onnx").build())
                 .setTokens(d + "/tokens.txt").setNumThreads(2).setDebug(false)
-                .setModelType("nemo_transducer").setModelingUnit("bpe").setBpeVocab(d + "/bpe.vocab").build();
+                .setModelType("nemo_transducer").setModelingUnit("bpe").setBpeVocab(vocabulary(context, name)).build();
         OfflineRecognizerConfig.Builder config = OfflineRecognizerConfig.builder().setOfflineModelConfig(model);
         // Listening out for names needs the beam search; the score is how strongly they are favoured.
         config.setDecodingMethod("modified_beam_search").setHotwordsScore(2f);
         recognizer = new OfflineRecognizer(config.build());
+    }
+
+    /**
+     * The beam search needs the model's word pieces to favour names. Only the first model ships that list; it is
+     * its token list numbered downwards, so for the others it is made from their verified token list.
+     */
+    private static String vocabulary(Context context, String name) {
+        File dir = Store.dir(context, name);
+        File shipped = new File(dir, "bpe.vocab");
+        if (shipped.isFile()) return shipped.getPath();
+        File made = new File(context.getCodeCacheDir(), "mtndale_" + name + ".vocab");
+        try (BufferedReader tokens = new BufferedReader(new InputStreamReader(
+                     new FileInputStream(new File(dir, "tokens.txt")), StandardCharsets.UTF_8));
+             Writer out = new OutputStreamWriter(new FileOutputStream(made), StandardCharsets.UTF_8)) {
+            int id = 0;
+            for (String line; (line = tokens.readLine()) != null; id++) {
+                String token = line.substring(0, line.lastIndexOf(' '));
+                if (!"<blk>".equals(token)) out.write(token + '\t' + (id == 0 ? "0.0" : "-" + (id - 1) + ".0") + '\n');
+            }
+        } catch (IOException failed) {
+            throw new IllegalStateException("word list", failed);
+        }
+        return made.getPath();
     }
 
     /** The longest stretch worth reading twice: the words wait for both readings. */

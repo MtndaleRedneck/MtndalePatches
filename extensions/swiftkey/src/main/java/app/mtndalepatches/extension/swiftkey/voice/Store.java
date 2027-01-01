@@ -40,8 +40,22 @@ public final class Store {
         return fresh(context) == fresh;
     }
 
-    /** There is one model. */
-    public static String model(Context context) { return "parakeet"; }
+    /** The model in use: the first one unless another was picked. */
+    public static String model(Context context) {
+        String picked = read(new File(root(context), "model"));
+        return picked != null && Catalog.files(picked) != null ? picked : Catalog.MODELS[0];
+    }
+
+    public static boolean setModel(Context context, String model) {
+        write(new File(root(context), "model"), model);
+        return model.equals(model(context));
+    }
+
+    public static String[] models() { return Catalog.MODELS.clone(); }
+
+    public static String title(String model) { return Catalog.title(model); }
+
+    public static int megabytes(String model) { return (int) Math.round(bytes(model) / 1_000_000.0); }
 
     static File dir(Context context, String model) { return new File(root(context), "models/" + model); }
 
