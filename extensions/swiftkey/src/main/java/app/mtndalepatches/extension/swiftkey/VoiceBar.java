@@ -273,6 +273,7 @@ public final class VoiceBar extends View {
                 && event.getX() >= box.left - dp(4) && event.getX() <= box.right + dp(4);
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             pressed = on;
+            letGo = false;
             if (on && state == IDLE
                     && PatchPreferences.get(getContext()).getBoolean(PatchPreferences.VOICE_HOLD, false))
                 postDelayed(hold, ViewConfiguration.getLongPressTimeout());
