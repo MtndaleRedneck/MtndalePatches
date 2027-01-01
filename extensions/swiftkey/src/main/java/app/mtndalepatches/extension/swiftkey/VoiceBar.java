@@ -36,9 +36,13 @@ public final class VoiceBar extends View {
     private static long writingSince;
     /** The pill is being held to talk; let go before listening began, it stops as soon as it does. */
     private static boolean holding;
-    /** When a hold was let go before listening began, or zero. It only counts for the start that hold asked for. */
-    private static long letGoAt;
-    private static final long START_MS = 5000;
+    /**
+     * A hold let go before listening began belongs to the start it asked for: the first recognizer set up after
+     * it. It waits for that start however long it takes, and any later start drops it.
+     */
+    private static boolean awaiting, letGo;
+    /** Counts SwiftKey's recognizer set ups; holdStart is the one the current hold asked for, or zero. */
+    private static int starts, holdStart;
     private static final float[] levels = new float[BARS];
     private static WeakReference<VoiceBar> shown = new WeakReference<>(null);
 
@@ -85,7 +89,25 @@ public final class VoiceBar extends View {
         removeCallbacks(hold);
         if (!holding) return;
         holding = false;
-        letGoAt = stop() || state == WRITING ? 0 : SystemClock.uptimeMillis();
+        letGo = !stop() && state != WRITING;
+    }
+
+    /** SwiftKey is setting up a recognizer. */
+    public static void starting() {
+        starts++;
+        if (awaiting) holdStart = starts;
+        else letGo = false;
+        awaiting = false;
+    }
+
+    /** Another editor: a hold already let go was made for the one before. A finger still down keeps its hold. */
+    public static void editorChanged() {
+        if (!holding) forgetHold();
+    }
+
+    private static void forgetHold() {
+        holding = awaiting = letGo = false;
+        holdStart = 0;
     }
 
     @Override protected void onDetachedFromWindow() {
@@ -96,13 +118,20 @@ public final class VoiceBar extends View {
     @Override protected void onVisibilityChanged(View changed, int visibility) {
         super.onVisibilityChanged(changed, visibility);
         // Also called while the view is being built, before there is anything to release.
-        if (visibility != VISIBLE && holding) release();
+        if (visibility != VISIBLE) release();
+    }
+
+    @Override protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility != VISIBLE) release();
     }
 
     private void held() {
         if (!pressed || state != IDLE) return;
         holding = true;
-        letGoAt = 0;
+        letGo = false;
+        awaiting = true;
+        holdStart = 0;
         TidyLook.buzz(this);
         mic.performClick();
     }
@@ -140,8 +169,8 @@ public final class VoiceBar extends View {
         set(LISTENING);
         VoiceBar bar = shown.get();
         // Posted: SwiftKey is still in its own "ready" call here.
-        if (letGoAt != 0 && SystemClock.uptimeMillis() - letGoAt < START_MS && bar != null) bar.post(bar::stop);
-        letGoAt = 0;
+        if (letGo && holdStart == starts && bar != null) bar.post(bar::stop);
+        letGo = false;
     }
 
     /** The voice's level, about thirty times a second; nothing above zero means quiet. */
@@ -154,8 +183,8 @@ public final class VoiceBar extends View {
 
     /** The dictation is over, however it ended. */
     public static void ended() {
-        holding = false;
-        letGoAt = 0;
+        // A recognizer thrown away to make room for the hold's own start says nothing about that hold.
+        if (!awaiting) forgetHold();
         set(IDLE);
     }
 
@@ -257,6 +286,8 @@ public final class VoiceBar extends View {
         // While the last words are on their way another tap would throw them away, unless it has taken too long.
         if (state == WRITING && SystemClock.uptimeMillis() - writingSince < 5000) return true;
         if (stop()) return true;
+        // A tap is a start of its own: a hold that never got a recognizer must not claim it.
+        if (awaiting) forgetHold();
         return mic.performClick();
     }
 

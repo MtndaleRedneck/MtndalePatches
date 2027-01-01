@@ -109,8 +109,10 @@ public final class VoiceService extends RecognitionService {
     private final BroadcastReceiver pause = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             Session s = current;
-            if (s == null || !s.fresh || !intent.hasExtra(PAUSED)) return;
+            if (s == null || !s.fresh) return;
+            // Only a real boolean counts: a missing or mistyped value reads as whatever default is asked for.
             boolean paused = intent.getBooleanExtra(PAUSED, false);
+            if (paused != intent.getBooleanExtra(PAUSED, true)) return;
             s.paused = paused;
             // Counted, so a pause and resume between two reads of the microphone still ends a sentence.
             if (paused) s.pauses++;
