@@ -42,7 +42,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             PatchPreferences.SETTINGS_DARK, PatchPreferences.BACK_CLOSES_CLIPBOARD, PatchPreferences.HIDE_STICKERS,
             PatchPreferences.HIDE_CAMERA, PatchPreferences.COMBINED_EMOJI, PatchPreferences.TIDY_UP,
             PatchPreferences.SAVE_WORD, PatchPreferences.UNDO_REDO, PatchPreferences.HIDE_TRANSLATOR,
-            PatchPreferences.HIDE_REWARDS, PatchPreferences.HIDE_WRITING_ASSISTANT));
+            PatchPreferences.HIDE_REWARDS, PatchPreferences.HIDE_WRITING_ASSISTANT, PatchPreferences.PRIVATE_TABS));
     }
     @Override protected boolean darkMode() {
         return PatchPreferences.get(this).getBoolean(PatchPreferences.SETTINGS_DARK,
@@ -90,8 +90,9 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
                 toggle("Emoji key", "Hold the emoji key to open the clipboard.", PatchPreferences.EMOJI_HOLD, true);
                 toggle("Hide Syncing ON", "Remove the sync row at the top of the clipboard.", PatchPreferences.HIDE_SYNC_ROW, true);
                 toggle("Back to keyboard", "Back returns to the main keyboard from emoji, GIF, clipboard, and other panels.", PatchPreferences.BACK_CLOSES_CLIPBOARD, true);
+                toggle("Private tabs", "Open the clipboard in private and incognito tabs.", PatchPreferences.PRIVATE_TABS, true);
             }
-            if (password) toggle("Password fields", "Show the toolbar and clipboard in password fields.", PatchPreferences.PASSWORD_TOOLBAR, false);
+            if (password) toggle("Password fields", "Show the toolbar and clipboard in password fields.", PatchPreferences.PASSWORD_TOOLBAR, true);
         } else if (folder.equals(VOICE)) {
             if (voice) {
                 deleteRow = null;
@@ -136,7 +137,8 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         box.setStroke(px(1), dark ? 0xFF393B42 : 0xFFE1E3E8);
         content.setBackground(box);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.bottomMargin = px(20);
+        // The space goes between boxes only, so the page ends the same distance below the last one as below any row.
+        if (page.getChildCount() > 0) p.topMargin = px(20);
         page.addView(content, p);
         rows.run();
         content = page;
@@ -200,8 +202,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
                     Toast.makeText(this, "Couldn't change it. Check free storage and try again.", Toast.LENGTH_LONG).show();
                     recreate();
                 });
-        toggle("New voice bar and punctuation", "Punctuates from the whole of what you said, and shows when "
-                + "the words are still being written. Off goes back to the earlier voice typing.", Store.fresh(this),
+        toggle("New voice bar and punctuation", "", Store.fresh(this),
                 on -> {
                     if (Store.setFresh(this, on)) return;
                     Toast.makeText(this, "Couldn't change it. Check free storage and try again.", Toast.LENGTH_LONG).show();

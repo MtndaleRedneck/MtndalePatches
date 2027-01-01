@@ -32,12 +32,16 @@ def git(*a,raw=False):
     if r.returncode: die("git failed: "+a[0])
     return r.stdout if raw else r.stdout.decode("utf-8","replace")
 hits=[]
+# Third-party license notices carry their authors' public emails. Only the email rule is skipped, only in these two files.
+NOTICE_FILES=("docs/third-party/Fakh-NOTICE.txt","extensions/github/src/main/resources/META-INF/FAKH-NOTICE.txt")
+NOTICE_WHERE={f"{kind} {p}" for kind in ("file","diff") for p in NOTICE_FILES}
 def scan(text,where):
     for ln,line in enumerate(text.split("\n"),1):
         for _,lab,r in rules:
             for m in r.finditer(line):
                 s,e=m.span()
                 if any(a.start()<=s and e<=a.end() or (a.start()<e and s<a.end()) for _,_,ar in allow for a in ar.finditer(line)): continue
+                if lab=="any-email" and where in NOTICE_WHERE: continue
                 hits.append((where,ln,lab))
 def bin_text(b):
     out=[]

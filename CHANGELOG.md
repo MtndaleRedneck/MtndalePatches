@@ -1,3 +1,21 @@
+## 1.0.0-dev.47 (2026-12-31)
+
+Added:
+- **SwiftKey:** the clipboard now opens in private and incognito tabs. Turn it off with "Private tabs" under Clipboard shortcuts.
+- **SwiftKey / GitHub:** "Crash reports" can now show extra notes. In SwiftKey it says what the last hold on the emoji key saw, without any typed text.
+
+Changed:
+- **SwiftKey:** "Hide copy popups" now keeps your copied text on the suggestion bar and hides only the extra cards, such as search, translate, maps, and things found in the text.
+- **SwiftKey:** the description under "New voice bar and punctuation" is gone.
+- **SwiftKey:** "Password fields" now starts switched on, including for installs where you never touched it. A choice you already made is kept.
+- **SwiftKey:** the clipboard shortcuts no longer depend on what kind of box an app or website says it is.
+- **SwiftKey:** in password fields, holding the emoji key opens the clipboard even with "Emoji key" switched off, and the key shows the clipboard mark. Turning "Password fields" off still keeps the clipboard out of them.
+
+Fixed:
+- **SwiftKey:** voice typing no longer writes the last sentence twice after you tap stop.
+- **SwiftKey:** holding the emoji key or tapping the clipboard icon now opens the clipboard in password boxes when "Password fields" is switched on.
+- **SwiftKey / GitHub:** the Mtndale Patches settings pages no longer end in extra empty space.
+
 ## 1.0.0-dev.46 (2026-12-29)
 
 Added:

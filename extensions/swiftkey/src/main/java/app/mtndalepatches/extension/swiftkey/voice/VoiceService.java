@@ -614,7 +614,8 @@ public final class VoiceService extends RecognitionService {
                 // The new stop keeps SwiftKey listening, so saying nothing ends quietly, not as an error.
                 else if (words.all().isEmpty() && !s.fresh) fail(s, SpeechRecognizer.ERROR_NO_MATCH);
                 else s.turn.end(() -> {
-                    deliver(cb::endOfSpeech);
+                    // In a segmented session SwiftKey writes the last sentence a second time on hearing this after it.
+                    if (!segmented || Build.VERSION.SDK_INT < 33) deliver(cb::endOfSpeech);
                     deliver(() -> {
                         if (segmented && Build.VERSION.SDK_INT >= 33) cb.endOfSegmentedSession();
                         else cb.results(bundle(words.all()));

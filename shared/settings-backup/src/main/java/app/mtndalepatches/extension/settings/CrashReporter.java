@@ -169,6 +169,7 @@ public final class CrashReporter extends ContentProvider {
         List<String> errors = Failures.recent();
         if (errors.isEmpty()) text.append(" none");
         for (String error : errors) text.append('\n').append(error);
+        for (String note : Failures.notes()) text.append("\n\n").append(note);
         text.append("\n\nLast crash:");
         File file = new File(context.getFilesDir(), FILE);
         if (!file.exists()) file = new File(context.getFilesDir(), SEEN);

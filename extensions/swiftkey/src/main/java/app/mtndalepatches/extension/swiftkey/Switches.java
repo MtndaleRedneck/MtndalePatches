@@ -7,7 +7,10 @@ import android.app.Application;
 import android.content.Context;
 import app.mtndalepatches.extension.settings.PatchFeatures;
 
-/** Switches read by code added to SwiftKey. All start off, and off means SwiftKey behaves as it always has. */
+/**
+ * Switches read by code added to SwiftKey. Off means SwiftKey behaves as it always has. All start off except the
+ * two that let the clipboard open in password fields and private tabs.
+ */
 public final class Switches {
     private Switches() {}
 
@@ -26,7 +29,18 @@ public final class Switches {
         return context != null && PatchPreferences.get(context).getBoolean(key, false);
     }
 
-    public static boolean toolbarInPasswordFields() { return on(PatchPreferences.PASSWORD_TOOLBAR); }
+    /** On unless switched off, and only where its patch is installed, since without it there is no switch. */
+    public static boolean toolbarInPasswordFields() {
+        Context context = application();
+        return context != null && PatchFeatures.installed(context, PatchFeatures.SWIFTKEY_PASSWORD)
+                && PatchPreferences.enabled(context, PatchPreferences.PASSWORD_TOOLBAR);
+    }
+
+    /** Whether the clipboard shortcuts work in fields that ask the keyboard not to learn, such as private tabs. */
+    static boolean clipboardInPrivateTabs() {
+        Context context = application();
+        return context != null && PatchPreferences.enabled(context, PatchPreferences.PRIVATE_TABS);
+    }
 
     public static boolean telemetryOff() { return on(PatchPreferences.TELEMETRY_OFF); }
 
