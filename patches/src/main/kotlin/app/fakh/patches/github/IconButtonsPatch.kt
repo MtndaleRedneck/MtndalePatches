@@ -5,14 +5,16 @@
 
 package app.fakh.patches.github
 
-import app.fakh.patches.shared.methodsWith
-import app.fakh.patches.shared.register
+import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.ICON_ONLY_BUTTONS
 import app.fakh.patches.github.shared.Constants.ICON_ONLY_LIST_BUTTON
-import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
+import app.fakh.patches.shared.methodsWith
+import app.fakh.patches.shared.register
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -250,25 +252,28 @@ val iconOnlyButtonsPatch = patch(
  */
 private fun listWeights(): List<Pair<Method, Int>> {
     val content = ListButtonFingerprint.method.definingClass
-    val methods = mutableListOf<Method>()
-    classDefForEach { methods += it.methods }
     fun Method.callAt(target: Method) = instructions.indexOfFirst {
         val call = it.method
         call?.definingClass == target.definingClass && call.name == target.name && call.types == target.types
     }
-    fun one(what: String, matches: (Method) -> Boolean) =
-        methods.singleOrNull(matches) ?: throw PatchException("Add to list button: $what not found")
+    // The patcher's index gives the methods holding [needed], so the whole app isn't read for each search.
+    fun one(what: String, needed: InstructionFilter, matches: (Method) -> Boolean) =
+        Fingerprint(filters = listOf(needed)).matchAllOrNull().orEmpty().map { it.originalMethod }.distinct()
+            .singleOrNull(matches) ?: throw PatchException("Add to list button: $what not found")
+    fun callTo(target: Method) = methodCall(definingClass = target.definingClass, name = target.name)
 
     // (modifier, lists, onClick, composer, flags)
-    val button = one("the button") { method ->
+    val button = one("the button", newInstance(content)) { method ->
         method.types.size == 5 && method.types[1] == LIST &&
             method.instructions.any { it.opcode == Opcode.NEW_INSTANCE && it.typeReference == content }
     }
     // (modifier, starred, lists, ...)
-    val row = one("its row") {
+    val row = one("its row", callTo(button)) {
         it.types.size > 5 && it.types[1] == "Z" && it.types[2] == LIST && it.callAt(button) >= 0
     }
-    val wrapper = one("the wrapper of its row") { it !== row && it.types == row.types && it.callAt(row) >= 0 }
+    val wrapper = one("the wrapper of its row", callTo(row)) {
+        (it.definingClass != row.definingClass || it.name != row.name) && it.types == row.types && it.callAt(row) >= 0
+    }
 
     val rowWeightAt = (row.callAt(button) downTo 0).firstOrNull {
         val call = row.instructions[it].method
@@ -280,7 +285,7 @@ private fun listWeights(): List<Pair<Method, Int>> {
         val call = it.method
         call?.returnType == weight && call.types.takeLast(2) == listOf("F", "Z")
     }
-    val header = one("the repository header") { it.callAt(wrapper) >= 0 && it.weighsAt() >= 0 }
+    val header = one("the repository header", callTo(wrapper)) { it.callAt(wrapper) >= 0 && it.weighsAt() >= 0 }
     val rowWeights = row.instructions.indices.filter {
         val call = row.instructions[it].method
         call?.definingClass == weight && call.name == "<init>" && call.types == listOf("F", "Z")

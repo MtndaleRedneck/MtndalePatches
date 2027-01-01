@@ -1,24 +1,24 @@
 package app.mtndalepatches.patches.swiftkey
 
-import app.mtndalepatches.patches.common.SWIFTKEY_VOICE_CONFIG
-import app.mtndalepatches.patches.common.featureMarker
-import app.mtndalepatches.patches.common.fillNames
-import app.morphe.patcher.patch.mutableClassDefBy
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import app.mtndalepatches.patches.common.requireMatches
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.resource.ResourceType
-import app.morphe.patcher.resourceLiteral
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.mtndalepatches.patches.common.SWIFTKEY_VOICE_CONFIG
+import app.mtndalepatches.patches.common.featureMarker
+import app.mtndalepatches.patches.common.fillNames
+import app.mtndalepatches.patches.common.requireMatches
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val VOICE = "$SWIFTKEY_RUNTIME/VoiceRoute;"
@@ -144,6 +145,7 @@ private object OwnPanel : Fingerprint(
     classFingerprint = SpeechComponent,
     parameters = emptyList(),
     returnType = "Z",
+    filters = listOf(callTo(SpeechComponent.method)),
     custom = { method, _ -> method.calls(SpeechComponent.method) },
 )
 
@@ -151,8 +153,13 @@ private object OwnPanel : Fingerprint(
 private object MicTapped : Fingerprint(
     // Two Compose lambdas ask the same question and return a value; only the tap handler returns nothing.
     returnType = "V",
+    filters = listOf(callTo(OwnPanel.method)),
     custom = { method, _ -> method.calls(OwnPanel.method) },
 )
+
+/** Narrows a search to the callers of [target] through the patcher's index. */
+private fun callTo(target: Method) =
+    methodCall(definingClass = target.definingClass, name = target.name, returnType = target.returnType)
 
 private fun Method.calls(target: Method) =
     implementation?.instructions?.any {
@@ -510,6 +517,11 @@ val swiftKeyOfflineVoice = patch(
             .firstNotNullOf { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { call -> call.name == "<init>" } }
             .definingClass
         val renderer = Fingerprint(
+            // The filters let the patcher's index pick the few methods worth reading.
+            filters = listOf(
+                fieldAccess(definingClass = card, type = "[Ljava/lang/Object;"),
+                methodCall(name = "getString", returnType = "Ljava/lang/String;"),
+            ),
             custom = { method, _ -> method.rendersCard(card) != null },
         ).matchAll().map { it.method }.distinct().let {
             check(it.size == 1) { "Expected one consent card renderer, found ${it.size}" }

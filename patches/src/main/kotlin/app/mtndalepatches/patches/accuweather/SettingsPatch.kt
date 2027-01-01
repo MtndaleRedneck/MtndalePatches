@@ -1,30 +1,31 @@
 package app.mtndalepatches.patches.accuweather
 
-import app.mtndalepatches.patches.common.crashProvider
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.BytecodePatch
-import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.resource.ResourceType
-import app.morphe.patcher.resourceLiteral
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.patch.BytecodePatch
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.mtndalepatches.patches.common.crashProvider
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Element
 
@@ -226,8 +227,10 @@ val accuWeatherPatchSettings: BytecodePatch = bytecodePatch(
 
         // The tap: the screen hands the row's destination to its opener. Ours opens our screen instead.
         var hooked = 0
-        classDefForEach { classDef ->
-            classDef.methods.forEach methods@{ found ->
+        // The patcher's index knows which methods read this field, so only those are looked at.
+        Fingerprint(filters = listOf(fieldAccess(definingClass = row, type = place, opcode = Opcode.IGET_OBJECT)))
+            .matchAllOrNull().orEmpty().map { it.originalClassDef to it.originalMethod }.distinct()
+            .forEach methods@{ (classDef, found) ->
                 val body = found.implementation?.instructions?.toList() ?: return@methods
                 val taps = body.indices.filter { index ->
                     val field = (body[index] as? ReferenceInstruction)?.reference as? FieldReference
@@ -255,7 +258,6 @@ val accuWeatherPatchSettings: BytecodePatch = bytecodePatch(
                     hooked++
                 }
             }
-        }
         if (hooked != 1) throw PatchException("Expected one settings tap, found $hooked")
     }
 }
