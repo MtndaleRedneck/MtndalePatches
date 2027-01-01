@@ -51,24 +51,41 @@ public final class ClipboardShortcuts {
         refreshCandidateContainers();
     }
 
-    static boolean inOrdinaryField(InputMethodService keyboard) {
+    /**
+     * Where the clipboard shortcuts work: every field, except that password fields and fields that ask the keyboard
+     * not to learn follow their switches. Fields are not picked out by kind, since apps and sites report many.
+     */
+    static boolean inClipboardField(InputMethodService keyboard) {
         if (keyboard == null) return false;
         EditorInfo editor = keyboard.getCurrentInputEditorInfo();
-        if (editor == null || (editor.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) return false;
-        int type = editor.inputType;
-        if ((type & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false;
-        int variation = type & InputType.TYPE_MASK_VARIATION;
-        return variation == InputType.TYPE_TEXT_VARIATION_NORMAL
-            || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
-            || variation == InputType.TYPE_TEXT_VARIATION_URI
-            || variation == InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE
-            || variation == InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE
-            || variation == InputType.TYPE_TEXT_VARIATION_FILTER
-            || variation == InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
-            || variation == InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS
-            || variation == InputType.TYPE_TEXT_VARIATION_PERSON_NAME;
+        if (editor == null) return false;
+        if (inPasswordField(keyboard)) return Switches.toolbarInPasswordFields();
+        // Private and incognito tabs ask the keyboard not to learn, as do some other private fields.
+        return (editor.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0
+            || Switches.clipboardInPrivateTabs();
     }
+
+    /**
+     * Whether holding the emoji key opens the clipboard here. Password fields have no suggestion bar to fall back on,
+     * so there it works even with the "Emoji key" switch off, as long as the clipboard is allowed in them at all.
+     */
+    private static boolean emojiHoldOn(InputMethodService keyboard, Context context) {
+        return PatchPreferences.enabled(context, PatchPreferences.EMOJI_HOLD)
+            || inPasswordField(keyboard) && Switches.toolbarInPasswordFields();
+    }
+
+    /** A password box usually also asks the keyboard not to learn, so that flag is not looked at here. */
+    private static boolean inPasswordField(InputMethodService keyboard) {
+        if (keyboard == null) return false;
+        EditorInfo editor = keyboard.getCurrentInputEditorInfo();
+        if (editor == null) return false;
+        int kind = editor.inputType & (InputType.TYPE_MASK_CLASS | InputType.TYPE_MASK_VARIATION);
+        return kind == (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD)
+            || kind == (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
+            || kind == (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
+            || kind == (InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+    }
+
 
     // The patch makes Calls, below, speak to SwiftKey's scrambled classes directly, so no name is looked up while
     // the app runs.
@@ -131,10 +148,12 @@ public final class ClipboardShortcuts {
         InputMethodService keyboard = service.get();
         Object controller = overlay.get();
         if (!clipboardAllowed(keyboard, controller) || !active(keyboard)
-            || !PatchPreferences.enabled(keyboard, key)) return false;
+            || !(PatchPreferences.EMOJI_HOLD.equals(key) ? emojiHoldOn(keyboard, keyboard)
+                : PatchPreferences.enabled(keyboard, key))) return false;
         try {
             // This is the stock toolbar's Clipboard command, including its own eligibility checks.
             swiftKey().mtndaleOpen(controller);
+            if (PatchPreferences.EMOJI_HOLD.equals(key)) noteHold(keyboard, "clipboard asked to open");
             return true;
         } catch (RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
@@ -143,7 +162,7 @@ public final class ClipboardShortcuts {
     }
 
     private static boolean clipboardAllowed(InputMethodService keyboard, Object controller) {
-        if (controller == null || !inOrdinaryField(keyboard)) return false;
+        if (controller == null || !inClipboardField(keyboard)) return false;
         try {
             // Match the same deny predicate that protects the stock clipboard command.
             return !swiftKey().mtndaleRestricted(controller);
@@ -535,10 +554,10 @@ public final class ClipboardShortcuts {
             if (content == null || swiftKey().mtndaleIconId(content) != SMILEY_KEY_ICON) return content;
             Context context = (Context) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
-            if (context == null || !PatchPreferences.enabled(context, PatchPreferences.EMOJI_HOLD)) return content;
-            // No hint where holding does nothing, such as a password field.
             InputMethodService keyboard = service.get();
-            if (keyboard != null && !inOrdinaryField(keyboard)) return content;
+            // No hint where holding does nothing, such as a password field with its switch off.
+            if (context == null || !emojiHoldOn(keyboard, context)) return content;
+            if (keyboard != null && !inClipboardField(keyboard)) return content;
             return swiftKey().mtndaleHinted(content);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             Failures.log(ignored);
@@ -560,12 +579,26 @@ public final class ClipboardShortcuts {
     private static boolean emojiHoldAllowed(WeakReference<InputMethodService> owner) {
         InputMethodService keyboard = owner.get();
         try {
-            return keyboard == service.get() && active(keyboard)
-                && clipboardAllowed(keyboard, overlay.get()) && PatchPreferences.enabled(keyboard, PatchPreferences.EMOJI_HOLD);
+            String refusal = keyboard == null || keyboard != service.get() ? "another keyboard instance"
+                : !active(keyboard) ? "keyboard not shown"
+                : overlay.get() == null ? "no clipboard panel yet"
+                : !inClipboardField(keyboard) ? "switched off for this field"
+                : !clipboardAllowed(keyboard, overlay.get()) ? "SwiftKey blocks the clipboard now"
+                : !emojiHoldOn(keyboard, keyboard) ? "Emoji key switch off"
+                : null;
+            noteHold(keyboard, refusal == null ? "allowed" : "refused, " + refusal);
+            return refusal == null;
         } catch (RuntimeException | LinkageError unavailable) {
             Failures.log(unavailable);
             return false;
         }
+    }
+
+    /** For the report on the settings screen: what the last hold saw. Only field type numbers, never text. */
+    private static void noteHold(InputMethodService keyboard, String outcome) {
+        EditorInfo editor = keyboard == null ? null : keyboard.getCurrentInputEditorInfo();
+        Failures.note("Emoji key hold", outcome + (editor == null ? "" : ", field type 0x"
+            + Integer.toHexString(editor.inputType) + ", options 0x" + Integer.toHexString(editor.imeOptions)));
     }
 
     private static void registerEmojiHold(Object factory, Object keyState, Object actionBuilder) {

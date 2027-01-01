@@ -139,7 +139,7 @@ public abstract class PatchSettingsBase extends Activity {
         }
         root.addView(bar);
         scroll = new ScrollView(this); scroll.setFillViewport(true);
-        content = column(); content.setPadding(dp(16), dp(8), dp(16), dp(20)); scroll.addView(content);
+        content = column(); content.setPadding(dp(16), dp(8), dp(16), dp(16)); scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         SystemBarInsets.apply(root);
         if (searching()) showSearch(); else if (header()) showSettings(); else featureSections();

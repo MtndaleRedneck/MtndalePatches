@@ -25,6 +25,25 @@ public final class Failures {
         }
     }
 
+    private static final java.util.Map<String, String> NOTES = new java.util.LinkedHashMap<>();
+
+    /** Keeps the latest line for one subject, for the report. Callers pass no typed text. */
+    public static void note(String subject, String line) {
+        synchronized (SEEN) {
+            NOTES.put(subject, line);
+        }
+    }
+
+    static List<String> notes() {
+        synchronized (SEEN) {
+            List<String> lines = new ArrayList<>();
+            for (java.util.Map.Entry<String, String> note : NOTES.entrySet()) {
+                lines.add(note.getKey() + ": " + note.getValue());
+            }
+            return lines;
+        }
+    }
+
     public static void log(Throwable failure) {
         String place = new Throwable().getStackTrace()[1].toString();
         synchronized (SEEN) {

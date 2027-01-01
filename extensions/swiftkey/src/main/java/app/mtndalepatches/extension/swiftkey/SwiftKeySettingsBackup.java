@@ -21,9 +21,10 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
             defaults.put(PatchPreferences.EMOJI_HOLD, true);
             defaults.put(PatchPreferences.HIDE_SYNC_ROW, true);
             defaults.put(PatchPreferences.BACK_CLOSES_CLIPBOARD, true);
+            defaults.put(PatchPreferences.PRIVATE_TABS, true);
         }
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_AI)) defaults.put(PatchPreferences.HIDE_AI_EXTRAS, true);
-        if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PASSWORD)) defaults.put(PatchPreferences.PASSWORD_TOOLBAR, false);
+        if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PASSWORD)) defaults.put(PatchPreferences.PASSWORD_TOOLBAR, true);
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_TELEMETRY)) defaults.put(PatchPreferences.TELEMETRY_OFF, false);
         if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_PANEL)) {
             defaults.put(PatchPreferences.COMBINED_EMOJI, false);
@@ -43,6 +44,7 @@ public final class SwiftKeySettingsBackup extends SettingsBackupActivity {
             case PatchPreferences.HIDE_SYNC_ROW: return "Hide Syncing ON";
             case PatchPreferences.HIDE_AI_EXTRAS: return "Hide AI extras";
             case PatchPreferences.BACK_CLOSES_CLIPBOARD: return "Back to keyboard";
+            case PatchPreferences.PRIVATE_TABS: return "Clipboard in private tabs";
             case PatchPreferences.COMBINED_EMOJI: return "Combined emoji tab";
             case PatchPreferences.SAVE_WORD: return "Save word";
             case PatchPreferences.HIDE_STICKERS: return "Hide stickers";

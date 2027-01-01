@@ -265,25 +265,34 @@ val swiftKeyTelemetrySwitch = patch(
     }
 }
 
-/**
- * Where the suggestion bar hears of a new copy. It is the only place that fills the bar's copied item, so nothing
- * copied reaches the bar without it. The clipboard itself saves the item before telling anyone.
- */
-private object CopySuggestionListener : Fingerprint(
-    returnType = "V",
-    parameters = listOf("L"),
-    strings = listOf("item", "cloud_clip_as_smart_clip_enabled_key"),
-)
-
 @Suppress("unused")
 val swiftKeyHideCopyPopups = patch(
     name = "Hide copy popups",
-    description = "Stops copied items from popping up on the suggestion bar. The clipboard still saves them.",
+    description = "Keeps copied text on the suggestion bar and hides the extra cards next to it, such as search, " +
+        "translate, maps, and things found in the text.",
     default = true,
 ) {
     compatibleWith(SWIFTKEY)
 
     execute {
-        CopySuggestionListener.method.addInstructions(0, "return-void")
+        // Every extra card comes from one list, built beside the method that says which are offered. The copied
+        // text is a separate view, so an empty list leaves it alone on the bar.
+        val maps = MapsClipAction.originalClassDef.type
+        val build = mutableClassDefBy(ClipActionOffered.method.definingClass).methods.single { method ->
+            method.returnType == "Ljava/util/ArrayList;" && method.implementation?.instructions?.any {
+                it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == maps
+            } == true
+        }
+        check(build.implementation!!.registerCount > build.parameterTypes.size + 1) {
+            "Copy popups: the app's code is not as expected (no register free in the card list)"
+        }
+        build.addInstructions(
+            0,
+            """
+                new-instance v0, Ljava/util/ArrayList;
+                invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+                return-object v0
+            """,
+        )
     }
 }
