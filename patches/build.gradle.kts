@@ -119,11 +119,6 @@ tasks {
     named("buildAndroid") {
         dependsOn(checkAndroidApi)
     }
-
-    // Used by gradle-semantic-release-plugin.
-    publish {
-        dependsOn("generatePatchesList")
-    }
 }
 
 // Ordinary development builds must not require a production signing key.
