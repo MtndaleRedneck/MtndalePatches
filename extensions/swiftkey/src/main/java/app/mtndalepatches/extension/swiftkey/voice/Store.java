@@ -41,12 +41,14 @@ public final class Store {
     }
 
     /**
-     * The model voice typing runs: the picked one once it is downloaded, and until then the first. Picking a model
-     * that is not there yet must not send voice typing back to SwiftKey's own.
+     * The model voice typing runs: the picked one once it is downloaded, and until then any that is, the first one
+     * first. Picking a model that is not there yet must not send voice typing back to SwiftKey's own.
      */
     public static String model(Context context) {
         String picked = picked(context);
-        return ready(context, picked) ? picked : Catalog.MODELS[0];
+        if (ready(context, picked)) return picked;
+        for (String other : Catalog.MODELS) if (ready(context, other)) return other;
+        return Catalog.MODELS[0];
     }
 
     /** The model chosen on the settings page. */

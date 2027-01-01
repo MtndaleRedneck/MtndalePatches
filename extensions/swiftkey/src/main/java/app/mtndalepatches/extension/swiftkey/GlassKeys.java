@@ -13,6 +13,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 
+import java.util.HashMap;
 import java.util.WeakHashMap;
 
 import app.mtndalepatches.extension.settings.Failures;
@@ -130,38 +131,59 @@ public final class GlassKeys {
                 Math.round((width - 1 - right) / scale), Math.round((height - 1 - bottom) / scale));
     }
 
+    /** The three gradients of one look at one size, drawn from a face at the origin. */
+    private static final class Paints {
+        Shader body, sheen, rim;
+    }
+
+    /** Keys come in a handful of sizes; the cache is emptied if it ever grows past that. */
+    private static final HashMap<String, Paints> SHADERS = new HashMap<>();
+
     private static void glass(Canvas canvas, int look, boolean pressed) {
         float density = Resources.getSystem().getDisplayMetrics().density;
-        float round = Math.min(9 * density, FACE.height() * 0.24f);
-        int top, bottom, bright, soft;
+        float width = FACE.width(), height = FACE.height();
+        float round = Math.min(9 * density, height * 0.24f);
+        int glow = 0;
         if (look == GLOW) {
             Integer theme = ThemeColor.live();
-            int color = (theme == null ? 0xFFFFFF : theme) & 0xFFFFFF;
-            top = 0x47000000 | color;
-            bottom = 0x1F000000 | color;
-            bright = 0xF2000000 | color;
-            soft = 0x59000000 | color;
-        } else {
-            int[] colors = LOOKS[look - 1];
-            top = colors[0];
-            bottom = colors[1];
-            bright = colors[2];
-            soft = colors[3];
+            glow = (theme == null ? 0xFFFFFF : theme) & 0xFFFFFF;
         }
-        BODY.setShader(new LinearGradient(0, FACE.top, 0, FACE.bottom, top, bottom, Shader.TileMode.CLAMP));
+        String key = look + ":" + glow + ":" + pressed + ":" + (int) width + "x" + (int) height;
+        Paints paints = SHADERS.get(key);
+        if (paints == null) {
+            if (SHADERS.size() > 64) SHADERS.clear();
+            SHADERS.put(key, paints = paints(look, glow, pressed, width, height));
+        }
+        int saved = canvas.save();
+        canvas.translate(FACE.left, FACE.top);
+        FACE.offsetTo(0, 0);
+        BODY.setShader(paints.body);
         canvas.drawRoundRect(FACE, round, round, BODY);
-        // The light catching the upper half.
-        SHEEN.setShader(new LinearGradient(0, FACE.top, 0, FACE.centerY(), pressed ? 0x8CFFFFFF : 0x40FFFFFF,
-                0x00FFFFFF, Shader.TileMode.CLAMP));
+        SHEEN.setShader(paints.sheen);
         canvas.drawRoundRect(FACE, round, round, SHEEN);
-        // A rim, bright where the light enters (top left) and again, fainter, where it leaves.
         float line = (pressed ? 2f : 1.2f) * density;
         RIM.setStyle(Paint.Style.STROKE);
         RIM.setStrokeWidth(line);
-        RIM.setShader(new LinearGradient(FACE.left, FACE.top, FACE.right, FACE.bottom,
-                new int[] {bright, soft, soft, bright & 0x00FFFFFF | 0x99000000},
-                new float[] {0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+        RIM.setShader(paints.rim);
         FACE.inset(line / 2, line / 2);
         canvas.drawRoundRect(FACE, round - line / 2, round - line / 2, RIM);
+        canvas.restoreToCount(saved);
+    }
+
+    private static Paints paints(int look, int glow, boolean pressed, float width, float height) {
+        int[] colors = look == GLOW
+                ? new int[] {0x47000000 | glow, 0x1F000000 | glow, 0xF2000000 | glow, 0x59000000 | glow}
+                : LOOKS[look - 1];
+        int bright = colors[2], soft = colors[3];
+        Paints paints = new Paints();
+        paints.body = new LinearGradient(0, 0, 0, height, colors[0], colors[1], Shader.TileMode.CLAMP);
+        // The light catching the upper half.
+        paints.sheen = new LinearGradient(0, 0, 0, height / 2, pressed ? 0x8CFFFFFF : 0x40FFFFFF, 0x00FFFFFF,
+                Shader.TileMode.CLAMP);
+        // A rim, bright where the light enters (top left) and again, fainter, where it leaves.
+        paints.rim = new LinearGradient(0, 0, width, height,
+                new int[] {bright, soft, soft, bright & 0x00FFFFFF | 0x99000000},
+                new float[] {0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP);
+        return paints;
     }
 }

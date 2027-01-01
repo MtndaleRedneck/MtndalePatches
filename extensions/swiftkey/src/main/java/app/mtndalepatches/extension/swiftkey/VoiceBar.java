@@ -35,7 +35,10 @@ public final class VoiceBar extends View {
     private static int state = IDLE;
     private static long writingSince;
     /** The pill is being held to talk; let go before listening began, it stops as soon as it does. */
-    private static boolean holding, letGo;
+    private static boolean holding;
+    /** When a hold was let go before listening began, or zero. It only counts for the start that hold asked for. */
+    private static long letGoAt;
+    private static final long START_MS = 5000;
     private static final float[] levels = new float[BARS];
     private static WeakReference<VoiceBar> shown = new WeakReference<>(null);
 
@@ -77,10 +80,29 @@ public final class VoiceBar extends View {
         }
     }
 
+    /** Let go: stop now, or as soon as listening begins. */
+    private void release() {
+        removeCallbacks(hold);
+        if (!holding) return;
+        holding = false;
+        letGoAt = stop() || state == WRITING ? 0 : SystemClock.uptimeMillis();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        release();
+        super.onDetachedFromWindow();
+    }
+
+    @Override protected void onVisibilityChanged(View changed, int visibility) {
+        super.onVisibilityChanged(changed, visibility);
+        // Also called while the view is being built, before there is anything to release.
+        if (visibility != VISIBLE && holding) release();
+    }
+
     private void held() {
         if (!pressed || state != IDLE) return;
         holding = true;
-        letGo = false;
+        letGoAt = 0;
         TidyLook.buzz(this);
         mic.performClick();
     }
@@ -118,8 +140,8 @@ public final class VoiceBar extends View {
         set(LISTENING);
         VoiceBar bar = shown.get();
         // Posted: SwiftKey is still in its own "ready" call here.
-        if (letGo && bar != null) bar.post(bar::stop);
-        letGo = false;
+        if (letGoAt != 0 && SystemClock.uptimeMillis() - letGoAt < START_MS && bar != null) bar.post(bar::stop);
+        letGoAt = 0;
     }
 
     /** The voice's level, about thirty times a second; nothing above zero means quiet. */
@@ -132,7 +154,8 @@ public final class VoiceBar extends View {
 
     /** The dictation is over, however it ended. */
     public static void ended() {
-        holding = letGo = false;
+        holding = false;
+        letGoAt = 0;
         set(IDLE);
     }
 
@@ -273,19 +296,18 @@ public final class VoiceBar extends View {
                 && event.getX() >= box.left - dp(4) && event.getX() <= box.right + dp(4);
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             pressed = on;
-            letGo = false;
             if (on && state == IDLE
                     && PatchPreferences.get(getContext()).getBoolean(PatchPreferences.VOICE_HOLD, false))
                 postDelayed(hold, ViewConfiguration.getLongPressTimeout());
             return on;
         }
         int action = event.getActionMasked();
+        // A finger that slides off before the hold begins is not holding to talk.
+        if (action == MotionEvent.ACTION_MOVE && !holding && !on) removeCallbacks(hold);
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             removeCallbacks(hold);
             if (holding) {
-                // Let go: stop now, or as soon as listening begins.
-                holding = false;
-                letGo = !stop() && state != WRITING;
+                release();
                 pressed = false;
                 return true;
             }

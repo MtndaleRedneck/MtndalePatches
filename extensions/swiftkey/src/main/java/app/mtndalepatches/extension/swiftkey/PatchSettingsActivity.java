@@ -240,7 +240,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
         boolean downloaded = Store.ready(this, model);
         for (String choice : Store.models()) {
             String about = choice.endsWith("unified") ? "NVIDIA's later English model."
-                    : choice.endsWith("ultra") ? "Moondream's, based on NVIDIA's. 25 languages."
+                    : choice.endsWith("ultra") ? "Moondream's further training of NVIDIA's multilingual model."
                     : "Made by NVIDIA. Uses your SwiftKey learned words. English only.";
             boolean used = choice.equals(model);
             choiceRow(Store.title(choice), (used ? (downloaded ? "In use. " : "Picked. Used once downloaded. ") : "") + about + (used ? " Tap to visit its page." : ""),

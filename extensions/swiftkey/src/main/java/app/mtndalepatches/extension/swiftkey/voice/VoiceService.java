@@ -61,6 +61,8 @@ public final class VoiceService extends RecognitionService {
         final Callback cb;
         /** The microphone stays open, and what it hears is thrown away. */
         volatile boolean paused;
+        /** How often pause was asked for. Only the main thread writes it. */
+        volatile int pauses;
         final VoiceService owner;
         /** Android 12 and later: the context the microphone is opened with. */
         Context recordAs;
@@ -107,7 +109,11 @@ public final class VoiceService extends RecognitionService {
     private final BroadcastReceiver pause = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             Session s = current;
-            if (s != null) s.paused = intent.getBooleanExtra(PAUSED, false);
+            if (s == null || !s.fresh || !intent.hasExtra(PAUSED)) return;
+            boolean paused = intent.getBooleanExtra(PAUSED, false);
+            s.paused = paused;
+            // Counted, so a pause and resume between two reads of the microphone still ends a sentence.
+            if (paused) s.pauses++;
         }
     };
     private static volatile Session current;
@@ -496,33 +502,9 @@ public final class VoiceService extends RecognitionService {
                         deliver(() -> cb.partialResults(clear));
                     }));
             AtomicBoolean busy = new AtomicBoolean();
-            Capture[] held = {null};
             AtomicBoolean began = new AtomicBoolean();
-            Capture capture = new Capture(new Capture.Sink() {
-                @Override public void started() {
-                    give(s, () -> deliver(cb::beginningOfSpeech));
-                }
-
-                @Override public boolean changed() {
-                    if (!busy.compareAndSet(false, true)) return false;
-                    boolean queued = queue(() -> {
-                        try {
-                            if (s.turn.listening()) read(s, model, held[0], words);
-                        } catch (Throwable failure) {
-                            Log.e(TAG, "live decoding failed: " + failure.getClass().getName());
-                            fail(s, SpeechRecognizer.ERROR_CLIENT);
-                        } finally {
-                            busy.set(false);
-                        }
-                    });
-                    if (!queued) {
-                        busy.set(false);
-                        fail(s, SpeechRecognizer.ERROR_CLIENT);
-                    }
-                    return queued;
-                }
-            });
-            held[0] = capture;
+            // A pause closes the audio heard so far and starts a new capture, so nothing said after it can join.
+            Capture capture = capture(s, model, words, busy, began);
             // Switched off: sentence by sentence, as before.
             Sentences sentences = s.fresh ? null : new Sentences(new Sentences.Sink() {
                 private void later(Runnable work) {
@@ -571,7 +553,7 @@ public final class VoiceService extends RecognitionService {
                 }
             });
             short[] buffer = new short[512];
-            boolean pausedLast = false;
+            int pauses = 0;
             long started = SystemClock.elapsedRealtime();
             int reads = 0;
             // The user ends the session. This only stops a forgotten one from keeping the microphone open.
@@ -589,16 +571,17 @@ public final class VoiceService extends RecognitionService {
                     fail(s, SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
                     break;
                 }
-                if (s.paused) {
-                    if (!pausedLast) {
-                        pausedLast = true;
-                        detector.reset();
-                        // What was said before the pause becomes final now, behind any reading already queued.
-                        if (!queue(() -> settle(s, model, capture, words))) fail(s, SpeechRecognizer.ERROR_CLIENT);
-                    }
-                    continue;
+                int pauseCount = s.pauses;
+                if (pauseCount != pauses) {
+                    pauses = pauseCount;
+                    detector.reset();
+                    // The audio is closed here, on the thread that fills it; it becomes final on the decoder's.
+                    Capture before = capture;
+                    before.end();
+                    capture = capture(s, model, words, busy, began);
+                    if (!queue(() -> settle(s, model, before, words))) fail(s, SpeechRecognizer.ERROR_CLIENT);
                 }
-                pausedLast = false;
+                if (s.paused) continue;
                 float[] chunk = new float[got];
                 for (int i = 0; i < got; i++) chunk[i] = buffer[i] / 32768f;
                 detector.acceptWaveform(chunk);
@@ -623,11 +606,12 @@ public final class VoiceService extends RecognitionService {
             s.turn.micOff();
             if (!s.turn.open()) return;
             if (sentences != null) sentences.end();
+            Capture last = capture;
             boolean queued = queue(() -> {
                 if (!s.turn.open()) return;
                 try {
-                    capture.end();
-                    float[] rest = capture.snapshot();
+                    last.end();
+                    float[] rest = last.snapshot();
                     if (rest.length > 0) words.sentence(whole(model, rest, s.names));
                 } catch (Throwable failure) {
                     Log.e(TAG, "decoding failed: " + failure.getClass().getName());
@@ -661,15 +645,42 @@ public final class VoiceService extends RecognitionService {
         return engine(model).settled(reading.text(0, reading.tokens.length), samples, names);
     }
 
-    /** Only called on the decoder thread: everything heard so far, as final words. The session stays open. */
+    /** A capture whose live readings are bound to it, whenever the decoder gets to them. */
+    private Capture capture(Session s, String model, Transcript words, AtomicBoolean busy, AtomicBoolean began) {
+        Capture[] made = {null};
+        made[0] = new Capture(new Capture.Sink() {
+            @Override public void started() {
+                if (began.compareAndSet(false, true)) give(s, () -> deliver(s.cb::beginningOfSpeech));
+            }
+
+            @Override public boolean changed() {
+                if (!busy.compareAndSet(false, true)) return false;
+                boolean queued = queue(() -> {
+                    try {
+                        if (s.turn.listening()) read(s, model, made[0], words);
+                    } catch (Throwable failure) {
+                        Log.e(TAG, "live decoding failed: " + failure.getClass().getName());
+                        fail(s, SpeechRecognizer.ERROR_CLIENT);
+                    } finally {
+                        busy.set(false);
+                    }
+                });
+                if (!queued) {
+                    busy.set(false);
+                    fail(s, SpeechRecognizer.ERROR_CLIENT);
+                }
+                return queued;
+            }
+        });
+        return made[0];
+    }
+
+    /** Only called on the decoder thread: a closed capture, as final words. The session stays open. */
     private void settle(Session s, String model, Capture capture, Transcript words) {
         if (!s.turn.open()) return;
         try {
-            capture.end();
             float[] heard = capture.snapshot();
-            if (heard.length == 0) return;
-            words.sentence(whole(model, heard, s.names));
-            capture.drop(heard.length);
+            if (heard.length > 0) words.sentence(whole(model, heard, s.names));
         } catch (Throwable failure) {
             Log.e(TAG, "decoding failed: " + failure.getClass().getName());
             fail(s, SpeechRecognizer.ERROR_CLIENT);
