@@ -93,6 +93,8 @@ public final class GlassKeys {
     private static Rect inset(Drawable face, Rect bounds) {
         int width = bounds.width(), height = bounds.height();
         if (width <= 0 || height <= 0) return null;
+        // A state list paints a different child per state; each is measured on its own.
+        face = face.getCurrent();
         Measured known = FACES.get(face);
         if (known != null && known.width == width && known.height == height) return known.inset;
         if (known == null) FACES.put(face, known = new Measured());
