@@ -388,6 +388,40 @@
       "options": []
     },
     {
+      "name": "Glass keys",
+      "description": "Adds a choice of glass looks for the keys, off until picked. Needs key borders on.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey Keyboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "0ad0088dfb347a8a515f2d13b17a561d5c3f9773438a207241bae7483c99b76f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": {
+                "ARM64_V8A": 1236598848,
+                "ARMEABI_V7A": 1236598848,
+                "X86_64": 1236598848,
+                "X86": 1236598848
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Haptic feedback",
       "description": "Adds haptic feedback to taps.",
       "default": true,

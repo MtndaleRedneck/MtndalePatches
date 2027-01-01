@@ -9,6 +9,7 @@ public final class PatchFeatures {
     public static final String SWIFTKEY_AI = "app.mtndalepatches.enabled.swiftkey.ai";
     public static final String SWIFTKEY_PASSWORD = "app.mtndalepatches.enabled.swiftkey.password";
     public static final String SWIFTKEY_PANEL = "app.mtndalepatches.enabled.swiftkey.panel";
+    public static final String SWIFTKEY_GLASS = "app.mtndalepatches.enabled.swiftkey.glass";
     public static final String SWIFTKEY_SAVE_WORD = "app.mtndalepatches.enabled.swiftkey.saveword";
     public static final String SWIFTKEY_UNDO_REDO = "app.mtndalepatches.enabled.swiftkey.undoredo";
     public static final String SWIFTKEY_VOICE = "app.mtndalepatches.enabled.swiftkey.voice";

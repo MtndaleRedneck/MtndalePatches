@@ -18,6 +18,7 @@ final class PatchPreferences {
 
     static final String COMBINED_EMOJI = "combined_emoji";
     static final String TIDY_UP = "tidy_up";
+    static final String GLASS_KEYS = "glass_keys";
     static final String VOICE_PAUSE = "voice_pause";
     static final String VOICE_HOLD = "voice_hold_to_talk";
     static final String SAVE_WORD = "save_word";

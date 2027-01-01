@@ -114,9 +114,24 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             toggle("Hide stickers", "Remove stickers from the emoji panel and toolbar.", PatchPreferences.HIDE_STICKERS, false);
             toggle("Hide camera", "Remove the camera from the emoji panel.", PatchPreferences.HIDE_CAMERA, false);
         } else {
+            if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_GLASS)) glassRow();
             if (ai) toggle("Hide AI extras", "Keep predictions and autocorrect.", PatchPreferences.HIDE_AI_EXTRAS, true);
             if (telemetry) toggle("Turn off usage telemetry", "Stop SwiftKey sending usage data.", PatchPreferences.TELEMETRY_OFF, false);
         }
+    }
+
+    private void glassRow() {
+        int look = preferences().getInt(PatchPreferences.GLASS_KEYS, 0);
+        choiceRow("Glass keys", GlassKeys.NAMES[look] + ". Needs key borders on in SwiftKey's theme settings.", () -> {
+            AlertDialog box = DialogLook.builder(this, darkMode()).setTitle("Glass keys")
+                    .setSingleChoiceItems(GlassKeys.NAMES, look, (dialog, which) -> {
+                        preferences().edit().putInt(PatchPreferences.GLASS_KEYS, which).apply();
+                        dialog.dismiss();
+                        redraw();
+                    })
+                    .setNegativeButton("Cancel", null).create();
+            DialogLook.show(box, darkMode(), false);
+        });
     }
 
     /** Reading text spaced like the rows around it: a note without its title, a size up. */
