@@ -85,6 +85,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             if (voice) folder(VOICE);
             if (saveWord) toggle("Save word", "Hold a suggestion to save or remove the word.", PatchPreferences.SAVE_WORD, false);
             if (undoRedo) toggle("Undo and redo", "Two buttons in the toolbar.", PatchPreferences.UNDO_REDO, true);
+            if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_GLASS)) glassRow();
             if (clipboard || password) folder(CLIPBOARD);
             if (panel) folder(PANEL);
             if (ai || telemetry) folder(AI);
@@ -114,7 +115,6 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             toggle("Hide stickers", "Remove stickers from the emoji panel and toolbar.", PatchPreferences.HIDE_STICKERS, false);
             toggle("Hide camera", "Remove the camera from the emoji panel.", PatchPreferences.HIDE_CAMERA, false);
         } else {
-            if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_GLASS)) glassRow();
             if (ai) toggle("Hide AI extras", "Keep predictions and autocorrect.", PatchPreferences.HIDE_AI_EXTRAS, true);
             if (telemetry) toggle("Turn off usage telemetry", "Stop SwiftKey sending usage data.", PatchPreferences.TELEMETRY_OFF, false);
         }
