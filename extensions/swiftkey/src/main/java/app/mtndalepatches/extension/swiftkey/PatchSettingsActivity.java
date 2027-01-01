@@ -235,7 +235,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
                 + "and adds proper punctuation. After a one-time download, it works offline and your voice is not "
                 + "sent anywhere.");
         section("VOICE MODEL");
-        String model = Store.model(this);
+        String model = Store.picked(this);
         String downloading = DownloadService.running();
         boolean downloaded = Store.ready(this, model);
         for (String choice : Store.models()) {
@@ -243,7 +243,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
                     : choice.endsWith("ultra") ? "Moondream's, based on NVIDIA's. 25 languages."
                     : "Made by NVIDIA. Uses your SwiftKey learned words. English only.";
             boolean used = choice.equals(model);
-            choiceRow(Store.title(choice), (used ? "In use. " : "") + about + (used ? " Tap to visit its page." : ""),
+            choiceRow(Store.title(choice), (used ? (downloaded ? "In use. " : "Picked. Used once downloaded. ") : "") + about + (used ? " Tap to visit its page." : ""),
                     () -> {
                         if (used) open(page(choice));
                         else if (Store.setModel(this, choice)) redraw();
@@ -373,9 +373,9 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     }
 
     private void askDelete() {
-        AlertDialog box = DialogLook.builder(this, darkMode()).setTitle("Delete " + Store.title(Store.model(this)) + "?")
+        AlertDialog box = DialogLook.builder(this, darkMode()).setTitle("Delete " + Store.title(Store.picked(this)) + "?")
                 .setPositiveButton("Delete", (dialog, which) -> {
-                    if (!Store.delete(this, Store.model(this))) {
+                    if (!Store.delete(this, Store.picked(this))) {
                         Toast.makeText(this, "Couldn't remove it.", Toast.LENGTH_LONG).show();
                     }
                     redraw();
@@ -393,7 +393,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     }
 
     private void download() {
-        Intent intent = new Intent(this, DownloadService.class).putExtra("model", Store.model(this));
+        Intent intent = new Intent(this, DownloadService.class).putExtra("model", Store.picked(this));
         try {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
             else startService(intent);

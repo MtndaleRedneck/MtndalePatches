@@ -40,15 +40,24 @@ public final class Store {
         return fresh(context) == fresh;
     }
 
-    /** The model in use: the first one unless another was picked. */
+    /**
+     * The model voice typing runs: the picked one once it is downloaded, and until then the first. Picking a model
+     * that is not there yet must not send voice typing back to SwiftKey's own.
+     */
     public static String model(Context context) {
+        String picked = picked(context);
+        return ready(context, picked) ? picked : Catalog.MODELS[0];
+    }
+
+    /** The model chosen on the settings page. */
+    public static String picked(Context context) {
         String picked = read(new File(root(context), "model"));
         return picked != null && Catalog.files(picked) != null ? picked : Catalog.MODELS[0];
     }
 
     public static boolean setModel(Context context, String model) {
         write(new File(root(context), "model"), model);
-        return model.equals(model(context));
+        return model.equals(picked(context));
     }
 
     public static String[] models() { return Catalog.MODELS.clone(); }
