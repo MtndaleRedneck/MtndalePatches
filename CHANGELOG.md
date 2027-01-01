@@ -1,3 +1,14 @@
+## 1.0.0-dev.48 (2027-01-01)
+
+Added:
+- **SwiftKey:** a "Glass keys" patch with six looks: Clear, Frosted, Smoked, Blue, Orange rim, and Theme glow. It starts off. Pick one on the Mtndale Patches page.
+- **SwiftKey:** a "Pause button" switch for the voice bar on Android 13 and later. Off until you turn it on.
+- **SwiftKey:** a "Hold to talk" switch. Hold the voice bar to speak and let go to stop. Off until you turn it on.
+- **SwiftKey:** Parakeet Unified and Parakeet Ultra are two more voice models you can download. Parakeet stays the default.
+
+Changed:
+- **SwiftKey / GitHub / AccuWeather:** patching is a little faster.
+
 ## 1.0.0-dev.47 (2026-12-31)
 
 Added:

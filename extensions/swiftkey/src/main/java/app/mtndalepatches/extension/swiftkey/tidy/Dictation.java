@@ -67,6 +67,7 @@ public final class Dictation {
 
     private static void leave() {
         editor++;
+        VoiceBar.editorChanged();
         end();
     }
 
@@ -83,6 +84,7 @@ public final class Dictation {
         fresh = false;
         editorThen = editor;
         bound = new WeakReference<>(field());
+        VoiceBar.starting();
     }
 
     private static InputConnection field() {

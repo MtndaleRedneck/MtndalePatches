@@ -67,4 +67,7 @@ jobs:
           gh release create "v$VERSION" "$f" --target "$GITHUB_SHA" \
             --title "MtndalePatches v1.0${VERSION#1.0.0}" --notes-file "$RUNNER_TEMP/notes.md" --latest
           curl -fsSL -o "$RUNNER_TEMP/pub.mpp" "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/patches-$VERSION.mpp"
-          cmp "$RUNNER_TEMP/pub.mpp" "$f" && echo "public download matches"
+          cmp "$RUNNER_TEMP/pub.mpp" "$f" || { echo "::error title=Released file differs::The public download does not match the build. dev was not moved."; exit 1; }
+          echo "public download matches"
+          # Morphe reads the changelog from "dev" when pre-release patches are on, so it has to keep up with main.
+          git push origin "$GITHUB_SHA:refs/heads/dev" || echo "::warning title=Released, but dev not updated::Move the dev branch up to main."

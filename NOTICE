@@ -82,6 +82,10 @@ patches/src/main/resources/swiftkey-voice contains, for 64-bit ARM Android:
 The speech model is not part of the patch bundle. The phone downloads it:
 - Parakeet TDT 0.6B v2 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), CC BY 4.0, int8 ONNX conversion
   by the sherpa-onnx project.
+- Optional: Parakeet Unified English 0.6B by NVIDIA (https://huggingface.co/nvidia/parakeet-unified-en-0.6b), NVIDIA
+  Open Model License, int8 ONNX conversion by the sherpa-onnx project.
+- Optional: Parakeet Ultra by Moondream (https://huggingface.co/moondream/parakeet-ultra), CC BY 4.0, int8 ONNX
+  conversion by leogaudin (https://huggingface.co/leogaudin/sherpa-onnx-nemo-parakeet-ultra-int8).
 
 GitHub mark
 -----------

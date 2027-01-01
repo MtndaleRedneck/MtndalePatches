@@ -72,7 +72,9 @@ import app.mtndalepatches.patches.github.githubRepositoryImageZoom
 import app.mtndalepatches.patches.github.githubSettingsBackup
 import app.mtndalepatches.patches.swiftkey.SWIFTKEY
 import app.mtndalepatches.patches.swiftkey.swiftKeyClipboardShortcuts
+import app.mtndalepatches.patches.swiftkey.swiftKeyGlassKeys
 import app.mtndalepatches.patches.swiftkey.swiftKeyHideAiExtras
+import app.mtndalepatches.patches.swiftkey.swiftKeyThemeColor
 import app.mtndalepatches.patches.swiftkey.swiftKeyHideTranslateChip
 import app.mtndalepatches.patches.swiftkey.swiftKeyHideMapChips
 import app.mtndalepatches.patches.swiftkey.swiftKeyEmojiPanel
@@ -398,6 +400,20 @@ val swiftKeyEmojiPanelGroup = patch(
     dependsOn(
         swiftKeyPatchSettings,
         swiftKeyEmojiPanel,
+    )
+}
+
+@Suppress("unused")
+val swiftKeyGlass = patch(
+    name = "Glass keys",
+    description = "Adds a choice of glass looks for the keys, off until picked. Needs key borders on.",
+    default = true,
+) {
+    compatibleWith(SWIFTKEY)
+    dependsOn(
+        swiftKeyPatchSettings,
+        swiftKeyThemeColor,
+        swiftKeyGlassKeys,
     )
 }
 

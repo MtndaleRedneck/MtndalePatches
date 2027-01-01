@@ -40,8 +40,33 @@ public final class Store {
         return fresh(context) == fresh;
     }
 
-    /** There is one model. */
-    public static String model(Context context) { return "parakeet"; }
+    /**
+     * The model voice typing runs: the picked one once it is downloaded, and until then any that is, the first one
+     * first. Picking a model that is not there yet must not send voice typing back to SwiftKey's own.
+     */
+    public static String model(Context context) {
+        String picked = picked(context);
+        if (ready(context, picked)) return picked;
+        for (String other : Catalog.MODELS) if (ready(context, other)) return other;
+        return Catalog.MODELS[0];
+    }
+
+    /** The model chosen on the settings page. */
+    public static String picked(Context context) {
+        String picked = read(new File(root(context), "model"));
+        return picked != null && Catalog.files(picked) != null ? picked : Catalog.MODELS[0];
+    }
+
+    public static boolean setModel(Context context, String model) {
+        write(new File(root(context), "model"), model);
+        return model.equals(picked(context));
+    }
+
+    public static String[] models() { return Catalog.MODELS.clone(); }
+
+    public static String title(String model) { return Catalog.title(model); }
+
+    public static int megabytes(String model) { return (int) Math.round(bytes(model) / 1_000_000.0); }
 
     static File dir(Context context, String model) { return new File(root(context), "models/" + model); }
 

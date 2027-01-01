@@ -5,12 +5,11 @@
 
 package app.fakh.patches.github
 
-import app.morphe.patcher.methodCall
-import app.fakh.patches.github.shared.Constants.NAV_TABS
 import app.fakh.patches.github.shared.Constants.BACKGROUND_BLUR
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.GLASS_NAVBAR
 import app.fakh.patches.github.shared.Constants.HIDE_NAV_BAR_LABELS
+import app.fakh.patches.github.shared.Constants.NAV_TABS
 import app.fakh.patches.github.shared.Constants.SMALLER_NAVBAR
 import app.fakh.patches.github.shared.Constants.SWIPE_TABS
 import app.fakh.patches.shared.methodsWith
@@ -21,14 +20,15 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.string
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -40,9 +40,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -159,13 +159,13 @@ private fun railCall(portrait: RangeCall): Pair<MutableMethod, RangeCall>? {
                 reference.parameterTypes.map(CharSequence::toString) == portrait.parameters
         }
     }
-    val found = mutableListOf<Pair<String, String>>()
-    classDefForEach { classDef ->
-        for (method in classDef.methods) {
-            if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.implementation == null) continue
-            if (method.callsRail()) found += classDef.type to method.name
-        }
-    }
+    val found = Fingerprint(
+        // Lets the patcher's index pick the callers of anything taking these types.
+        filters = listOf(methodCall(parameters = portrait.parameters, opcode = Opcode.INVOKE_STATIC_RANGE)),
+        custom = { method, _ ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null && method.callsRail()
+        },
+    ).matchAllOrNull().orEmpty().map { it.originalClassDef.type to it.originalMethod.name }
     if (found.isEmpty()) return null
     if (found.size > 1) throw PatchException("More than one NavigationRail call: $found")
     val (type, name) = found.single()

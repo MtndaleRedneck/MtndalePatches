@@ -143,3 +143,6 @@ local.properties
 *.rep/
 *.jks
 *.keystore
+
+# Python
+__pycache__/

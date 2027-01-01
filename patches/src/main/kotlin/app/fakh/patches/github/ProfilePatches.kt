@@ -71,10 +71,12 @@ private const val FOLLOWS_FIELD = "fakhFollowsYou"
 private fun findProfileComposables(headerItem: String): Pair<Method, Method> {
     var header: Method? = null
     classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
+        classDef.methods.forEach methods@{ method ->
+            // The cheap checks go first, so the parameter names of every method in the app aren't built.
+            if (method.returnType != "V" || method.parameterTypes.size != 15) return@methods
             val types = method.types
-            if (AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
-                types.size == 15 && types[0] == headerItem && types[13] == "I" && types[14] == "I"
+            if (AccessFlags.STATIC.isSet(method.accessFlags) && types[0] == headerItem &&
+                types[13] == "I" && types[14] == "I"
             ) {
                 header = method
             }

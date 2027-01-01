@@ -41,6 +41,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             PatchPreferences.PASSWORD_TOOLBAR, PatchPreferences.TELEMETRY_OFF, PatchPreferences.HIDE_SYNC_ROW,
             PatchPreferences.SETTINGS_DARK, PatchPreferences.BACK_CLOSES_CLIPBOARD, PatchPreferences.HIDE_STICKERS,
             PatchPreferences.HIDE_CAMERA, PatchPreferences.COMBINED_EMOJI, PatchPreferences.TIDY_UP,
+            PatchPreferences.VOICE_PAUSE, PatchPreferences.VOICE_HOLD,
             PatchPreferences.SAVE_WORD, PatchPreferences.UNDO_REDO, PatchPreferences.HIDE_TRANSLATOR,
             PatchPreferences.HIDE_REWARDS, PatchPreferences.HIDE_WRITING_ASSISTANT, PatchPreferences.PRIVATE_TABS));
     }
@@ -59,7 +60,10 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
 
     static final String VOICE = "Better voice typing";
     private static final int ASK_DOWNLOAD = 4612;
-    private static final String PARAKEET_PAGE = "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2";
+    private static String page(String model) {
+        return "https://huggingface.co/" + (model.endsWith("unified") ? "nvidia/parakeet-unified-en-0.6b"
+                : model.endsWith("ultra") ? "moondream/parakeet-ultra" : "nvidia/parakeet-tdt-0.6b-v2");
+    }
     private String folder() { return getIntent().getStringExtra(FOLDER); }
     @Override protected String title() { return folder() == null ? TITLE : folder(); }
     @Override protected boolean header() { return folder() == null; }
@@ -81,6 +85,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             if (voice) folder(VOICE);
             if (saveWord) toggle("Save word", "Hold a suggestion to save or remove the word.", PatchPreferences.SAVE_WORD, false);
             if (undoRedo) toggle("Undo and redo", "Two buttons in the toolbar.", PatchPreferences.UNDO_REDO, true);
+            if (PatchFeatures.installed(this, PatchFeatures.SWIFTKEY_GLASS)) glassRow();
             if (clipboard || password) folder(CLIPBOARD);
             if (panel) folder(PANEL);
             if (ai || telemetry) folder(AI);
@@ -113,6 +118,20 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
             if (ai) toggle("Hide AI extras", "Keep predictions and autocorrect.", PatchPreferences.HIDE_AI_EXTRAS, true);
             if (telemetry) toggle("Turn off usage telemetry", "Stop SwiftKey sending usage data.", PatchPreferences.TELEMETRY_OFF, false);
         }
+    }
+
+    private void glassRow() {
+        int look = preferences().getInt(PatchPreferences.GLASS_KEYS, 0);
+        choiceRow("Glass keys", GlassKeys.NAMES[look] + ". Needs key borders on in SwiftKey's theme settings.", () -> {
+            AlertDialog box = DialogLook.builder(this, darkMode()).setTitle("Glass keys")
+                    .setSingleChoiceItems(GlassKeys.NAMES, look, (dialog, which) -> {
+                        preferences().edit().putInt(PatchPreferences.GLASS_KEYS, which).apply();
+                        dialog.dismiss();
+                        redraw();
+                    })
+                    .setNegativeButton("Cancel", null).create();
+            DialogLook.show(box, darkMode(), false);
+        });
     }
 
     /** Reading text spaced like the rows around it: a note without its title, a size up. */
@@ -208,26 +227,41 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
                     Toast.makeText(this, "Couldn't change it. Check free storage and try again.", Toast.LENGTH_LONG).show();
                     recreate();
                 });
+        if (Build.VERSION.SDK_INT >= 33)
+            toggle("Pause button", "On the new voice bar.", PatchPreferences.VOICE_PAUSE, false);
+        toggle("Hold to talk", "Hold the new voice bar to speak, let go to stop.", PatchPreferences.VOICE_HOLD, false);
         reading("SwiftKey's built-in voice typing sends your voice to Google. This "
                 + "replaces it with a more modern speech-to-text model that runs on your phone, cleans up your text, "
                 + "and adds proper punctuation. After a one-time download, it works offline and your voice is not "
                 + "sent anywhere.");
         section("VOICE MODEL");
-        String model = Store.model(this);
+        String model = Store.picked(this);
         String downloading = DownloadService.running();
         boolean downloaded = Store.ready(this, model);
-        choiceRow("Parakeet", "Made by NVIDIA. Uses your SwiftKey learned words. English only. Tap to visit "
-                + "NVIDIA's page.", () -> open(PARAKEET_PAGE));
+        for (String choice : Store.models()) {
+            String about = choice.endsWith("unified") ? "NVIDIA's later English model."
+                    : choice.endsWith("ultra") ? "Moondream's further training of NVIDIA's multilingual model."
+                    : "Made by NVIDIA. Uses your SwiftKey learned words. English only.";
+            boolean used = choice.equals(model);
+            choiceRow(Store.title(choice), (used ? (downloaded ? "In use. " : "Picked. Used once downloaded. ") : "") + about + (used ? " Tap to visit its page." : ""),
+                    () -> {
+                        if (used) open(page(choice));
+                        else if (Store.setModel(this, choice)) redraw();
+                        else Toast.makeText(this, "Couldn't change it. Check free storage.", Toast.LENGTH_LONG).show();
+                    });
+        }
+        String title = Store.title(model);
+        String size = Store.megabytes(model) + " MB.";
         if (downloading != null) {
-            statusRow("Downloading Parakeet " + DownloadService.percent() + "%", "You can leave this page.");
+            statusRow("Downloading " + Store.title(downloading) + " " + DownloadService.percent() + "%",
+                    "You can leave this page.");
             content.removeCallbacks(poll);
             content.postDelayed(poll, 2000);
         } else if (!downloaded) {
-            choiceRow("Download Parakeet", "Takes 661 MB.", this::askDownload);
+            choiceRow("Download " + title, "Takes " + size, this::askDownload);
         } else {
             // This one keeps working with voice typing off.
-            removeRow("Delete Parakeet", "Frees up 661 MB.",
-                    this::askDelete);
+            removeRow("Delete " + title, "Frees up " + size, this::askDelete);
             deleteRow = content.getChildAt(content.getChildCount() - 1);
         }
         if (DownloadService.failed()) note("Download failed", "Check your connection, then tap Download again.");
@@ -339,9 +373,9 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     }
 
     private void askDelete() {
-        AlertDialog box = DialogLook.builder(this, darkMode()).setTitle("Delete Parakeet?")
+        AlertDialog box = DialogLook.builder(this, darkMode()).setTitle("Delete " + Store.title(Store.picked(this)) + "?")
                 .setPositiveButton("Delete", (dialog, which) -> {
-                    if (!Store.delete(this, Store.model(this))) {
+                    if (!Store.delete(this, Store.picked(this))) {
                         Toast.makeText(this, "Couldn't remove it.", Toast.LENGTH_LONG).show();
                     }
                     redraw();
@@ -359,7 +393,7 @@ public final class PatchSettingsActivity extends PatchSettingsBase {
     }
 
     private void download() {
-        Intent intent = new Intent(this, DownloadService.class).putExtra("model", Store.model(this));
+        Intent intent = new Intent(this, DownloadService.class).putExtra("model", Store.picked(this));
         try {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
             else startService(intent);
